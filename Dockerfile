@@ -16,8 +16,9 @@ COPY src ./src
 COPY alembic.ini ./
 COPY alembic ./alembic
 
+# setuptools ships in the venv; versions before 78.1.1 have CVE-2025-47273 (path traversal).
 RUN python -m venv /opt/venv \
- && /opt/venv/bin/pip install --upgrade pip \
+ && /opt/venv/bin/pip install --upgrade pip "setuptools>=78.1.1" \
  && /opt/venv/bin/pip install .
 
 # ---------- runtime ---------------------------------------------------------
@@ -34,7 +35,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 # iputils-ping + iproute2: `kind: ping` probes and IP discovery's ARP read
 # (`ip neigh`) when their transport is `local`. ICMP needs NET_RAW, which
 # Docker grants by default (or ping_group_range) — see docs/service_ips.md.
+# `apt-get upgrade` takes the Debian security fixes that are newer than the base image
+# (scripts/check image fails on fixed HIGH/CRITICAL findings).
 RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
  && apt-get install -y --no-install-recommends curl ca-certificates iputils-ping iproute2 \
  && rm -rf /var/lib/apt/lists/* \
  && groupadd --system --gid 1000 orchestrator \
