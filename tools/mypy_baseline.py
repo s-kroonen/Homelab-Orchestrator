@@ -45,6 +45,10 @@ def errors() -> tuple[Counter[str], list[str], int]:
 
 
 def main() -> int:
+    # Run inside another folder (the quality canary runs every gate from a planted case's
+    # folder): check that folder with plain mypy, no baseline, so the gate stays provable.
+    if Path.cwd().resolve() != ROOT.resolve():
+        return subprocess.run([sys.executable, "-m", "mypy", "."], check=False).returncode
     found, lines, rc = errors()
     if rc not in (0, 1) and not found:
         sys.stdout.write("mypy did not run:\n")
