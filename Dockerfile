@@ -16,9 +16,13 @@ COPY src ./src
 COPY alembic.ini ./
 COPY alembic ./alembic
 
+# setuptools ships in the venv; versions before 78.1.1 have CVE-2025-47273 (path traversal).
+# pip leaves the venv after the install: nothing runs it at runtime, and its vendored copy of
+# setuptools (pip/_vendor/vendor.txt: setuptools 70.3.0) is what the image scan reports.
 RUN python -m venv /opt/venv \
- && /opt/venv/bin/pip install --upgrade pip \
- && /opt/venv/bin/pip install .
+ && /opt/venv/bin/pip install --upgrade pip "setuptools>=78.1.1" \
+ && /opt/venv/bin/pip install . \
+ && /opt/venv/bin/python -m pip uninstall -y pip
 
 # ---------- runtime ---------------------------------------------------------
 FROM python:3.12-slim AS runtime
@@ -34,7 +38,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 # iputils-ping + iproute2: `kind: ping` probes and IP discovery's ARP read
 # (`ip neigh`) when their transport is `local`. ICMP needs NET_RAW, which
 # Docker grants by default (or ping_group_range) — see docs/service_ips.md.
+# `apt-get upgrade` takes the Debian security fixes that are newer than the base image
+# (scripts/check image fails on fixed HIGH/CRITICAL findings).
 RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
  && apt-get install -y --no-install-recommends curl ca-certificates iputils-ping iproute2 \
  && rm -rf /var/lib/apt/lists/* \
  && groupadd --system --gid 1000 orchestrator \

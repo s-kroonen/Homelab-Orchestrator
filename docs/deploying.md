@@ -17,8 +17,8 @@ Every tag is built for **`linux/amd64`** (laptops/servers) and
 **`linux/arm64`** (Raspberry Pi 4/5, 64-bit OS). Docker picks the right one
 automatically when the Pi pulls.
 
-**Deploy pinned tags, never `latest`.** The image is your control plane — a
-surprise upgrade during a power event is exactly what you don't want.
+**Deploy pinned tags, never `latest`.** The image is the control plane: a
+surprise upgrade during a power event is the failure to avoid.
 `latest` exists for convenience and CI smoke tests only.
 
 ## First deploy on the Pi
@@ -62,7 +62,7 @@ starts nothing (a wake already running is still shown). The manual wake button, 
 CLI and `POST /wake/{slug}` (admins only) ignore those switches.
 
 The wizard asks for the image tag and writes it into `.env`, so later pulls fetch
-the tag you chose. It also flags the two mistakes that are easy to miss: a
+the chosen tag. It also flags the two mistakes that are easy to miss: a
 `PROXMOX_HOST` on a node that powers off, and a PBS token whose ACL exists on
 only one of user and token.
 
@@ -117,7 +117,7 @@ profile-gated, so `docker compose up` never starts it.
 
 **Files owned by the wrong user (Linux).** The image writes as uid 1000, which
 is the default user on Raspberry Pi OS. If `id -u` says otherwise, run setup as
-yourself: `docker compose run --rm --user "$(id -u):$(id -g)" setup init`.
+the current user: `docker compose run --rm --user "$(id -u):$(id -g)" setup init`.
 
 If the repo is **private**, log in first with a Personal Access Token that
 has `read:packages`:
@@ -127,12 +127,12 @@ echo $GHCR_PAT | docker login ghcr.io -u s-kroonen --password-stdin
 ```
 
 Pin `ORCHESTRATOR_IMAGE` in `.env` (`env_file:` picks it up) so subsequent
-`docker compose pull` always fetches the tag you committed to.
+`docker compose pull` always fetches the committed tag.
 
 ## Manual deploy: build on the Pi from a git checkout
 
 Skip GHCR entirely and build locally — for testing a commit before pushing it,
-or if you'd rather not wait on CI. Same `docker-compose.yml`; it already has a
+or to skip the wait for CI. Same `docker-compose.yml`; it already has a
 `build:` block that both `docker compose build` and `up --build` honour, the
 image tag becomes whatever `ORCHESTRATOR_IMAGE` names locally instead of
 something pulled.
@@ -183,7 +183,7 @@ the pre-migration SQLite snapshot lands in `/data` (the named volume).
 
 ## Rollback
 
-Keep the previous tag around — rollback is just re-pointing. Going back to a version from
+Keep the previous tag around — rollback is re-pointing the tag. Going back to a version from
 before stored secrets were encrypted (OR-70)? First run
 `docker compose exec orchestrator orchestrator-cli secrets decrypt`, or every connection fails:
 see [secrets.md](secrets.md).
@@ -208,11 +208,16 @@ stays orchestrator-only.
 
 ## What CI does
 
-* [`ci.yml`](../.github/workflows/ci.yml) — every push + PR: ruff, black
-  `--check`, pytest.
-* [`publish.yml`](../.github/workflows/publish.yml) — pushes to `main` and
-  `v*.*.*` tags (and manual dispatch): runs tests again as a gate, then
-  builds + pushes the multi-arch image with proper OCI metadata.
+- [`checks.yml`](../.github/workflows/checks.yml): every push to `main` and `dev` and every
+  pull request runs `scripts/check` (format, lint, type check, tests, coverage, secrets,
+  dependency, licence and image scans, SAST, docs); `result` is the required check.
+- [`guardrails.yml`](../.github/workflows/guardrails.yml): a pull request that changes a
+  guardrail file (`.guardrails`) needs the `guardrail-change` label.
+- [`publish.yml`](../.github/workflows/publish.yml): pushes to `main` and `dev`,
+  `v*.*.*` tags and manual dispatch run `scripts/check fast` and `scripts/check test` as a
+  gate, then build and push the multi-arch image with OCI metadata.
+- [`release.yml`](../.github/workflows/release.yml): a `v*.*.*` tag publishes the release
+  notes, the SBOM and the signed checksums.
 
 Broken tests never yield a published image.
 
@@ -223,9 +228,9 @@ Broken tests never yield a published image.
 ### `Is a directory: '/etc/orchestrator/services.yaml'`
 
 Docker created a **directory** at the mount point because the host file did not
-exist when the container first started. Compose now mounts the config
-*directory* rather than the single file, which avoids this — but if you already
-have the stray directory, clean it up:
+exist when the container first started. Compose mounts the config
+*directory* rather than the single file, which avoids this. A stray directory
+from before is removed by hand:
 
 ```bash
 docker compose down
@@ -275,6 +280,6 @@ docker compose exec orchestrator python -c "import socket;socket.create_connecti
 
 The dashboard's Save writes `services.yaml` back via a `.tmp` sibling plus an
 atomic rename, which needs write access to the *directory*. A `:ro` mount makes
-Save permanently impossible. If you would rather the container never write your
-config, add `:ro` back and accept that Save will fail — Reset and boot reconcile
+Save permanently impossible. To keep the container from ever writing the
+config, add `:ro` back and accept that Save fails — Reset and boot reconcile
 still work, since those only read.
