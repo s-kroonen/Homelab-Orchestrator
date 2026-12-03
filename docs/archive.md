@@ -32,12 +32,12 @@ Archive page (Settings → Archive) → **Restore** on a row, or select several 
 the "was deleted" page an old alert link lands on. Restore is refused, and changes nothing, when:
 
 * a service with that slug exists again (rename or delete it first);
-* a sub-service's parent no longer exists;
-* the service's node no longer exists.
+* a sub-service's parent is gone;
+* the service's node is gone.
 
 Smaller problems are repaired and reported as notes: a backup policy that is gone is left off,
-`depends_on` / `backup_requires` entries for services that no longer exist are dropped, and a
-proxy host whose hostname another service now uses comes back switched off.
+`depends_on` / `backup_requires` entries for services that are gone are dropped, and a
+proxy host whose hostname another service uses in the meantime comes back switched off.
 Like every other change, a restore is written to `services.yaml` and restored proxy hosts are
 pushed to Traefik Manager by themselves (the header's pending pill shows anything still waiting).
 
@@ -45,12 +45,12 @@ pushed to Traefik Manager by themselves (the header's pending pill shows anythin
 
 A job removes expired entries every six hours (and the Archive page and CLI purge on read).
 **Delete for good** (a row's ⋯ menu, or several selected at once) removes them immediately,
-after you type the name.
+after the name is typed.
 
 ## Pages that lead nowhere
 
 A browser opening an address that does not exist gets a "not found" page instead of raw JSON.
-For `/services/<slug>` it checks the archive: a recently deleted service is named, with when and by
+For `/services/<slug>` it checks the archive: a deleted service is named, with when and by
 whom, and a Restore button; otherwise it says there is no such service. Only a signed-in admin sees
 what used to exist. API calls keep the JSON 404.
 

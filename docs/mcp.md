@@ -1,9 +1,9 @@
 # MCP server: an assistant's eye on the server space
 
 The orchestrator is an [MCP](https://modelcontextprotocol.io) server. Connect Claude (claude.ai,
-Claude Desktop, mobile, Claude Code) and it can look at your services, health, backups, runs,
+Claude Desktop, mobile, Claude Code) and it can look at the homelab's services, health, backups, runs,
 Portainer and nodes, and run a few commands (backups, deploys, wakes, start / stop) -
-with the permissions **you** give each connection, and a **person approving anything dangerous**.
+with the permissions the admin gives each connection, and a **person approving anything dangerous**.
 
 Everything here is also on the **AI assistants** page (`/assistants`) and in
 `orchestrator-cli mcp`.
@@ -12,17 +12,17 @@ Everything here is also on the **AI assistants** page (`/assistants`) and in
 
 1. Make sure Claude can reach the dashboard over **https**: set `EXTERNAL_URL` (or
    `WEBAUTHN_ORIGIN`) to the public address, e.g. `https://orchestrator.example.com`. Anthropic's
-   egress addresses (`160.79.104.0/21`) must be allowed through your firewall / WAF.
+   egress addresses (`160.79.104.0/21`) must be allowed through the firewall / WAF.
 2. In claude.ai: *Settings → Connectors → Add custom connector*, paste
    `https://orchestrator.example.com/mcp`. In Claude Code:
    `claude mcp add --transport http homelab https://orchestrator.example.com/mcp`.
-3. Claude opens the sign-in page. Log in with your passkey if asked, check **where it is
-   sending you back to**, pick a **role** (or tick permissions), optionally *Ask me before every
+3. Claude opens the sign-in page. Log in with a passkey if asked, check **where it is
+   sending the browser back to**, pick a **role** (or tick permissions), optionally *Ask me before every
    change*, and press **Allow**.
 
 The page `/assistants` (Settings → AI assistants) lists the connection. Its ⋯ menu has **Change
 role…** (a role, or ticked permissions, for the very next call), *Ask before every change*, **Its
-calls** and **Revoke…**, which stops it at once. Requests waiting for you are at the top of the
+calls** and **Revoke…**, which stops it at once. Requests waiting for approval are at the top of the
 page, with Deny and Review and approve.
 
 For a client that cannot do OAuth (a script, the MCP inspector) make a **personal token** (**+ New token** on the
@@ -53,7 +53,7 @@ A connection carries a set of permissions; a role is a named preset.
 A connection made before `configure` existed does not have it: tick it on the AI assistants
 page.
 
-The consent page starts at `viewer`; nothing is granted you did not tick. A tool the connection
+The consent page starts at `viewer`; nothing is granted that was not ticked. A tool the connection
 may not use is not even listed to the assistant.
 
 ## Tools
@@ -71,9 +71,9 @@ may not use is not even listed to the assistant.
   errors, what the orchestrator cannot read yet, routes not in Traefik Manager's form, clean-up,
   each with how to fix it, and what the orchestrator supports; also as Markdown),
   `portainer_stacks`, `portainer_containers`, `container_logs` (secrets redacted), `get_request`,
-  `retention_preview` (what a service's backup policy would prune from PBS now, as PBS's dry run,
+  `retention_preview` (what a service's backup policy would prune from PBS at this moment, as PBS's dry run,
   or PBS's reason for refusing),
-  `test_check` (runs one of a service's checks now and returns the raw result; saves nothing).
+  `test_check` (runs one of a service's checks at once and returns the raw result; saves nothing).
 * **act** (runs at once, logged, audited as `mcp:<connection>`): `run_backup`, `run_dump`, `propose_restore`,
   `deploy_service` (with its guards), `wake_service`, `node_power wake`, `switch_service`,
   `service_action`, `stack_action`, `container_action`, `guest_power start`.
@@ -91,7 +91,7 @@ may not use is not even listed to the assistant.
   (it runs a shell command in a container), `edit_proxy_backends` (a live route's backends,
   [proxy_hosts.md](proxy_hosts.md#changing-a-host-with-several-backends)), `adopt_route` (points a
   proxy host's record at the hand-written route serving it; the record only, no route is written,
-  [proxy_hosts.md](proxy_hosts.md#adopting-a-route-traefik-manager-already-has)), `apply_retention` (prunes a service's old backups by its policy now;
+  [proxy_hosts.md](proxy_hosts.md#adopting-a-route-traefik-manager-already-has)), `apply_retention` (prunes a service's old backups by its policy at once;
   needs `backup`), `edit_check` (add,
   change or delete a service's check; it needs `configure` too). Required checks decide a
   service's health, its alerts and whether it may be backed up, so every `edit_check` waits for a
@@ -104,8 +104,8 @@ is stopped under a running backup, deploys run their pre-guards, the switch keep
 ## Dangerous requests need a human
 
 A dangerous call does **not** run. The assistant gets *"NOT DONE"*, a `request_id` and a link, and
-you get a notification (`mcp_request`, on by default) with the same link. Open it (logged in): it
-shows exactly what will run and as whom. **Approve** runs that stored request once, right now;
+the admins get a notification (`mcp_request`, on by default) with the same link. Open it (logged in): it
+shows exactly what will run and as whom. **Approve** runs that stored request once, at once;
 **Deny** drops it. Requests expire after `MCP_APPROVAL_TTL_MIN` (60). Revoking the connection
 cancels what it had waiting. The assistant can read the outcome with `get_request`.
 

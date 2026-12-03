@@ -20,7 +20,7 @@ Sources +    All sources
 ```
 
 A kind with one source is one line, its dot the source's status. A kind with several folds; the
-fold holding the page you are on is open, and the others stay as you left them (remembered in this
+fold holding the current page is open, and the others stay as they were left (remembered in this
 browser). **+** opens Add source.
 
 ## All sources (`/sources`)
@@ -28,7 +28,7 @@ browser). **+** opens Add source.
 Every source with its kind, status, what it has ("3 nodes · 21 guests"), how many services use it
 and when it was last checked. Filter chips: *Problems* and one per kind.
 
-* **Test all** checks every source now.
+* **Test all** checks every source at once.
 * **+ Add source**: pick what it is (machines, apps, network), then fill in its fields with
   **Test** before **Add**. The new source's page opens.
 * Each row's **⋯**: Open, Test, Edit settings, Make default, Switch on / off, Remove. Removing a
@@ -39,7 +39,7 @@ and when it was last checked. Filter chips: *Problems* and one per kind.
 ## A source's page (`/sources/<id>`)
 
 The header has the name, kind and status, then the address, version, response time, what it has
-and **used by N services** (a menu of them). **Test** checks it now; **⋯** has Settings, Make
+and **used by N services** (a menu of them). **Test** checks it at once; **⋯** has Settings, Make
 default, Switch on / off and Remove. Tabs (kept in the URL as `?tab=`):
 
 | Tab | What |
@@ -90,10 +90,10 @@ contacted and every source reads *not checked*.
 | | |
 |---|---|
 | `GET /api/sources` | every source, its last known status, what uses it |
-| `POST /api/sources/check` | check every source now |
+| `POST /api/sources/check` | check every source at once |
 | `GET /api/sources/kinds` | what Add source offers, with each kind's fields |
 | `GET /api/sources/{id}` | one source: its connection (secrets as set / not set), status, tabs, resources, raw endpoints |
-| `POST /api/sources/{id}/test` | check it now |
+| `POST /api/sources/{id}/test` | check it at once |
 | `GET /api/sources/{id}/overview` | tiles, what needs attention, facts |
 | `GET /api/sources/{id}/resources/{key}` | one list: rows with `id`, the column keys, `chips`, `links`, `href` |
 | `GET /api/sources/{id}/raw/{key}` | one raw endpoint, credentials redacted |

@@ -21,8 +21,8 @@ controllers only log, and command controllers use the recording transport.
 Portainer **and** the containers the service needs run: the ones its enabled, required container
 checks name (`container:<name>`), or every container of the stack when it names none. Start (and a
 wake) on an up stack starts only those that are stopped, one by one, nothing else of the stack;
-only a stack that is down in Portainer is started as a whole. A needed container that no longer
-exists is an error that names it. The guest it runs on is started only if it is stopped.
+only a stack that is down in Portainer is started as a whole. A needed container that is missing
+is an error that names it. The guest it runs on is started only if it is stopped.
 
 A **root service with no controller** acts on its Proxmox guest (start / stop /
 restart the VM or container). A **sub-service with none** can't be acted on by itself.

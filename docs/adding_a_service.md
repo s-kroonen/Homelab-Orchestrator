@@ -1,7 +1,7 @@
 # Adding a service
 
 Two ways: build it with the CLI (recommended — nothing to hand-edit), or write
-the YAML yourself. Both produce the same file; the CLI just validates as it goes.
+the YAML by hand. Both produce the same file; the CLI validates as it goes.
 
 ## With the CLI
 
@@ -23,7 +23,7 @@ which writes `.env` and `services.yaml` together.
 orchestrator-cli probe add <slug>
 ```
 
-Walks you through choosing a probe kind and filling in its fields, including the
+Walks through choosing a probe kind and filling in its fields, including the
 transport where one is needed. When `PROBE_PROXY_BASE_URL` is set, an HTTP probe
 starts from the reverse proxy's local address and the service's proxy hostname,
 so reaching a service through the gateway needs no retyping. Then:
@@ -34,7 +34,7 @@ orchestrator-cli scan <slug>
 
 shows exactly what the backup gate will decide. If one probe in there is
 UNKNOWN or FAILED and the reason isn't obvious from `scan`'s one-line
-summary, run just that probe on its own and see the raw result — the exact
+summary, run only that probe on its own and see the raw result — the exact
 URL requested, the status code, the connection error, everything:
 
 ```bash
@@ -47,7 +47,7 @@ is available from the dashboard: open the service's page and click **Test**
 next to any probe in the list.
 
 `scan` and `probe-test` are both **manual, on-demand** — "debug this one
-thing right now." They are not the only way `service_state` gets updated:
+thing at once." They are not the only way `service_state` gets updated:
 a background scheduler (`HealthScanner`, on by default — see
 [architecture.md](architecture.md#periodic-scanning-and-the-shared-cache-consistency-guarantee))
 scans every enabled service every `HEALTH_SCAN_INTERVAL_S` (default 10
@@ -55,7 +55,7 @@ minutes) so the dashboard stays current without anyone running `scan` by
 hand, and — unlike any single manual `scan` call — does it with one shared
 dependency cache per cycle, so a gateway behind several services is probed
 once and every dependent agrees about it. Use `scan`/`probe-test` to debug
-a specific service or probe right now; the periodic scanner is what keeps
+a specific service or probe on demand; the periodic scanner is what keeps
 the whole fleet's state fresh and mutually consistent in the background.
 The service page's "Health history" strip shows the periodic scanner's
 recent verdicts for that service.
@@ -69,7 +69,7 @@ Other commands:
 | `service remove <slug>` | drop it from the registry (backup history is kept) |
 | `probe list [slug]` | probes per service, and which ones gate |
 | `probe remove <slug> <name>` | remove one probe |
-| `probe-test <slug> <name>` | run one probe now and print its raw result (state, message, details) |
+| `probe-test <slug> <name>` | run one probe at once and print its raw result (state, message, details) |
 | `proxy add/list/remove <slug>` | record Traefik / Pangolin routes |
 | `proxy resync-maintenance` | backfill the gateway's maintenance middleware for every already-linked proxy host — see [proxy_hosts.md](proxy_hosts.md#backfilling-existing-proxy-hosts) |
 
@@ -196,5 +196,5 @@ changes badge when the DB differs from `services.yaml`.
 * **Reset to saved** — re-run the boot reconcile from `services.yaml`,
   discarding all live edits.
 
-On every boot the DB is rehydrated from `services.yaml` — anything you have
-not Saved will be dropped.
+On every boot the DB is rehydrated from `services.yaml` — anything not
+Saved is dropped.

@@ -83,7 +83,7 @@ Put the right key back. Nothing is changed while it refuses.
 | Command | What it does |
 |---|---|
 | `orchestrator-cli secrets status` | The key id and its file; how many secrets are encrypted; any still plain |
-| `orchestrator-cli secrets encrypt` | Encrypt everything still plain now. The orchestrator also does this a few minutes after every start. |
+| `orchestrator-cli secrets encrypt` | Encrypt everything still plain, at once. The orchestrator also does this a few minutes after every start. |
 | `orchestrator-cli secrets decrypt` | Write everything back as plain text, before downgrading to an older version |
 | `orchestrator-cli secrets rotate` | A new key, then everything re-encrypted with it |
 | `orchestrator-cli secrets export-key` | Print the key once, for a password manager |
@@ -111,7 +111,7 @@ vacuums the SQLite file, so the old plain-text values do not linger in free page
 
 The wait matters for updates. An update that fails the updater's health check is rolled back
 to the previous version, which cannot read encrypted values. By the time anything old is
-rewritten, the update can no longer be rolled back.
+rewritten, the update cannot be rolled back any more.
 
 Then run `secrets export-key` and save the key.
 
@@ -125,7 +125,7 @@ docker compose exec orchestrator orchestrator-cli secrets decrypt
 ```
 
 This writes every secret back as plain text and forgets the key id; the key file stays. Then
-downgrade. If you later upgrade again, this version encrypts everything again after its delay.
+downgrade. After a later upgrade, this version encrypts everything again after its delay.
 
 ## The setup container
 

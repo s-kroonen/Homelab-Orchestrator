@@ -24,45 +24,43 @@ every other optional integration here. Once it's set:
 
 ## Small features (each independently schedulable, no architecture decisions needed)
 
-- ~~**Add a proxy host directly from the service page.**~~ **Done**, now
-  superseded. An inline "Add proxy host" form used to live on
-  `service_detail.html` itself; it's been replaced by a link to the
+- ~~**Add a proxy host directly from the service page.**~~ **Done**, then
+  superseded. `service_detail.html` links to the
   dedicated `/proxy-hosts/new?service_id=<id>` page (see the next item) —
   "the same edit on the same page everywhere" was explicitly the pattern
-  being fixed, so a second near-duplicate copy of the form was removed
-  rather than kept. This service's own proxy hosts list (read-only, now
+  being fixed, so the page carries no second near-duplicate copy of the form. This service's own proxy hosts list (read-only,
   with an **Edit** link alongside **Delete**) stays. See
   [proxy_hosts.md](proxy_hosts.md#where-to-edit-them).
 - ~~**Proxy hosts: live-managed route CRUD + dedicated add/edit pages.**~~
-  **Done.** Creating/editing/deleting a `ProxyHost` now creates/edits/
+  **Done.** Creating/editing/deleting a `ProxyHost` creates/edits/
   deletes the real route on Traefik Manager (when `router_provider` is
-  `traefik` and an `upstream` is given) — not just a local reference
+  `traefik` and an `upstream` is given) — not only a local reference
   record separately reconciled via Resync. New `ProxyAdapter.create_route`/
   `update_route`/`delete_route` (`orchestrator.adapters.proxy.base`,
   implemented in `TraefikManagerProxyAdapter` and faked in
   `DryRunProxyAdapter`), write-through wired into
   `web/routers/proxy_hosts.py`'s create/update/delete endpoints, with the
   backend route reference persisted in
-  `ProxyHost.extra["traefik_manager_route_id"]`. `/proxy-hosts` is now
+  `ProxyHost.extra["traefik_manager_route_id"]`. `/proxy-hosts` is
   list-only (plus a filter box); `/proxy-hosts/new` and
   `/proxy-hosts/{id}/edit` are real, dedicated pages — the first page to
   get this treatment (more follow later; this was scoped to proxy hosts
   only). Resync's role shifts from "the only way to reach parity" to the
   bulk-discovery/drift-catch-up path. See
   [proxy_hosts.md](proxy_hosts.md#live-managed-proxy-hosts) for the full
-  write-through/rollback/backfill behaviour. **Superseded:** edits no longer
-  write through; the same adapter calls now run from the push engine (Save to
+  write-through/rollback/backfill behaviour. **Superseded:** edits do not
+  write through; the same adapter calls run from the push engine (Save to
   YAML / Push now) — see the "Deferred push" item below.
 - ~~**Proxy hosts: explicit entry points + verified writes.**~~ **Done.** A
   first live-managed host showed up in Traefik Manager as broken
   (`entryPoint "https" doesn't exist`): `/save` was posted with an empty
   `entryPoints`, which Traefik Manager turns into its default `https`, and every
-  edit reset a route the same way. Each proxy host now stores `entry_points` and
+  edit reset a route the same way. Each proxy host stores `entry_points` and
   `cert_resolver` (migration `0011_proxy_host_entrypoints`, YAML fields, API),
   chosen from the live Traefik's entry points (`GET /api/proxy/entrypoints`,
   `orchestrator-cli proxy entrypoints`, `--entry-point` / `--cert-resolver`) and
   always sent explicitly. Everything is validated before it is written (hostname,
-  upstream, entry points, resolver, conflict with a router that is not ours), and
+  upstream, entry points, resolver, conflict with a router the orchestrator does not own), and
   after `/save` the runtime router is polled: a rejected create is rolled back, a
   rejected edit returns Traefik's message, and the list shows each host's router
   status in red with Traefik's error. See
@@ -87,7 +85,7 @@ every other optional integration here. Once it's set:
   covers backups that got as far as writing one, and a failed run is
   exactly what this view most needs to surface).
 - ~~**Backup policies: dedicated add/edit pages.**~~ **Done.** Same split as
-  proxy hosts: `/backup-policies` is now list-only (table + the History
+  proxy hosts: `/backup-policies` is list-only (table + the History
   expanders above + a name filter box); `/backup-policies/new` and
   `/backup-policies/{name}/edit` are real, dedicated pages
   (`backup_policy_form.html`) replacing the bottom-of-page inline form —
@@ -126,8 +124,7 @@ every other optional integration here. Once it's set:
   bar under 40rem (see `static/app.css`). Pure chrome: no page's own content
   moved, only its nav entry. Bundled into the same change: `GET
   /api/infra/status`/`/api/infra/proxmox/guests`/`/api/infra/pbs/snapshots`
-  had working endpoints (`web/routers/infra.py`) but no dashboard page since
-  the day they were added — three new list-only pages (`/infra`,
+  had working endpoints (`web/routers/infra.py`) but no dashboard page — three new list-only pages (`/infra`,
   `/infra/guests`, `/infra/snapshots`; `infra_status.html`/
   `infra_guests.html`/`infra_snapshots.html`) are the dashboard equivalents
   of `orchestrator-cli check`/`guests`/`snapshots`, client-rendered via the
@@ -135,7 +132,7 @@ every other optional integration here. Once it's set:
 
 - ~~**GeoIP traffic dashboard page.**~~ **Done.** `/traffic/geo`
   (`traffic_geo.html`), server-rendered over `build_geo_view` — the
-  aggregation `GET /api/traffic/geo` now shares — with a summary line
+  aggregation `GET /api/traffic/geo` shares — with a summary line
   (hits, samples, countries, local vs external share), a countries table
   (flag emoji + CSS percentage bar, LAN traffic as "Local network"), the top
   client IPs and a `?slug=` service filter; a disabled-state notice when
@@ -147,7 +144,7 @@ every other optional integration here. Once it's set:
   **Done.** With `TRAEFIK_API_URL` cleared, `/traffic` (Prometheus via
   Traefik's `/metrics`, which Traefik Manager does not proxy) and
   `/traffic/geo` (router -> host lookup via the Traefik API) both stayed
-  silently empty. Now one `AccessLogCollector` tails the access log through
+  silently empty. One `AccessLogCollector` tails the access log through
   Traefik Manager and feeds per-minute `traffic_rollup` rows (`/traffic`)
   and GeoIP samples (`/traffic/geo`); hosts are attributed by `RequestHost`
   or by router name via Traefik Manager's `/api/traefik/routers` +
@@ -171,7 +168,7 @@ every other optional integration here. Once it's set:
   anything that was already on, never while another hold exists). See
   [backup_wake.md](backup_wake.md).
 - ~~**Follow-up: wake-on-hit from the access log.**~~ **Done.** The access-log
-  collector now drives wake-on-hit too (shared decision in
+  collector drives wake-on-hit too (shared decision in
   `pipelines/wake_on_hit.py`), so it works without `TRAEFIK_API_URL`. See
   [traffic_metrics.md](traffic_metrics.md#two-sources-one-decision).
 
@@ -195,12 +192,12 @@ and `orchestrator-cli scan` all show DOWN distinctly. Open follow-ups:
 own duplicated `<nav>`, own duplicated dark-theme `<style>` block, no shared
 JS) — nothing new built on a foundation, every feature reinvented its own
 chrome.~~ **Done.** `base.html` (Jinja2 `{% block %}` inheritance — every
-other template now extends it), `static/app.css` (the near-identical
+other template extends it), `static/app.css` (the near-identical
 per-page `<style>` blocks consolidated into one stylesheet) and
 `static/app.js` (`toast()` + an `apiFetch()` wrapper that auto-shows a toast
 for any non-2xx response or network failure, replacing the bespoke
 `sendJson`/`errorText`/`apiError` helpers copy-pasted into several templates)
-now carry the chrome and the error-surfacing every page shares. This was
+carry the chrome and the error-surfacing every page shares. This was
 scoped as foundation only — chrome + error handling, no change to any page's
 actual information architecture — so the deeper redesign (sub-tabs,
 dedicated add/edit pages, list filtering) mentioned below was still open at
@@ -237,25 +234,25 @@ actually need, not a passthrough of Traefik-Manager-specific REST shapes),
 `DryRunProxyAdapter`,
 and `TraefikManagerProxyAdapter`, which is where the old
 `registry/traefik_manager_client.py` + `traefik_manager_sync.py` logic
-actually lives now (both deleted — no parallel implementation was kept).
+actually lives (both files are gone; no parallel implementation exists).
 `web/routers/proxy_hosts.py` and `orchestrator-cli proxy resync-maintenance`
 both go through `adapters.proxy` (`AdaptersDep` / `build_adapters()`)
 instead of constructing a client directly. New `PROXY_ADAPTER` setting,
 same `dry_run`/live shape as the other three, with the factory falling back
 to `dry_run` (loudly) when `TRAEFIK_MANAGER_URL` is blank — see
 `docs/architecture.md`. Not urgent to add a second backend (bare Traefik,
-NPM, Pangolin) — the point was that the seam now exists for one to be
+NPM, Pangolin) — the point was that the seam exists for one to be
 additive later, not a rewrite.
 
 - Power: no structural change needed — `PowerAdapter` already supports this.
   When the direct-HTTP power manager exists, it's a new `HttpPowerAdapter`
   class next to `MqttPowerAdapter`, selected the same way the factory already
   picks between `dry_run`/`mqtt` today. Flagged here only so it isn't
-  forgotten, not because it needs design work now.
+  forgotten, not because it needs design work today.
 
 ## The big question: frontend direction
 
-**My recommendation: don't do a full rewrite. Add PWA capability (manifest +
+**Recommendation: no full rewrite. Add PWA capability (manifest +
 service worker + Web Push) and live updates (SSE or a WebSocket) incrementally
 on top of the existing server-rendered Python/Jinja2 app, not a SPA rewrite.**
 
@@ -264,7 +261,7 @@ single-page-app framework are two different axes, not one choice — a
 manifest.json + a small service worker + the Push API work fine bolted onto
 server-rendered pages, no bundler or component framework required. "Easier
 UI updates" (live state instead of the current `setInterval(reload)` pattern)
-is the same story: Server-Sent Events or a plain WebSocket channel gets you
+is the same story: Server-Sent Events or a plain WebSocket channel gives
 real push-based UI updates without adopting React/Vue/Svelte. This keeps
 faith with a discipline this app has followed in every PR so far (explicitly:
 "no new build tooling / no frontend framework").
@@ -283,7 +280,7 @@ but it should be made after hitting a concrete wall, not ahead of one.
 
 ### Suggested sequencing (pending confirmation)
 
-1. The quick fix + small features above — all independent, all needed now,
+1. The quick fix + small features above — all independent, all needed soon,
    none blocked by the frontend question.
 2. The adapter-pattern generalization — independent, low-risk, worth doing
    while the Traefik Manager integration is fresh.

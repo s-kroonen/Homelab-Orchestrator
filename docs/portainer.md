@@ -20,14 +20,13 @@ Portainer owns stacks the way Proxmox owns guests. The orchestrator reads them a
 creates and deletes them only through Portainer's API. It copies nothing: no compose files, no
 Git URLs or branches into `services.yaml`, no stack environment, no container lists. The one
 thing it keeps is the *link* from a sub-service to a stack (a `controller:` with the
-environment and stack name) - and this page tells you which stacks and containers already have
+environment and stack name) - and this page tells which stacks and containers already have
 one (the Service column).
 
 ## Setup
 
 Add Portainer under **Sources** (*+ Add source*) (or `orchestrator-cli connections add portainer --set
-url=https://portainer.example.lan:9443 --set api_key=ptr_...`) - no restart. You can have
-several; the pages and the CLI take the one to look at (`-i NAME`), and a controller or probe
+url=https://portainer.example.lan:9443 --set api_key=ptr_...`) - no restart. Several can exist; the pages and the CLI take the one to look at (`-i NAME`), and a controller or probe
 names its connection with `instance:` (see [connections.md](connections.md)).
 
 | Field | |
@@ -35,7 +34,7 @@ names its connection with `instance:` (see [connections.md](connections.md)).
 | `url` | Portainer itself, `https://<host>:9443` |
 | `api_key` | Portainer: My account -> Access tokens |
 | `verify_tls` | `false` for a self-signed certificate |
-| `public_url` | what you open in a browser, if different (for "Open in Portainer") |
+| `public_url` | the address to open in a browser, if different (for "Open in Portainer") |
 | `read_only` | every write refuses |
 
 An install that still has `PORTAINER_URL` and `PORTAINER_API_KEY` in `.env` keeps working; move it
@@ -62,9 +61,9 @@ containers outside any stack). A row opens the **stack page** under that Portain
   the parent waits for it (`backup_waits`, see [service_tree.md](service_tree.md)).
 * **Logs**: every container's logs in one view, with a per-container filter.
 * **Environment**: the stack's variables and which containers have them. A value whose name looks
-  secret (PASSWORD, SECRET, TOKEN, KEY, DSN, AUTH, ...) is hidden until you click *show*, which is
+  secret (PASSWORD, SECRET, TOKEN, KEY, DSN, AUTH, ...) is hidden until *show* is clicked, which is
   audited as `stack.env_revealed` (the name, never the value). **Edit** writes the whole list
-  back to Portainer and **redeploys** the stack; a hidden value is kept unless you type a new one
+  back to Portainer and **redeploys** the stack; a hidden value is kept unless a new one is typed
   in its place. Audited as `stack.env_changed` with the names added, changed and removed.
 * **Settings**: the Git source, branch and Portainer's own polling (editable: `stack.git_settings`),
   and what the orchestrator keeps: the linked sub-service, its deploy method and what a backup

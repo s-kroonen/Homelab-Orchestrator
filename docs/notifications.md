@@ -71,7 +71,7 @@ but not sent again for 24 hours - traffic keeps waking a broken service), **back
 required check or was off and may not be woken - see [backup_wake.md](backup_wake.md); in
 the feed, sent only when a rule asks for it); the recovery loop adds
 **recovery_attempt / recovery_succeeded / recovery_exhausted** and **restore_proposed**. Stacks
-linked to Portainer add **switch_failed**, **outside_change** (a linked thing was changed outside
+linked to Portainer add **switch_failed**, **outside_change** (a linked thing changed outside
 the orchestrator), and for deploys **deploy_blocked**, **deploy_failed**, **deploy_succeeded**
 and **deploy_outside** - see [portainer_deploys.md](portainer_deploys.md). A database dump adds **dump_failed** (default) and **dump_succeeded** - see
 [dumps.md](dumps.md). A dangerous request from an
@@ -102,7 +102,7 @@ open a drawer; the switch turns a rule on or off; ⋯ has the rest) and **Recent
 newest twelve, with what was sent where ("Show folded and unsent" hides what was folded into
 another alert or that no rule wanted; Activity → Alerts has the whole feed). On the right,
 **Channels** says which of ntfy, e-mail, webhook and push are set up (each is set up or edited
-right there, in its drawer), and **This device** turns alerts on or off for the browser you are using,
+right there, in its drawer), and **This device** turns alerts on or off for the browser in use,
 installs the dashboard as an app, sends a test, and lists every device with push.
 **Send a test** in the header sends one to every channel.
 
@@ -114,7 +114,7 @@ its name, whether it gets alerts (a paused device gets only its own tests) and t
 alert it gets (everything, warnings and worse, errors and worse, critical only). They apply on top
 of the rules: a rule decides whether an alert goes to push at all, the device whether it wants it.
 
-## Where an alert takes you
+## Where an alert leads
 
 Every alert opens the thing it is about, from every channel: tapping a push
 notification, the ntfy "Open" action, the link in an e-mail, the `approve_url` field of
@@ -136,12 +136,12 @@ the webhook, and the target in the Notifications feed and on the Activity page.
 | a request waiting for approval | its approval page (always wins over the above) |
 
 The address comes from `EXTERNAL_URL`, falling back to the passkey origin (`WEBAUTHN_ORIGIN`, the
-address you sign in on) and only then to `ORCHESTRATOR_PUBLIC_URL`, which is the address Traefik
+sign-in address) and only then to `ORCHESTRATOR_PUBLIC_URL`, which is the address Traefik
 forwards to and often a LAN one a phone away from home cannot open. Set `EXTERNAL_URL` to the https
-address you use on your phone. Deploy webhook URLs and restore approval links use the same order.
+address the phone uses. Deploy webhook URLs and restore approval links use the same order.
 
 If the service in an old alert has since been deleted, the link lands on a page that says so and
 offers to restore it from the [archive](archive.md).
 
-Signed out when you tap an alert? You are sent to the login page and, after the passkey, back to the
+Signed out when tapping an alert? The alert leads to the login page and, after the passkey, back to the
 same page *and* spot (`?node=…&vmid=…` and `#deploys` are both kept).

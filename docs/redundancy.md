@@ -9,7 +9,7 @@ Run a second orchestrator at the offsite location from the same image. Each one 
 for its own side and keeps working when the other is unreachable. The two know about each other
 so that **status checks and notifications are shared**, and so that one can take over the other's
 notifications and recovery when it goes dark: an orchestrator that lives on the thing that failed
-cannot tell you it failed.
+cannot report that it failed.
 
 ## What exists today
 
@@ -39,7 +39,7 @@ cannot tell you it failed.
    by the event's `(site, service, kind)` key so one problem is one message, and a takeover
    message says so.
 6. **Recovery stays local.** Wake, restore and deploy act through local connections only; a peer
-   never operates the other site's infrastructure. Takeover is about *telling you*, not about
+   never operates the other site's infrastructure. Takeover is about *telling the admins*, not about
    running the other side's recovery with credentials it should not have.
 
 ## Open questions
@@ -50,5 +50,5 @@ cannot tell you it failed.
 * Splitting a service registry across sites: each orchestrator's `services.yaml` stays its own, a
   service has one home site.
 
-None of this changes how you use connections today; it is why `site`, `scope` and stable ids are
+None of this changes how connections work today; it is why `site`, `scope` and stable ids are
 already in the file.

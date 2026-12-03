@@ -14,8 +14,8 @@ datastore.
 | 3 | PVE restore token | orchestrator `.env` | orchestrator (phase 8 only) | restores to a new VMID |
 | 4 | PBS token | orchestrator `.env` | orchestrator | datastore status, list, verify, prune, protect |
 
-Credential #1 already exists in your setup. #2 and #4 are what you need for
-phase 2. #3 is not used until the greenlight flow lands.
+Credential #1 already exists in the setup. #2 and #4 are what phase 2 needs, and #3 is
+not used until the greenlight flow lands.
 
 ---
 
@@ -38,7 +38,7 @@ task, and (from phase 3) start/stop guests once a node is awake.
 
 Deliberately **not** included: `VM.Allocate`, `VM.Clone`, `VM.Config.*`,
 `Datastore.Allocate`, `Sys.Modify`, `Sys.PowerMgmt`. This token cannot create,
-reconfigure, or destroy a guest — worst case it makes a backup you didn't ask
+reconfigure, or destroy a guest — worst case it makes a backup nobody asked
 for.
 
 Run on any PVE node as root:
@@ -69,7 +69,7 @@ pveum user token add orchestrator@pve backups --privsep 1
 ```
 
 That last command prints the secret **once** — copy it into `PROXMOX_TOKEN_SECRET`
-before you close the terminal.
+before closing the terminal.
 
 ### The gotcha that causes most 403s
 
@@ -80,7 +80,7 @@ a token's effective privileges are the **INTERSECTION** of two ACLs:
 effective = (what the USER may do)  AND  (what the TOKEN may do)
 ```
 
-So an ACL on only one side grants **nothing**, however generous the role. You
+So an ACL on only one side grants **nothing**, however generous the role. Both
 need both rows:
 
 ```bash
@@ -91,7 +91,7 @@ pveum acl modify / --user orchestrator@pve --role OrchestratorBackup
 pveum acl modify / --token "orchestrator@pve!backups" --role OrchestratorBackup
 ```
 
-Miss either and you get a 401/403 that looks exactly like a wrong secret.
+Missing either gives a 401/403 that looks exactly like a wrong secret.
 `orchestrator-cli check` surfaces it as `AdapterAuthError` with the server's own
 explanation attached.
 
@@ -172,7 +172,7 @@ Scope the ACL to the one datastore, not to `/`:
 proxmox-backup-manager acl update /datastore/YOUR_DATASTORE OrchestratorDatastore --auth-id "orchestrator@pbs!datastore"
 ```
 
-### If you cannot create custom roles
+### When custom roles cannot be created
 
 Creating a role needs `Permissions.Modify`, which a non-admin PBS account does
 not have. Use the built-in **`DatastorePowerUser`** instead:
@@ -191,22 +191,22 @@ PBS_PROTECT_ENABLED=false
 
 `set_protected()` then becomes a logged no-op instead of a 403.
 
-**What you give up:** the "protected known-good pin" from the design brief —
+**What this gives up:** the "protected known-good pin" from the design brief —
 the guarantee that prune can never remove the newest verified backup of a
 service. Without it, retention policy alone decides what survives. This matters
 for scheduled retention (phase 6): with a policy's `protect_latest_verified`
 on, the scheduler pins the newest verified snapshot *before* pruning, and with
 protection disabled that pin is skipped (logged) and prune runs unguarded.
 
-To get it back later you need `Datastore.Modify`, via either a custom role
+Getting it back later needs `Datastore.Modify`, via either a custom role
 (needs `Permissions.Modify` on the PBS account) or the built-in
 `DatastoreAdmin`. `DatastoreAdmin` on a single datastore path is a reasonable
 middle ground — it is scoped to that datastore, not the whole server.
 
-If `DatastorePowerUser` also turns out to lack `Datastore.Verify` on your PBS
+If `DatastorePowerUser` also turns out to lack `Datastore.Verify` on the PBS
 version, `orchestrator-cli backup <slug>` will fail at the verify step with
 `AdapterAuthError`; run it with `--no-verify` to confirm the rest of the
-pipeline works while you sort out privileges.
+pipeline works while the privileges are sorted out.
 
 ### PBS has privilege separation too — and it is the #1 cause of 403s
 
@@ -227,7 +227,7 @@ proxmox-backup-manager acl update /datastore/YOUR_DATASTORE DatastoreAdmin --aut
 proxmox-backup-manager acl update /datastore/YOUR_DATASTORE DatastoreAdmin --auth-id "orchestrator@pbs!datastore"
 ```
 
-Confirm with `proxmox-backup-manager acl list` — you need rows for the bare user
+Confirm with `proxmox-backup-manager acl list` — it needs rows for the bare user
 **and** the `!tokenname` auth-id. A useful reference point: the `pve-backup`
 credential PVE uses for writing backups has exactly this pair, which is why it
 works.
@@ -243,12 +243,12 @@ works.
 
 Connectivity and authentication are both fine — `/version` needs no privileges,
 which is why the token looks valid right up until the first real call. The
-intersection is simply empty.
+intersection is empty.
 
 `orchestrator-cli check` detects this automatically: on a datastore failure it
 queries `/access/permissions`, and if the result is empty it prints both
-`acl update` commands with your real datastore name and token id filled in. You
-should not have to work this out by hand.
+`acl update` commands with the real datastore name and token id filled in, so nothing
+has to be worked out by hand.
 
 ---
 

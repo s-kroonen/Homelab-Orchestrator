@@ -1,8 +1,8 @@
 # Live updates
 
-Pages used to reload themselves every 30-60 seconds. They now update when something changes,
+Pages update when something changes,
 over one Server-Sent Events stream per open page (`GET /api/events`, admin login required). The
-small dot above your name in the sidebar is green while the stream is open.
+small dot above the admin's name in the sidebar is green while the stream is open.
 
 ## How it works
 
@@ -23,7 +23,7 @@ small dot above your name in the sidebar is green while the stream is open.
 |---|---|
 | Service page | reloads when a run, verdict or edit concerns this service or one under it; the *On / off & deploys* tab refreshes its state table and deploy history in place |
 | Dashboard, Map | re-read when any verdict, run or registry change arrives |
-| Activity | shows a "New activity - show it" bar (the list never moves under you) |
+| Activity | shows a "New activity - show it" bar (the list never moves while being read) |
 | Notifications | the feed reloads on a new alert |
 | AI assistants, approval page | refresh on any call, connection or request |
 
@@ -40,5 +40,5 @@ The stream is a response that never ends. If the dot stays grey, something is bu
   buffers); a buffering middleware or a very short `respondingTimeouts.idleTimeout` on the entry
   point would also cut it. The stream sends a comment every 15 seconds.
 * **nginx**: `proxy_buffering off;` (the response already sends `X-Accel-Buffering: no`).
-* Cloudflare and similar proxies may cut idle streams or buffer; the page then simply falls back
+* Cloudflare and similar proxies may cut idle streams or buffer; the page then falls back
   to its timer.

@@ -2,7 +2,7 @@
 
 For debugging pipeline logic (wake, backup) and running the test suite in a
 [cloud session](https://claude.ai/code) linked to this repo. **Not** for
-testing against real Proxmox/PBS/MQTT — the cloud VM has no route to your LAN,
+testing against real Proxmox/PBS/MQTT — the cloud VM has no route to the homelab LAN,
 so `orchestrator-cli check` and anything live will correctly fail there.
 Everything useful in this environment runs with `DRY_RUN=true`.
 

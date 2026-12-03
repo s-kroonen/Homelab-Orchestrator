@@ -63,14 +63,14 @@ use it to call **`location.reload()`**:
 Every reload re-downloads ~100 KB on the service page, re-runs all 9 API calls (re-asking
 Portainer, Traefik Manager and PBS), resets scroll, and closes anything not guarded. The code
 needs a `shouldSkipAutoReload()` with six special cases (typing, open probe editor, open stack
-panel, selected rows, backup in flight...) to avoid destroying what you are doing. Other pages
+panel, selected rows, backup in flight...) to avoid destroying the work in progress. Other pages
 have their own timers: Portainer logs every 3 s, approvals every 4 s, time controls every 1 s.
 There is no "updated 12 s ago" anywhere.
 
 ### 1.4 Navigation and information architecture
 
 The sidebar has 16 entries in 5 groups, grouped by *which system the data comes from* rather
-than *what you are doing*:
+than *what the admin is doing*:
 
 * **Monitoring** holds Activity, Portainer, Notifications, AI assistants, Connectivity and
   Snapshots: four of those are configuration or infrastructure, not monitoring.
@@ -140,7 +140,7 @@ Proxy hosts), with no indication of what else is affected and no undo beyond the
 * Tables: only 5 pages have a filter box; no table can be sorted (only the Map has a sort
   option) and none paginates.
 * Phone: the sidebar folds into a menu, but the dashboard is 580px wide on a 390px screen, and
-  the top of every page on a phone is Save to YAML rather than status and the actions you came
+  the top of every page on a phone is Save to YAML rather than status and the actions the visit is
   for (wake, check).
 
 ---
@@ -149,15 +149,15 @@ Proxy hosts), with no indication of what else is affected and no undo beyond the
 
 Five rules, then the components they need.
 
-1. **Navigate by what you manage**, not by which system it comes from. Every object has *one*
+1. **Navigate by what is managed**, not by which system it comes from. Every object has *one*
    home with a list and a detail page; other pages link to it instead of repeating it.
 2. **One way to edit**: an object is shown read-only; *Edit* opens the same side panel (drawer)
    everywhere, with inline field errors and Save / Cancel. Creating uses the same panel.
-3. **One save model**: a change is applied when you press Save, full stop. Persisting to
+3. **One save model**: a change is applied on Save, full stop. Persisting to
    `services.yaml` and pushing to Traefik Manager happen automatically after it, and anything
    still pending shows in **one** place (a header indicator), never as buttons on every page.
 4. **Update in place**: a page is made of regions; a live event refreshes the regions it
-   concerns, without a reload. Nothing you are typing or have open is ever thrown away.
+   concerns, without a reload. Nothing being typed or open is ever thrown away.
 5. **Fast first paint**: pages show the last known state immediately (what the scanners already
    collected), say how old it is, and refresh live data behind it.
 
@@ -182,7 +182,7 @@ Settings        Connections            adapters + connection pages (was Connecti
                 Archive
 ```
 
-16 entries become 15, but each now answers one question, and Data sources disappears as a
+16 entries become 15, but each answers one question, and Data sources disappears as a
 place: its import actions move to the list they import into (Import tab on Proxy hosts, "Import
 from Proxmox" on Nodes & guests, "Adopt" on Containers). Old URLs redirect, so notification
 links keep working.
@@ -270,7 +270,7 @@ See [design/README.md](design/README.md) for the approved wireframes and the rul
 | 2. Speed | Pages built so far paint from the database and read live systems afterwards, per section | Adapter read cache with `as_of`; per-node streaming status; moving the remaining inline scripts out |
 | 3. Navigation | New sidebar and header (breadcrumb, search `/`, pending pill, live, user menu), phone tab bar; Services list; Admins & devices out of the dashboard; autosave of `services.yaml` + autopush (`registry/autosave.py`, `REGISTRY_AUTOSAVE`) with the pending pill | Removing Save to YAML / Reset from the pages not rebuilt yet; redirects once pages move |
 | 4. Service detail | `/services/{slug}` with Overview, Configuration (edits in the service drawer), Related and History tabs, painted from `/api/views/service/{slug}` | |
-| 5. Lists | Services, Nodes & guests (guests tab of Connectivity folded in), Proxy hosts (drawer replaces the form pages), Backups (policies, snapshots, dumps, the orchestrator's own backup; the policy drawer replaces the form pages), Containers (stacks with their containers inside, logs and new stack in drawers) | Import/Format as real tabs (they link to Data sources for now) |
+| 5. Lists | Services, Nodes & guests (guests tab of Connectivity folded in), Proxy hosts (drawer replaces the form pages), Backups (policies, snapshots, dumps, the orchestrator's own backup; the policy drawer replaces the form pages), Containers (stacks with their containers inside, logs and new stack in drawers) | Import/Format as real tabs (they link to Data sources at first) |
 | 6. Settings | Connections (one list, the connection page keeps its detail), Notifications (rules in a drawer, recent alerts, channels, this device), AI assistants (waiting, connections, connect, recent calls), Admins & devices (passkeys, invites), System (update, time, this orchestrator), Archive (restore or delete several at once) | |
 | 7. Dashboard and phone | Phone card layout of the data table; the dashboard (needs attention, tiles, nodes, recent activity, services at a glance) | |
 | 8. Activity and Map | Traffic is one page with the countries included (`/traffic/geo` redirects); the Map (one row per node, shared backups, selection sidebar, lines for the selection); Activity (one live feed by day, chips and filters in the URL, a run's steps in a drawer with Retry) | |

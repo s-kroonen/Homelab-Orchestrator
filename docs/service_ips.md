@@ -14,19 +14,19 @@ Every service can be linked to an IP address. Two things use it:
 
 | | Where it lives | Who sets it |
 |---|---|---|
-| **Manual** `ip_address` | `services.yaml` (and the `service` table) | you: service page, `orchestrator-cli service update SLUG --ip 10.0.0.5`, or the YAML |
+| **Manual** `ip_address` | `services.yaml` (and the `service` table) | an admin: service page, `orchestrator-cli service update SLUG --ip 10.0.0.5`, or the YAML |
 | **Discovered** | the database only (`service_state`) | the IP discovery job / *Discover now* |
 
 The **effective IP** is the manual one when set, otherwise the discovered one.
 Discovery never writes the manual field and never touches `services.yaml`, so
-it can't make the registry "dirty" — Save to YAML only ever writes what you
+it can't make the registry "dirty" — Save to YAML only ever writes what was
 typed. Clear the manual IP (`--ip ''`, or empty the field) to go back to the
 discovered address.
 
 The manual IP is a plain IPv4 or IPv6 address (no `/prefix`, port or
 hostname). The same validator runs for the YAML, the API and the CLI.
 
-When the effective IP changes — discovery found a new address, or you set or
+When the effective IP changes — discovery found a new address, or an admin set or
 cleared the manual one — an audit entry `service.ip_changed` (`old`, `new`,
 `source`) is written.
 
@@ -167,7 +167,7 @@ blank host, using `IP_DISCOVERY_TRANSPORT` as its transport when that is set
 — so it pings from where ARP is read. A ping says the *host* is up, not that
 the service is healthy; pair it with a real check before making it required.
 
-ICMP needs the `NET_RAW` capability (Docker grants it by default; if you drop
-all capabilities, add it back with `cap_add: [NET_RAW]`) or a
+ICMP needs the `NET_RAW` capability (Docker grants it by default; when
+all capabilities are dropped, add it back with `cap_add: [NET_RAW]`) or a
 `net.ipv4.ping_group_range` that includes the container's group. The image
 ships `iputils-ping` and `iproute2` for local pings and `ip neigh`.

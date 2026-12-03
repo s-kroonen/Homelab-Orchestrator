@@ -5,7 +5,7 @@ filesystems are, shows it on each Proxmox source's **Guests** tab, and alerts wh
 
 ## Where the numbers come from
 
-| Guest | Read from | What you see |
+| Guest | Read from | What shows |
 |---|---|---|
 | Container (LXC) | Proxmox itself (its root filesystem, in the cluster's resource list) | the root filesystem, always |
 | VM | the **QEMU guest agent** inside the VM (`get-fsinfo`) | every real filesystem mounted in it (`/`, `/data`, `C:\`) |
@@ -50,7 +50,7 @@ whatever it was last announced as.
 * A Proxmox source's **Guests** tab: the *Disk* column (fullest filesystem, its size; hover for
   all of them), the *Disk filling up* filter, and *Check disks* for selected guests.
 * **API**: `GET /api/infra/disks` (fullest first, `?node=`), `POST /api/infra/disks/check`
-  (read now); each row of `GET /api/infra/proxmox/guests` carries its `disk`.
-* **Assistants**: `disk_usage` (`refresh=true` reads now) - see [mcp.md](mcp.md).
+  (read at once); each row of `GET /api/infra/proxmox/guests` carries its `disk`.
+* **Assistants**: `disk_usage` (`refresh=true` reads at once) - see [mcp.md](mcp.md).
 
 The last result is kept in the `disks.status` setting, so a page load never waits on Proxmox.

@@ -10,7 +10,7 @@ A control-plane service for a low-power Proxmox homelab. It:
 3. **Serves maintenance pages + triggers auto-boot** when a request lands on a
    down service (via a Traefik `errors` middleware).
 4. **Provides a dashboard** with the current state of the stack and a small
-   set of privileged actions (wake, backup now, greenlight a restore).
+   set of privileged actions (wake, back up, greenlight a restore).
 
 The orchestrator is a **control plane**. It is deliberately out of the request
 data path — if it dies, external access to already-running services keeps
@@ -53,7 +53,7 @@ working (fail-open).
   (add, edit, enable/disable, delete) never touch Traefik Manager. **Save to
   YAML** writes `services.yaml` and then pushes every pending change, **Push
   now** pushes without saving, and a per-host status (pending / detached /
-  external / in sync) shows what is not pushed or was changed behind your back
+  external / in sync) shows what is not pushed or what someone changed behind the orchestrator's back
   (`orchestrator-cli proxy status` / `proxy push`). Other outside services can
   plug into the same engine. See [docs/proxy_hosts.md](docs/proxy_hosts.md#pushing-to-traefik-manager)
 * **Config files and certificate resolvers** — new proxy routes are created in
@@ -62,7 +62,7 @@ working (fail-open).
   put and can be moved on request), and the certificate resolver list is the union
   of Traefik Manager's setting, Traefik's static config, the resolvers routers use
   and the configured default. A disabled proxy host switches its auto-created probe
-  off (probes can be disabled by hand too) so it no longer affects the verdict. See
+  off (probes can be disabled by hand too) so it does not affect the verdict. See
   [docs/proxy_hosts.md](docs/proxy_hosts.md#config-files-where-a-route-lives)
 * **Service IPs** — each service has an address: a manual `ip_address`, or one
   discovered from Proxmox (QEMU guest agent / LXC) and, by the NIC MACs, from
@@ -81,7 +81,7 @@ working (fail-open).
 
 **Worth knowing:** a service with no *required* probe reports UNKNOWN and is
 refused. That is deliberate — unverified is not the same as healthy — but it
-means a freshly scaffolded service will not back up until you add a probe.
+means a freshly scaffolded service will not back up until it has a probe.
 
 * **Scheduled backups + retention** — every backup policy with a
   `schedule_cron` runs on that schedule (APScheduler, `SCHEDULER_ENABLED`),
@@ -145,7 +145,7 @@ belong in the tree. Live configuration lives outside the repo:
   (git-ignored) and fill in real values there.
 * [config/services.example.yaml](config/services.example.yaml) uses fake
   service names — copy to `config/services.yaml` (git-ignored) and describe
-  your real services there.
+  the real services there.
 
 ---
 
@@ -234,7 +234,7 @@ CI. Individual adapters can be overridden with `POWER_ADAPTER`,
 
 ## The CLI
 
-`orchestrator-cli` is a first-class operational tool, not just a test harness —
+`orchestrator-cli` is a first-class operational tool, not only a test harness —
 it is the break-glass path when the dashboard is unavailable, and it works
 without HTTPS, a browser, or a registered passkey.
 

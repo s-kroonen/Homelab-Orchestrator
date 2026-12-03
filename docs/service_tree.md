@@ -1,8 +1,8 @@
 # Sub-services, the tree and the map
 
-A **service** is one thing you run and probe. A **sub-service** is a service that lives
+A **service** is one thing the homelab runs and probes. A **sub-service** is a service that lives
 *inside* another one - a Portainer stack on a VM, an add-on on Home Assistant. Both are the
-same kind of row; a sub-service just has a `parent`.
+same kind of row; a sub-service also has a `parent`.
 
 **A stack is one sub-service.** Its containers are checks on it (`container:<name>`, kind
 `portainer`), not services of their own, and are managed on the stack page
@@ -32,7 +32,7 @@ services:
   guest and node and cannot have its own guest or backup policy. Depth is at most 4.
 * **Disabling a service parks its whole subtree**: its proxy hosts stop being served
   (the host's own switch is AND-ed with every ancestor's), the scanner skips it and the
-  map shows it as *parked*. The guest keeps running. This is how you switch off one
+  map shows it as *parked*. The guest keeps running. This is how to switch off one
   container's proxy hosts without touching the VM.
 * **Health**: a sub-service is checked through its own probes. If the guest or node is
   down it is DOWN (not FAILED) and its alert folds into the guest/node alert. A failing
@@ -50,7 +50,7 @@ services:
   `ignore` (default) or `required` - the backup starts the sub-service through its
   controller if it is stopped, waits until it is healthy, and the plan lists it as
   `sub_start:<slug>` / `sub_gate:<slug>`. A single check can be waited for instead
-  (`backup_waits: true` on the probe): the backup waits for just those checks to pass (a stack's
+  (`backup_waits: true` on the probe): the backup waits for only those checks to pass (a stack's
   database container) and ignores the sub-service's other checks (its web container). Backups of a sub-service on its own are refused (a database can be *dumped* on its own instead: [dumps.md](dumps.md)).
 * Notifications, controllers and recovery work at every level; see
   [notifications.md](notifications.md), [controllers.md](controllers.md) and

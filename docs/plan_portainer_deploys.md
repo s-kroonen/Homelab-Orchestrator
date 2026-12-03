@@ -83,7 +83,7 @@ One shared client (today each controller builds its own request), tolerant of Po
 version differences (it reads `/api/system/version` first and records it), with short
 in-memory caching and **redaction of environment values at the boundary**.
 
-| Need | Portainer API (to be confirmed against your version) |
+| Need | Portainer API (to be confirmed against the installed version) |
 |---|---|
 | environments | `GET /api/endpoints` |
 | stacks (name, type, status, Git URL/ref/hash, webhook id, updated at) | `GET /api/stacks`, `GET /api/stacks/{id}` |
@@ -120,9 +120,9 @@ adapts:
 
 | | Redeploy does | Pre-deploy state worth keeping | Rollback possibilities |
 |---|---|---|---|
-| **image** | git pull, then pull the image tags, recreate | the image ids the containers use now | previous Git ref; or put the previous image back under its tag (research, see below) |
+| **image** | git pull, then pull the image tags, recreate | the image ids the containers use at that moment | previous Git ref; or put the previous image back under its tag (research, see below) |
 | **build** | git pull, then build, recreate | the image ids / the deployed Git hash | previous Git ref (rebuilds); the old image id may still exist untagged |
-| **neither is pinned** (your case today) | - | - | a Git ref does *not* reproduce the old app for image stacks on a moving tag |
+| **neither is pinned** (the case in this homelab) | - | - | a Git ref does *not* reproduce the old app for image stacks on a moving tag |
 
 Because nothing is pinned, **rollback is not assumed to work**. The first version offers the
 choices that are safe and honest, per application (`on_failure`):
@@ -132,7 +132,7 @@ choices that are safe and honest, per application (`on_failure`):
   with a notification is a legitimate outcome;
 * `restore_backup` - propose restoring the guest backup taken before the deploy, through the
   existing approval page (stop guest, restore, start). Never automatic: it throws data away;
-* `redeploy_previous` - best effort, later, once researched against your Portainer version
+* `redeploy_previous` - best effort, later, once researched against the installed Portainer version
   (does git redeploy accept a commit as the reference? can the Docker proxy re-tag the old
   image so a no-pull redeploy brings it back?). Not in the first cut.
 
@@ -144,7 +144,7 @@ choices that are safe and honest, per application (`on_failure`):
 * A sub-service may later declare its own `backup: {method: dump, ...}` - a command run in a
   container (through Portainer's exec) that produces a dump, plus where the dump goes. That is
   a research item (exec through Portainer, where dumps are stored, restore of a dump); until
-  then `method: guest` is the only method and sub-services without their own simply inherit it.
+  then `method: guest` is the only method and sub-services without their own inherit it.
 * A restore is a **guest backup restore** (with approval), or - for dev and test - the
   application is allowed to stay down with a notification (`on_failure: stop`).
 
@@ -169,14 +169,14 @@ show it per linked thing.
   wait for probes, then serve the proxy hosts.
 * **Disabling a parent does the same to every descendant** (their proxy hosts and stacks) before
   its own linked things.
-* **Bringing a parent back up: monitor only, for now.** The server's own startup already brings
+* **Bringing a parent back up: monitor only, at first.** The server's own startup already brings
   guests up, and several control planes (Proxmox, Portainer, Traefik) each have their own idea of
   what starts when, so the orchestrator will first *observe* what came back and show it. Rules
   ("return the children to the state they had", startup actions, ordering) come later, once
   there is enough observed behaviour to write them against.
 * Anything that would hurt is refused as today: a guest backup running, a deploy in flight.
   Stopping a guest asks for confirmation each time.
-* **The intent flag stays.** `enabled` in `services.yaml` records what you asked for, because
+* **The intent flag stays.** `enabled` in `services.yaml` records what was asked for, because
   auto-recovery must be able to tell "stopped on purpose" from "crashed", and a restart should
   not decide that on its own. It is only intent: the state shown is always the observed one.
 * **Mixed is shown, never auto-fixed.** If someone stops the stack in Portainer, the
@@ -234,7 +234,7 @@ trigger (webhook | UI | CLI | seen-from-outside)
   changed, records a deploy "from outside" and runs the **post** checks anyway. Pre-guards
   cannot run after the fact.
 * **UI / CLI**: Redeploy now.
-* **Later: GitLab pipelines**, once we see what adding GitLab to the setup gives (pipeline
+* **Later: GitLab pipelines**, once it is clear what adding GitLab to the setup gives (pipeline
   stages that call the guards, deployments reported back to GitLab).
 
 ## CLI parity (everything above)
@@ -261,12 +261,12 @@ and the connectivity check. Each prints what it did and the audit entry it wrote
 6. **Polish** *(built, except the research items)*: map and tree show stacks and deploy state, deploy filters and notification
    events, docs. Later research: dump backups, `redeploy_previous`, GitLab.
 
-Each step ships on its own and is useful alone; 1-3 change nothing about how you deploy today.
+Each step ships on its own and is useful alone; 1-3 change nothing about how deploys run today.
 
-## Redundancy (not built now; kept possible)
+## Redundancy (not built; kept possible)
 
 A second cluster with its own Portainer, the same application on both, a synced database and
-one Traefik route over both. What we do now so it can come later without rework:
+one Traefik route over both. What this plan does so it can come later without rework:
 
 * a controller names its Portainer by **instance** (`instance: main`, the default), so a second
   Portainer is a second named instance, not a rewrite;
@@ -275,12 +275,12 @@ one Traefik route over both. What we do now so it can come later without rework:
 * nothing assumes one Portainer, one cluster or one Traefik upstream.
 
 The editable adapter instances and the secret store discussed earlier are a separate track and
-are not needed for steps 1-6 (the Portainer URL and key stay in `.env` for now).
+are not needed for steps 1-6 (the Portainer URL and key stay in `.env` at first).
 
 ## Decided
 
 * `enabled` stays as **intent** next to the observed state (recovery needs "off on purpose").
-* A parent coming up should eventually restore its children to their previous state; for now
+* A parent coming up should eventually restore its children to their previous state; at first
   the orchestrator only **monitors** this (multiple control planes). Rules and startup actions
   come in a later phase.
 

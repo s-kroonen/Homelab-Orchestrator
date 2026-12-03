@@ -91,14 +91,14 @@ A scan runs three stages in order; each one short-circuits the rest:
 | -------- | ------------------------------------------------------------------------------------------------ | ----------- |
 | HEALTHY  | Node online, guest running AND all required probes pass (containers healthy, DB integrity ok).   | Runs        |
 | FAILED   | A definitive negative: unit failed, container exited/unhealthy, HTTP 5xx, integrity check fails. | Skipped, restore candidate. |
-| UNKNOWN  | Cannot be determined: our own network is down, no required probe, a check could not run, a dependency is not healthy. | Skipped, alert only. |
-| DOWN     | Not running or not reachable: node offline, guest not running, or no required check got an answer while our own network is fine. | Skipped; **not** a restore candidate. |
+| UNKNOWN  | Cannot be determined: the orchestrator's own network is down, no required probe, a check could not run, a dependency is not healthy. | Skipped, alert only. |
+| DOWN     | Not running or not reachable: node offline, guest not running, or no required check got an answer while the orchestrator's own network is fine. | Skipped; **not** a restore candidate. |
 
 **Never overwrite a good backup with a bad one.** UNKNOWN is treated as
 non-clean (fail closed) so a network blip cannot cascade a failed backup.
 
 **DOWN is not FAILED.** A stopped VM is not evidence of corrupt data and must
-never look like a restore candidate. It is not UNKNOWN either: we know exactly
+never look like a restore candidate. It is not UNKNOWN either: the orchestrator knows exactly
 why the service is not answering, and so is its traffic data (on `/traffic` a
 DOWN service's hosts are flagged "guest stopped — requests to it are
 failing"). Wake-on-hit treats DOWN like FAILED — it is the clearest sign a wake
@@ -121,7 +121,7 @@ network cable pulled and nothing was announced for hours (every check that could
 connect read UNKNOWN, UNKNOWN was never announced, and with that node's Proxmox API gone
 no node was said to be down):
 
-| What is seen | Our own network | Verdict | Alert |
+| What is seen | Own network | Verdict | Alert |
 |---|---|---|---|
 | A required check gets no answer (connect refused for TCP, timeout, no route, DNS) | up | **DOWN** (unreachable); **FAILED** when its guest runs or another required check answers | error (`down` / `failed`) |
 | the same | down | UNKNOWN, cause `network:lan` | folded under "LAN router is DOWN" |
@@ -160,7 +160,7 @@ to turn it off). Within one cycle it scans every enabled service, passing
 the **same** `_cache: dict[str, ServiceVerdict]` into every one of those
 top-level `engine.scan(...)` calls — the identical cache
 `HealthEngine._check_dependencies` already uses internally to avoid
-re-probing a dependency already scanned earlier in the same call tree, now
+re-probing a dependency already scanned earlier in the same call tree,
 shared across the whole cycle's top-level services too. A gateway behind N
 services is therefore probed **exactly once per cycle**, and every
 dependent — plus the gateway's own row — agrees by construction, because
@@ -196,7 +196,7 @@ discards in-progress input.
 Manual, on-demand scanning (the CLI's `scan`/`probe-test`) still exists
 alongside the periodic path and is unaffected by it — see
 [adding_a_service.md](adding_a_service.md). The two serve different
-purposes: manual is "debug this one thing right now" (its own fresh cache,
+purposes: manual is "debug this one thing at once" (its own fresh cache,
 one service at a time), periodic is "keep the whole fleet's state fresh and
 mutually consistent in the background."
 
@@ -214,7 +214,7 @@ situations:
 * **Structurally unsupported** — this service's node has `power_mgr_target`
   blank AND is not marked `always_on`. There is no command the orchestrator
   could ever send to turn it on. Retrying can never help, no matter how
-  long you wait.
+  long the wait.
 
 `orchestrator.pipelines.wake.wake_is_unsupported(node)` is the one place
 this condition is defined (`node is None`, or both `power_mgr_target` is
@@ -252,7 +252,7 @@ page, which is the expected normal state there, not something worth an
 administrator-contact message.
 
 **Deliberately NOT checked**: whether the node happens to already be
-online right now. That would need an async Proxmox call, and this check is
+online at that moment. That would need an async Proxmox call, and this check is
 used from synchronous contexts (`WakePipeline.start`, the maintenance
 page's early check) specifically so it fires before anything else is
 attempted. The cost of this simplification is a node that's already on but
@@ -273,9 +273,8 @@ preview — so a preview cannot drift from a run.
 
 The waking itself is not reimplemented: each entry goes through
 `WakePipeline.ensure_awake`, which uses `get_or_start` (so a backup joins a wake a
-visitor already started, and the retry cooldown applies). What is new in
-`wake.py` is the public `assert_hold` / `release_hold` (the backup holds each node
-for the whole backup, not just the wake) and `is_up`, a cheap "needs waking at all?"
+visitor already started, and the retry cooldown applies). `wake.py` adds the public `assert_hold` / `release_hold` (the backup holds each node
+for the whole backup, not only the wake) and `is_up`, a cheap "needs waking at all?"
 check. `StepRecorder` and `BackupError` moved to `pipelines/steps.py` so the two
 pipelines can import each other's pieces without a cycle.
 
@@ -288,7 +287,7 @@ per-service run. `requires` / `backup_requires` are **not** `Service.depends_on`
 ## Manual power actions: two raw actions, deliberately not the wake pipeline
 
 Two endpoints exist purely for an admin who wants a specific low-level
-action right now, bypassing the orchestration `POST /wake/{slug}` does
+action at once, bypassing the orchestration `POST /wake/{slug}` does
 (node power-on, a hold, guest start, health wait). Neither is used by the
 wake pipeline, the backup pipeline, or the maintenance page — they exist
 only for the dashboard buttons that call them.
@@ -313,7 +312,7 @@ Wake/Power off/Restart buttons plus a shared "force" checkbox; `power_off`/
 `stop_guest` directly for the service's guest (`node`/`vmid`/`kind`
 resolved from the `Service`/`Node` rows the same way
 `WakePipeline._ensure_guest_running` does), with no node power-on, no hold,
-and no health wait layered on top — genuinely just "start/stop this
+and no health wait layered on top — genuinely only "start/stop this
 guest". `stop` is refused (`409`) while a backup `PipelineRun` is currently
 `RUNNING` for that service (queried directly — `kind == BACKUP`,
 `status == RUNNING`, `service_id` match; no existing helper covers this,
@@ -337,8 +336,8 @@ Backups (`/infra/snapshots` redirects there; `/infra` and `/infra/guests` are go
 
 ## Deferred push (DB = working copy, outside services written on Save / Push)
 
-Dashboard edits only change the DB, as they always did for the registry; what
-is new is that this now holds for outside services too. `orchestrator.registry.
+Dashboard edits only change the DB, for the registry and for outside services
+alike. `orchestrator.registry.
 push` defines a small `Pusher` protocol (`name`, `status(session, adapters)`,
 `apply(session, adapters, only=None, *, dry_run, actor)`) and a registry
 (`register_pusher`, `status_all`, `apply_all`). `ProxyPusher`
@@ -359,7 +358,7 @@ pusher. Details: `docs/proxy_hosts.md` "Pushing to Traefik Manager".
 Until this phase, every Traefik integration in this app was read-only
 (direct polls of Traefik's own API — see `docs/proxy_hosts.md`'s drift
 detection and the old Resync path). Traefik Manager
-(<https://github.com/chr0nzz/traefik-manager>) is now installed on the
+(<https://github.com/chr0nzz/traefik-manager>) is installed on the
 gateway alongside Traefik and is the stated source of truth for proxy
 routes; the orchestrator talks to it through a `ProxyAdapter`
 (`src/orchestrator/adapters/proxy/`), the same `dry_run`/live-implementation
@@ -369,15 +368,14 @@ shape `adapters.{power,proxmox,pbs}` already use. Its methods:
 fail-open), and `create_route`/`update_route`/`delete_route`/
 `set_route_enabled` (general route CRUD backing live-managed proxy hosts —
 raises on failure; a toggle is read back, never trusted on a 200). **These
-writes no longer happen on an edit.** The database is the working copy and the
+writes do not happen on an edit.** The database is the working copy and the
 adapter is only called by the push engine (below). Traefik Manager's
 `file::name` route ids (several config files) are resolved by the adapter. See
 `src/orchestrator/adapters/proxy/traefik_manager.py`
 (`TraefikManagerProxyAdapter` — the REST calls and the maintenance-middleware
 feature built on top of them) and `docs/proxy_hosts.md` for the full
-design. This used to be two standalone modules under `orchestrator.registry`
-kept deliberately outside `orchestrator.adapters`; see `docs/roadmap.md`'s
-"generalize the adapter pattern" entry for why that changed.
+design. `docs/roadmap.md`'s "generalize the adapter pattern" entry says why
+this lives under `orchestrator.adapters`.
 
 New settings:
 
@@ -399,7 +397,7 @@ only ever computes what should be there and syncs it on `ProxyHost`
 mutation, the same way `traefik_probes.sync_traefik_probe` already works
 for the auto-managed diagnostic probe. Exactly one new audit-action family
 (`backend_service.created`, `middleware.created`/`updated`/`injected`/
-`removed`) was added, following the existing `proxy_host.*`/`probe.*`
+`removed`) exists, following the existing `proxy_host.*`/`probe.*`
 naming convention.
 
 ## GeoIP traffic visibility (opt-in)

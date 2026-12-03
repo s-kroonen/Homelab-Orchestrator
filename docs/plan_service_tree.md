@@ -21,7 +21,7 @@ and a picture of what runs where and where traffic and backups flow.
    the highest failed level only.
 4. **Automatic recovery is bounded and opt-in.** Per service: off by default; a ladder
    of steps; a cap per time window; then it stops and escalates. Restarting a guest is
-   a separate opt-in. Restores are proposals you approve, never automatic.
+   a separate opt-in. Restores are proposals a person approves, never automatic.
 5. **`enabled` means "managed and served".** Start/Stop/Restart are explicit actions at
    each level and never a side effect of the toggle.
 
@@ -32,7 +32,7 @@ and a picture of what runs where and where traffic and backups flow.
 | Sub-service | `parent: <slug>`; no guest of its own; `node` copied from the parent; own probes, proxy hosts, controller, recovery, backup setting. YAML stays flat (`parent:` key). |
 | Health | Guest gate uses the root's guest. Parent health does not block children (a dead Portainer API says nothing about a container). `depends_on` works as before. A tree rollup (worst of self and required children) is *displayed*, never fed into a verdict. |
 | Proxy hosts | Link to any service or sub-service. A host is served only if it, its service and every ancestor are enabled; the host's own switch is never rewritten, so re-enabling restores exactly what was on. The `traefik:` probe follows the effective state. |
-| Backups | Policy lives on the root. Each sub-service: `backup_gate` = `required` (must be healthy before the dump; its controller starts it if stopped) or `ignore` (default; a container you stopped on purpose never blocks a backup). A root's gate applies whether or not it is enabled. |
+| Backups | Policy lives on the root. Each sub-service: `backup_gate` = `required` (must be healthy before the dump; its controller starts it if stopped) or `ignore` (default; a container stopped on purpose never blocks a backup). A root's gate applies whether or not it is enabled. |
 | Controllers | Pluggable like the proxy/power adapters: `status/start/stop/restart`. Portainer (containers), Home Assistant (add-ons/core), docker/systemd over a transport, Proxmox guest, dry-run. Config per service: `controller: {type: portainer, endpoint: 2, container: nginx}`. Every action is audited. |
 | Notifications | Channels: ntfy, SMTP, webhook. Rules by level/scope/event/severity/channels. Fired on state *changes* after two consecutive scans, flap-damped, grouped under the root cause, logged in a feed. Events: down, failed, recovered, flapping, recovery attempt/exhausted, restore proposed, node unreachable. |
 | Recovery | Policy per service: `enabled`, `steps` (`restart`, `restart_parent`, `restart_guest`, `propose_restore`), `max_attempts`, `window_s`, `settle_s`. State per service; reset on healthy; notifies on each attempt and on exhaustion. Global kill switch `RECOVERY_ENABLED`. |

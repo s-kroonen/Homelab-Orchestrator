@@ -12,7 +12,7 @@ That makes the gateway two things at once, and both need modelling:
 
 Getting the second one wrong is the expensive mistake. Without it, a single
 gateway outage looks identical to every service breaking at once, and the
-distinction between "my network has a problem" and "my data may be corrupt" —
+distinction between "the network has a problem" and "the data may be corrupt" —
 the thing the whole three-state model exists to preserve — is lost.
 
 ---
@@ -48,7 +48,7 @@ orchestrator-cli service update haos --depends-on gateway-vm
       - gateway-vm
 ```
 
-Now, when the gateway is not HEALTHY:
+When the gateway is not HEALTHY:
 
 ```text
 gateway-vm               FAILED
@@ -64,7 +64,7 @@ Three things to notice:
 * downstream is **UNKNOWN, not FAILED** — FAILED marks a service as a restore
   candidate, and inheriting that from the gateway would propose restoring
   services whose data was never inspected;
-* the reason **names the gateway**, so one glance tells you where to look;
+* the reason **names the gateway**, so one glance shows where to look;
 * the downstream probes **do not run at all**. With 27 services behind one
   gateway that saves 27 timeouts, and avoids 27 error messages describing the
   wrong problem.
@@ -92,7 +92,7 @@ This is exactly `curl --resolve`. TLS SNI defaults to `host_header`, so a real
 certificate still validates — without that, TLS would be negotiated against a
 bare IP and fail. Override with `sni_hostname` in the rare case they differ.
 
-**Why not just use the public DNS name?** Because that resolves outward, so the
+**Why not use the public DNS name?** Because that resolves outward, so the
 probe would also be testing hairpin NAT, external DNS, and the public
 certificate chain. Those are worth monitoring — but not from a probe whose job
 is to answer "is this service healthy enough to back up?". A public-DNS failure

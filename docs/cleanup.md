@@ -67,12 +67,12 @@ It shows in Activity as a `cleanup` run, with these steps:
 1. `cleanup` (which policy, which datastore, why it ran);
 2. `storage` (what the queue woke and holds);
 3. `space_before`;
-4. `prune` (what was removed per service, the groups no policy keeps, and errors per service);
+4. `prune` (what each service lost, the groups no policy keeps, and errors per service);
 5. `gc`:
    - while running, it is updated in place with its phase (1 marks the chunks in use, 2 removes the rest) and percentage;
    - at the end, it shows what PBS removed and left pending, or PBS's error;
 6. `space_after`;
-7. `sync_records` (backup records whose snapshot PBS no longer has are dropped).
+7. `sync_records` (backup records whose snapshot is gone from PBS are dropped).
 
 A failed cleanup sends `cleanup_failed`.
 
@@ -109,7 +109,7 @@ PBS only removes chunks nothing has used for about 24 hours. So what tonight's p
 | List, create, edit, delete | `/api/cleanup-policies` | `list_cleanup_policies` |
 | Run now (queued) | `POST /api/cleanup-policies/{name}/run` | `run_cleanup` (needs a person's approval: it deletes backups) |
 | The queue | `GET /api/backup-queue`, `DELETE /api/backup-queue/{id}` | `backup_queue` |
-| Prune one backup policy now | `POST /api/backup-policies/{name}/prune-preview`, `POST /api/backup-policies/{name}/prune` | `apply_retention` (per service) |
+| Prune one backup policy at once | `POST /api/backup-policies/{name}/prune-preview`, `POST /api/backup-policies/{name}/prune` | `apply_retention` (per service) |
 | Delete snapshots by hand | `POST /api/infra/pbs/snapshots/delete` | — |
 | One datastore: usage, GC, PBS's own jobs, permissions | `GET /api/pbs-datastore?name=` | — |
 

@@ -4,7 +4,7 @@ Short answer: **yes, all of it** — the test suite, the CLI, the API, and the
 container. The orchestrator only *targets* Linux (the Pi); nothing about
 developing or testing it requires one.
 
-There are two things to get right: which env file wins, and whether your PC can
+There are two things to get right: which env file wins, and whether the development PC can
 actually route to Proxmox/PBS.
 
 ---
@@ -15,7 +15,7 @@ actually route to Proxmox/PBS.
 `/etc/orchestrator`. Those paths don't exist on Windows, so running natively
 against `.env` alone fails with `unable to open database file`.
 
-Rather than editing your deploy config back and forth, the app loads **two** env
+Rather than editing the deploy config back and forth, the app loads **two** env
 files — `.env` then `.env.local`, with `.env.local` winning:
 
 ```bash
@@ -23,7 +23,7 @@ cp .env.local.example .env.local
 ```
 
 The defaults in that file point at `./data` and `./config/services.yaml`, which
-is all you need. Both files are git-ignored.
+is all that is needed. Both files are git-ignored.
 
 ---
 
@@ -37,7 +37,7 @@ pytest
 ```
 
 Every external system is mocked and the DB is a per-test temp file, so this is
-hermetic — it ignores your `.env` entirely and never touches real hardware.
+hermetic — it ignores `.env` entirely and never touches real hardware.
 
 ---
 
@@ -70,11 +70,11 @@ Then browse <http://127.0.0.1:8080/docs> for the interactive OpenAPI UI, or hit
 
 ## 3. Against real Proxmox / PBS — the routing caveat
 
-This is the only part that can genuinely differ between your PC and the Pi.
+This is the only part that can genuinely differ between the development PC and the Pi.
 
-Your PVE nodes sit on a different subnet from the VMs, reached via a static
-route and NAT through pfSense. **The Pi has that route; your Windows PC may
-not.** If it doesn't, you'll get `AdapterUnreachable` — which is a network fact,
+The PVE nodes sit on a different subnet from the VMs, reached via a static
+route and NAT through pfSense. **The Pi has that route; a Windows PC may
+not.** Without it the result is `AdapterUnreachable` — which is a network fact,
 not a bug in the orchestrator.
 
 Check before assuming anything is wrong:
@@ -97,10 +97,10 @@ PBS_VERIFY_TLS=false
 orchestrator-cli check
 ```
 
-If they fail, either add the route on your PC, connect through the VPN, or just
+If they fail, either add the route on the PC, connect through the VPN, or
 run these steps from the Pi over SSH — the orchestrator behaves identically.
 
-The error hierarchy tells you which problem you have:
+The error hierarchy names the problem:
 
 | Symptom | Meaning |
 |---------|---------|
@@ -120,14 +120,14 @@ docker compose logs -f
 docker compose exec orchestrator orchestrator-cli check
 ```
 
-Note this builds the **amd64** image for your PC. The Pi pulls **arm64**. Both
+Note this builds the **amd64** image for the PC. The Pi pulls **arm64**. Both
 come from the same Dockerfile and the publish workflow builds both, so a working
 local container is good evidence — though not proof — that the arm64 build is
 fine. The CI build is the real check, and it builds both architectures.
 
-Running the CLI *inside* the container (third command above) is the closest you
-can get on Windows to what the Pi will do, since it uses the container's paths
-and config rather than your local overrides.
+Running the CLI *inside* the container (third command above) is the closest
+Windows gets to what the Pi will do, since it uses the container's paths
+and config rather than the local overrides.
 
 ---
 
@@ -136,8 +136,8 @@ and config rather than your local overrides.
 Small list, and none of it affects application logic:
 
 * **Architecture** — arm64 vs amd64. Covered by the multi-arch CI build.
-* **Routing** — the Pi is on the management network; your PC may not be.
-* **Paths** — the container uses `/data`; your local runs use `./data`. This is
+* **Routing** — the Pi is on the management network; the PC may not be.
+* **Paths** — the container uses `/data`; local runs use `./data`. This is
   exactly what `.env.local` exists to bridge.
 * **SQLite file locking** — the container writes to a Docker volume. Keep the
   DB off NFS on both.

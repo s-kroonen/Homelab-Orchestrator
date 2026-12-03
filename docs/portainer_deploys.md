@@ -16,7 +16,7 @@ a Git-webhook deploy.
   and creates or deletes only *through Portainer's API*. A sub-service keeps a link
   (`controller: {type: portainer, endpoint: 1, stack: dev-xymbols}`) and the policies Portainer
   cannot hold (guards, history). No compose file, Git URL, branch or environment is stored here.
-* **Observed state is shown; the registry only records what you asked for.** On, off or mixed is
+* **Observed state is shown; the registry only records what was asked for.** On, off or mixed is
   read from Traefik Manager, Portainer and Proxmox every time. Outside changes are shown and
   recorded, never silently reverted.
 * **Secrets stay in Portainer.** Stack environment values and Git passwords go straight through
@@ -29,7 +29,7 @@ a Git-webhook deploy.
 **Adopt** (Portainer page -> a stack -> *Adopt as a sub-service*, or `orchestrator-cli stack
 adopt 1 dev-xymbols`) reads the stack and proposes:
 
-* **one** sub-service for the whole stack under the guest Portainer runs on (you pick it; one that
+* **one** sub-service for the whole stack under the guest Portainer runs on (picked in the form; one that
   is called "portainer" is preselected). Its containers are not services of their own: each gets
   a check on the stack's sub-service, `container:<name>` (a `portainer` probe). A database image
   (postgres, mariadb, redis, ...) is flagged *backup waits for it* (`backup_waits`), so a backup
@@ -50,11 +50,11 @@ without creating anything.
 **Create** (*New stack...* on the Portainer page, `stack create`) sends a stack definition to
 Portainer - from a Git repository (optionally with a credential Portainer already holds) or from
 compose text - and can adopt it in the same step. The **exact request is shown first with every
-secret masked**; nothing is sent until you confirm.
+secret masked**; nothing is sent before the confirmation.
 
-**Delete** (*Delete...*, `stack delete`) asks you to type the stack's name, removes the stack in
+**Delete** (*Delete...*, `stack delete`) asks for the stack's name to be typed, removes the stack in
 Portainer (its **volumes are kept**) and then the link. It refuses while a linked service is
-switched on unless you ask it to take them down first - in the right order. Proxy hosts are never
+switched on unless asked to take them down first - in the right order. Proxy hosts are never
 deleted, only unlinked.
 
 **Start / stop / restart** a stack or one container: the stack page (Containers -> a stack),
@@ -83,7 +83,7 @@ disagree ("stack off, proxy served").
 A proxy host switched off on its own is left out of the comparison - that was its own decision.
 
 * **Switch off** goes outermost first, and everything *below* the service goes before it: proxy
-  hosts are unserved, stacks stop, and only when you tick *also stop the Proxmox guest* (asked
+  hosts are unserved, stacks stop, and only when *also stop the Proxmox guest* is ticked (asked
   every time) the guest stops. `service disable SLUG [--stop-guest]`.
 * **Switch on** goes innermost first: the guest, then the stack, **waited for until every
   container runs and none is still starting**, then the proxy hosts are served. A service under a
@@ -125,7 +125,7 @@ that into account (the same node + guest check the health gate uses):
 
 * A proxy host that was **never pushed** to Traefik Manager is *pending*, not changed: it shows
   "not pushed yet (Push now)", is left out of the agreement and does not raise an alert. Press
-  **Push now** (or `orchestrator-cli proxy push`) to create it. A host you switched **off** is
+  **Push now** (or `orchestrator-cli proxy push`) to create it. A host switched **off** is
   pushed too, but stays off (created parked, disabled last), and never counts either way.
 * A route that was pushed and is **gone** from Traefik Manager is a real change.
 * What was already reported is read back from the audit log after a restart or an update, so a
@@ -181,7 +181,7 @@ post-guards    probes healthy within timeout_s, then healthy for settle_s
   It runs on every deploy started here, including one without guards. A deploy done in Portainer
   itself (its own webhook or auto-update) is only seen afterwards, so nothing is kept: switch
   the stack's trigger to this deploy webhook and turn Portainer's auto-update off. Rolling back
-  is by hand for now: restore the dump, and point the compose file at the tagged image.
+  is by hand: restore the dump, and point the compose file at the tagged image.
 * After the redeploy, a failure ends the run *failed* (`deploy_failed`) and then does
   `on_failure`: **notify** (leave it as it is), **stop** (switch the service off - fine for dev
   and test; a stopped service with a notification is a legitimate outcome), or
@@ -251,7 +251,7 @@ else). The *Webhook* section of the tab has a **GitHub pipeline** block - a comp
 
 * The key is read from a repository secret named after the service (`DEPLOY_KEY_DEV_XYMBOLS`):
   add it once under *Settings > Secrets and variables > Actions*. The block never contains the key
-  unless you tick *write the key into the block* - possible only right after the key was created,
+  unless *write the key into the block* is ticked - possible only right after the key was created,
   and not something to commit.
 * Any provider's webhook also accepts the key as a bearer token, which is what the block uses.
 * The job **fails with the reason** when: the key is missing; the orchestrator cannot be reached
@@ -289,12 +289,12 @@ New notification events: `switch_failed`, `outside_change`, `deploy_blocked`, `d
 
 * `PORTAINER_READ_ONLY=true` makes every write refuse ("Portainer is read-only here"): the
   Portainer page, the switch, deploys and the legacy start/stop controller all honour it. Use it
-  while you are checking the read side against your Portainer.
+  while checking the read side against the real Portainer.
 
 ## What is not verified against a real Portainer yet
 
 The write calls were built from Portainer's documented API and tested against fakes, not against
-your Portainer: the **stack start / stop / Git redeploy / create / delete** request shapes, a
+a real Portainer: the **stack start / stop / Git redeploy / create / delete** request shapes, a
 redeploy keeping the stack's environment (the current one is read and sent back, never exposed),
 saved Git credentials on create, and the "Open in Portainer" link shapes. The Connectivity check
 reports the version and edition. Create shows the request before sending it, and

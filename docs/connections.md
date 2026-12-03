@@ -2,9 +2,9 @@
 
 A *connection* is one system the orchestrator talks to: a Proxmox cluster, a Proxmox Backup
 Server, Traefik Manager, a Portainer, Home Assistant, an MQTT broker, an alert channel, the SSH
-settings. They used to be `.env` keys, one of each. They now live in **`config/connections.yaml`**,
-which you edit from the dashboard (**Sources**, Notifications and System) or with `orchestrator-cli connections`, and
-which applies **without a restart**. A kind can exist more than once where that makes sense
+settings. They live in **`config/connections.yaml`**,
+edited from the dashboard (**Sources**, Notifications and System) or with `orchestrator-cli connections`, and
+changes apply **without a restart**. A kind can exist more than once where that makes sense
 (today: Portainer), so two Portainers are two connections.
 
 `.env` keeps what belongs to the orchestrator itself: log level, dry run, ports, retention, the
@@ -39,7 +39,7 @@ connections:
     secrets: {api_key: ptr_...}
 ```
 
-Edit it by hand if you like: the running orchestrator notices the change within seconds. A file
+Editing it by hand works too: the running orchestrator notices the change within seconds. A file
 that cannot be read does not take anything down — the error is shown on Sources and
 the previous settings stay in force.
 
@@ -67,7 +67,7 @@ swapped in behind the same handles, so running schedulers and collectors pick up
   Making another one the default first pins the links that named none to the old default so they
   do not move; that changes the registry, so **Save to YAML** afterwards.
 * **Delete** refuses while a service's controller or probe uses the connection (delete anyway
-  with the confirmation, and those services stop working until you point them elsewhere).
+  with the confirmation, and those services stop working until they point elsewhere).
 * A **Controllers** table lists every service's controller and the connection it acts through.
 
 ## Kinds
@@ -104,7 +104,7 @@ Sources page shows those as *.env*). Once a kind is in the file, the file owns i
 
 * **Move them**: the *Move them into the file* button (or `orchestrator-cli connections
   import-env`) writes every connection that only exists in `.env` into the file and lists the keys
-  you can then delete from `.env` (the running container cannot edit your host `.env`).
+  can then be deleted from `.env` (the running container cannot edit the host's `.env`).
 * **Adding a second Portainer** moves the first one automatically, so it does not vanish.
 * **The setup wizard** (`orchestrator-cli init`, `/setup`, `config edit <section>`) asks the same
   questions as before but writes the adapter answers to `config/connections.yaml`; anything the

@@ -29,7 +29,7 @@ container), or in the registry:
 
 | key | |
 |-----|---|
-| `type` | which tool runs: `pg_dump` / `pg_dumpall`, `mysqldump` (or `mariadb-dump`), `mongodump --archive`, `sqlite3 .dump`, or your own `command` |
+| `type` | which tool runs: `pg_dump` / `pg_dumpall`, `mysqldump` (or `mariadb-dump`), `mongodump --archive`, `sqlite3 .dump`, or a custom `command` |
 | `database` | one database; blank dumps them all |
 | `user` | database user; default is the container's own (`POSTGRES_USER`, root for MySQL) |
 | `path` | sqlite only: the database file inside the container |
@@ -83,7 +83,7 @@ prune     the newest `keep` stay; nothing older than `keep_days`
 also downloadable from the page (admins only) and listed by `orchestrator-cli dump list`.
 
 **These files are not copied anywhere else.** The orchestrator's own state backup (System page)
-covers its database and registry, not `DUMP_DIR`; back that folder up the way you back up
+covers its database and registry, not `DUMP_DIR`; back that folder up the way other files are backed up
 everything else.
 
 ## Putting one back
