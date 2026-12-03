@@ -56,7 +56,7 @@ what used to exist. API calls keep the JSON 404.
 
 ## CLI
 
-```
+```bash
 orchestrator-cli archive list [--json]
 orchestrator-cli archive restore <id|slug>
 orchestrator-cli archive purge <id|slug> [--yes]

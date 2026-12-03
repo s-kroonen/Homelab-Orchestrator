@@ -83,7 +83,7 @@ Never sent: exec, file read or write, password changes, freeze, thaw, trim, shut
 Once, on a Proxmox node: let the orchestrator's token read agents (the role is the one its
 token uses; see [api_tokens.md](api_tokens.md)):
 
-```
+```bash
 pveum role modify OrchestratorBackup --append 1 --privs "VM.GuestAgent.Audit"
 ```
 
@@ -92,10 +92,12 @@ Per VM (the drawer shows these, fitted to the VM's OS, and only the ones still m
 1. Install it in the guest: `apt install qemu-guest-agent` (Fedora/RHEL `dnf`, Alpine `apk`;
    Windows: the VirtIO guest tools).
 2. Lock it down:
-   ```
+
+   ```bash
    printf '[general]\nblock-rpcs=guest-exec,guest-exec-status,guest-file-open,guest-file-close,guest-file-read,guest-file-write,guest-file-seek,guest-file-flush,guest-set-user-password,guest-ssh-add-authorized-keys,guest-ssh-remove-authorized-keys,guest-ssh-get-authorized-keys\n' > /etc/qemu/qemu-ga.conf
    systemctl restart qemu-guest-agent
    ```
+
    Check the names on your version with `qemu-ga --block-rpcs=help`.
 3. Proxmox: VM → Options → QEMU Guest Agent → *Use QEMU Guest Agent* and *Freeze/thaw guest
    filesystems on backup*.

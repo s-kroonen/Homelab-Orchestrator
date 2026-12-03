@@ -152,7 +152,7 @@ deploy:
 A deploy is a pipeline run of its own kind, so it shows in Activity (filter *deploys*), in
 notifications and in push:
 
-```
+```text
 lock           switched off? another deploy/switch running? a guest backup running?
 pre-guards     probes healthy?   a verified backup newer than N hours - or take one
 snapshot       what is deployed now (Git commit, image ids) - recorded, never secret
@@ -231,7 +231,7 @@ tool `deploy_command` (needs the `configure` permission), gives a service's - or
 deploy as commands to paste into a terminal, a script or another assistant, **with its key in
 them**:
 
-```
+```bash
 curl -fsS -X POST -H "Authorization: Bearer <key>" https://orchestrator.example.lan/hooks/deploy/dev-xymbols
 curl -fsS -H "Authorization: Bearer <key>" https://orchestrator.example.lan/hooks/deploy/dev-xymbols/runs/RUN_ID
 ```
@@ -272,14 +272,14 @@ else). The *Webhook* section of the tab has a **GitHub pipeline** block - a comp
 | | UI | CLI | API |
 |---|---|---|---|
 | state | On / off tab | `service state SLUG` | `GET /api/services/{slug}/linked`, `/linked/all` |
-| switch | On / off tab | `service enable|disable SLUG` | `POST /api/services/{slug}/switch` |
-| link hosts | tab | `service link-host|unlink-host` | `POST|DELETE /api/services/{slug}/proxy-hosts`, `GET .../proxy-host-candidates` |
-| adopt | Portainer page | `stack suggest|adopt` | `GET /api/stacks/suggest`, `POST /api/stacks/adopt` |
-| create / delete | Portainer page | `stack create|delete` | `POST /api/stacks/preview`, `POST /api/stacks`, `DELETE /api/stacks/{env}/{name}` |
-| stack / container control | Portainer page | `stack start|stop|restart[-container]` | `POST /api/stacks/{env}/{name}/{action}`, `/api/containers/...` |
-| deploy settings | tab | `deploy set|show|clear` | `PUT /api/registry/services/{slug}` (`deploy`) |
-| run / history | tab | `deploy run|guards|history|show` | `POST /api/services/{slug}/deploy`, `GET .../deploys`, `GET /api/deploys/{id}` |
-| webhook | tab | `deploy webhook` | `POST|DELETE /api/services/{slug}/deploy/webhook`, `GET .../deploy` |
+| switch | On / off tab | `service enable\|disable SLUG` | `POST /api/services/{slug}/switch` |
+| link hosts | tab | `service link-host\|unlink-host` | `POST\|DELETE /api/services/{slug}/proxy-hosts`, `GET .../proxy-host-candidates` |
+| adopt | Portainer page | `stack suggest\|adopt` | `GET /api/stacks/suggest`, `POST /api/stacks/adopt` |
+| create / delete | Portainer page | `stack create\|delete` | `POST /api/stacks/preview`, `POST /api/stacks`, `DELETE /api/stacks/{env}/{name}` |
+| stack / container control | Portainer page | `stack start\|stop\|restart[-container]` | `POST /api/stacks/{env}/{name}/{action}`, `/api/containers/...` |
+| deploy settings | tab | `deploy set\|show\|clear` | `PUT /api/registry/services/{slug}` (`deploy`) |
+| run / history | tab | `deploy run\|guards\|history\|show` | `POST /api/services/{slug}/deploy`, `GET .../deploys`, `GET /api/deploys/{id}` |
+| webhook | tab | `deploy webhook` | `POST\|DELETE /api/services/{slug}/deploy/webhook`, `GET .../deploy` |
 | deploy command (with key) | tab | - | `POST /api/services/{slug}/deploy/command` |
 
 New notification events: `switch_failed`, `outside_change`, `deploy_blocked`, `deploy_failed`

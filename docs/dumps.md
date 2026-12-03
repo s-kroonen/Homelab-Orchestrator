@@ -56,12 +56,14 @@ From a shell: `orchestrator-cli dump set SLUG ...`, `dump run SLUG`, `dump list`
 
 ## What a dump does
 
-    check     Portainer set up and writable, the node and guest up (a node that is off is
-              reported as that, not as a failed command), the container running, no other dump running
-    dump      the tool runs in the container; its output is gzip-compressed as it arrives
-    verify    the file reads back whole, is not tiny, and ends the way that tool's output ends
-    record    renamed into place; a DumpRecord (size, SHA-256) is written
-    prune     the newest `keep` stay; nothing older than `keep_days`
+```text
+check     Portainer set up and writable, the node and guest up (a node that is off is
+          reported as that, not as a failed command), the container running, no other dump running
+dump      the tool runs in the container; its output is gzip-compressed as it arrives
+verify    the file reads back whole, is not tiny, and ends the way that tool's output ends
+record    renamed into place; a DumpRecord (size, SHA-256) is written
+prune     the newest `keep` stay; nothing older than `keep_days`
+```
 
 * **Credentials never pass through the orchestrator.** The command is a shell script that uses the
   environment the container already has (`POSTGRES_PASSWORD`, `MYSQL_ROOT_PASSWORD`, ...). Names

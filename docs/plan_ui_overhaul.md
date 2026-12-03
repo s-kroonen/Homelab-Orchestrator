@@ -163,7 +163,7 @@ Five rules, then the components they need.
 
 ### 2.1 Proposed navigation
 
-```
+```text
 Overview        Dashboard              problems first, then nodes, then recent activity
                 Map
 Services        Services               list: search, filter by state/group/node, sort
@@ -274,4 +274,3 @@ See [design/README.md](design/README.md) for the approved wireframes and the rul
 | 6. Settings | Connections (one list, the connection page keeps its detail), Notifications (rules in a drawer, recent alerts, channels, this device), AI assistants (waiting, connections, connect, recent calls), Admins & devices (passkeys, invites), System (update, time, this orchestrator), Archive (restore or delete several at once) | |
 | 7. Dashboard and phone | Phone card layout of the data table; the dashboard (needs attention, tiles, nodes, recent activity, services at a glance) | |
 | 8. Activity and Map | Traffic is one page with the countries included (`/traffic/geo` redirects); the Map (one row per node, shared backups, selection sidebar, lines for the selection); Activity (one live feed by day, chips and filters in the URL, a run's steps in a drawer with Retry) | |
-

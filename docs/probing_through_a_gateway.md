@@ -50,7 +50,7 @@ orchestrator-cli service update haos --depends-on gateway-vm
 
 Now, when the gateway is not HEALTHY:
 
-```
+```text
 gateway-vm               FAILED
     1 required probe(s) failed: proxy-listening (connection refused)
 
@@ -124,7 +124,7 @@ per-probe. `jump_host: ""` means an explicit direct connection, for a host that
 The jump connection is opened as a distinct step so the failure modes stay
 distinguishable:
 
-```
+```text
 ssh: could not reach the JUMP HOST root@10.0.0.2:22 (...). The target
 10.0.0.10 was never contacted, so this says nothing about it.
 ```
@@ -137,7 +137,7 @@ value.
 
 ## Putting it together
 
-```
+```text
 gateway-vm        tcp 10.0.0.2:443              (no dependencies)
   └── haos        http 10.0.0.2 + Host header   depends_on: [gateway-vm]
   └── media       http 10.0.0.2 + Host header   depends_on: [gateway-vm]

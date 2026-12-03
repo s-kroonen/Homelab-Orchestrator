@@ -6,7 +6,7 @@ container means a container compromise hands over the keys to every guest.
 
 The host runner separates them:
 
-```
+```text
    container                    host
   ┌───────────────┐            ┌──────────────────────────┐
   │ orchestrator  │            │ orchestrator-host-runner │

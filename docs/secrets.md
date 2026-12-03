@@ -13,6 +13,7 @@ backup copies, the database file, or an orchestrator backup.
 | Assistant (MCP) tokens, invite tokens | database | hashed or single-use, as before |
 
 A stored value looks like `enc:v1:3f9c1a2b7d4e:<nonce>:<ciphertext>`.
+
 * **Algorithm:** AES-256-GCM, with a fresh nonce for every value.
 * **Key id:** the second part (`3f9c1a2b7d4e`) is the key's id, a fingerprint. It is safe to
   show, and the only form in which the key ever appears in logs, the CLI or the dashboard.
@@ -45,6 +46,7 @@ Then uncomment the two `secrets:` blocks in `docker-compose.yml`. `secrets/orche
 is git-ignored.
 
 **Moving an existing key there:**
+
 1. Write the output of `orchestrator-cli secrets export-key` to that file.
 2. Remove `/data/keys/master.key`.
 3. Restart.
@@ -59,6 +61,7 @@ This prints the key once (after a confirmation) and records that in the audit lo
 in a password manager.**
 
 **Restoring on a new host** (an orchestrator backup, or a copied volume) **needs the key.**
+
 1. Write it to a file.
 2. Set `ORCHESTRATOR_MASTER_KEY_FILE` to that file, or use the Docker secret.
 
@@ -68,7 +71,7 @@ The database records which key its data is encrypted with (the `vault.key` setti
 is not found, or a different one is, **the orchestrator refuses to start**. It never runs with
 credentials it cannot read. The message names the key it needs:
 
-```
+```text
 The orchestrator will not start: the master key is missing: /data/keys/master.key does not
 exist, but the data here was encrypted with key 3f9c1a2b7d4e. Put that key back ...
 ```
@@ -86,6 +89,7 @@ Put the right key back. Nothing is changed while it refuses.
 | `orchestrator-cli secrets export-key` | Print the key once, for a password manager |
 
 **Rotation:**
+
 * The old key is kept as `master.key.previous` until everything is re-encrypted, so a crash
   halfway loses nothing. It is removed afterwards.
 * A key that is a read-only Docker secret cannot be rotated in place: the command says how to

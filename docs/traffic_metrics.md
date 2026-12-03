@@ -247,6 +247,7 @@ Samples older than `TRAEFIK_METRICS_RETENTION_DAYS` are pruned as part of
 every poll (no separate schedule). Pruning runs even on a poll that could
 not reach Traefik at all, so a Traefik outage doesn't also stop old samples
 from being cleaned up.
+
 ## Wake-on-hit: a stand-in for a real Traefik-side trigger
 
 `POST /wake/{service_slug}` (`web/routers/wake.py`, now **admins only**: it skips the
@@ -309,15 +310,15 @@ The decision is one function, `pipelines.wake.traffic_blocker`, shared by both c
 the maintenance page and the Services list's *Wake on hit* column (which says why not, or
 *while on* when only the node switch stops it). It also covers:
 
-* **A sub-service** goes by its root's node (it has none of its own).
-* **A node with no power target** that is off: blocked, decided before a run is made, so a
+- **A sub-service** goes by its root's node (it has none of its own).
+- **A node with no power target** that is off: blocked, decided before a run is made, so a
   background client hitting it all day leaves no failed runs behind (one debug log line each).
-* **A service switched off in the registry** (or under a switched-off parent): blocked.
-* **A stale "on"**: the node switch is checked against the kept power state. If the node was
+- **A service switched off in the registry** (or under a switched-off parent): blocked.
+- **A stale "on"**: the node switch is checked against the kept power state. If the node was
   in fact off, the wake pipeline itself refuses to power it on for a traffic wake
   (`actor` `traefik_hit` or `maintenance-page`) and the run fails with that reason. A wake
   by a person (button, API, CLI) is never stopped by the switch.
-* **After the node boots**, a guest that Proxmox starts at boot is left to Proxmox; see
+- **After the node boots**, a guest that Proxmox starts at boot is left to Proxmox; see
   [boot_order.md](boot_order.md).
 
 **Why these defaults:** `ProxyHost.wake_on_hit` defaults to `False` because

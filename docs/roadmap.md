@@ -205,7 +205,7 @@ scoped as foundation only — chrome + error handling, no change to any page's
 actual information architecture — so the deeper redesign (sub-tabs,
 dedicated add/edit pages, list filtering) mentioned below was still open at
 the time. **Proxy hosts, then backup policies, got dedicated add/edit pages
-+ list filtering** (see the "Small features" entries above) — the service
+and list filtering** (see the "Small features" entries above) — the service
 page (`service_detail.html`) still edits a service inline on its own page
 (not a bolted-on-the-bottom list+form split like the other two, so it isn't
 the same kind of candidate) and remains open for a similar look if it grows
@@ -246,6 +246,7 @@ to `dry_run` (loudly) when `TRAEFIK_MANAGER_URL` is blank — see
 `docs/architecture.md`. Not urgent to add a second backend (bare Traefik,
 NPM, Pangolin) — the point was that the seam now exists for one to be
 additive later, not a rewrite.
+
 - Power: no structural change needed — `PowerAdapter` already supports this.
   When the direct-HTTP power manager exists, it's a new `HttpPowerAdapter`
   class next to `MqttPowerAdapter`, selected the same way the factory already

@@ -68,7 +68,7 @@ touching the database at all.
 
 ## Ingestion path
 
-```
+```text
 Traefik's access log file
         │  (tailed internally by Traefik Manager for its own Logs tab)
         ▼

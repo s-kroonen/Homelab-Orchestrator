@@ -23,7 +23,7 @@ wake — it must never return a 5xx.
 
 ## Modules (phase 1 seams)
 
-```
+```text
 adapters/           external systems, all mockable + dry-run
   power/{base,mqtt,dry_run}      # existing power manager, MQTT preferred
   proxmox/{base,api,dry_run,net} # PVE API — guests, vzdump, task status, guest NICs/IPs
@@ -359,7 +359,7 @@ pusher. Details: `docs/proxy_hosts.md` "Pushing to Traefik Manager".
 Until this phase, every Traefik integration in this app was read-only
 (direct polls of Traefik's own API — see `docs/proxy_hosts.md`'s drift
 detection and the old Resync path). Traefik Manager
-(https://github.com/chr0nzz/traefik-manager) is now installed on the
+(<https://github.com/chr0nzz/traefik-manager>) is now installed on the
 gateway alongside Traefik and is the stated source of truth for proxy
 routes; the orchestrator talks to it through a `ProxyAdapter`
 (`src/orchestrator/adapters/proxy/`), the same `dry_run`/live-implementation

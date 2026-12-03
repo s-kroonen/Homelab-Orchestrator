@@ -113,7 +113,7 @@ Sources page shows those as *.env*). Once a kind is in the file, the file owns i
 
 ## Command line
 
-```
+```bash
 orchestrator-cli connections list | show ID | kinds
 orchestrator-cli connections add portainer --id offsite --set url=https://... --set api_key=... [--shared --site offsite]
 orchestrator-cli connections set ID --set url=https://new --enable/--disable --clear api_key

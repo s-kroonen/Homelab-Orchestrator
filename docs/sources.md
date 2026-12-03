@@ -12,7 +12,7 @@ runner card).
 
 ## In the sidebar
 
-```
+```text
 Sources +    All sources
              ▾ Proxmox 2      ● cluster-a  ● cluster-b
              ▸ Portainer 2 ●              (folded: a dot when one of them has a problem)

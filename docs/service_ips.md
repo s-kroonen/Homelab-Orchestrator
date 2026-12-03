@@ -96,7 +96,7 @@ Blank (the default) = Proxmox-only discovery, no ARP / DHCP.
 With the host runner the commands are ad-hoc commands, so the runner needs
 `allow.command: true` and these in `allow.commands` (keep the list narrow):
 `ip` (or `arp`), `cat` for the leases file, and for the sweep `fping` or `sh`
-+ `ping`.
+with `ping`.
 
 | Setting | Default | Meaning |
 |---|---|---|

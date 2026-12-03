@@ -217,7 +217,7 @@ CLI: `orchestrator-cli portainer endpoints|stacks|containers|logs`,
 A deploy is a `PipelineRun` of a new kind `deploy` - so it appears in Activity, the filters,
 notifications and push with no new plumbing.
 
-```
+```text
 trigger (webhook | UI | CLI | seen-from-outside)
   -> lock check            (off? deploy already running? guest backup running?)
   -> pre-guards            (probes healthy? recent verified backup, or take one)

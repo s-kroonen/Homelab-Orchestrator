@@ -38,7 +38,7 @@ not show.
 
 ## Navigation
 
-```
+```text
 Overview   Dashboard · Map · Inventory
 Services   Services (list) → service detail · Backups
 Sources +  All sources
@@ -194,7 +194,7 @@ Something that is off on purpose (a node asleep, its services) is **off**, never
 one `.dc.html` per screen). Change them on the canvas or in the files, then regenerate the HTML and
 PNG and commit all three together:
 
-```
+```bash
 node docs/design/render_wireframes.js docs/design/wireframes/source docs/design/wireframes
 ```
 

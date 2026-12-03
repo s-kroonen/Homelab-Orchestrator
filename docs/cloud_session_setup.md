@@ -23,8 +23,8 @@ Project-specific setup that needs the repo present belongs in a
 instead, which runs *after* Claude Code launches and the clone exists. This
 repo already has one:
 
-* [`.claude/settings.json`](../.claude/settings.json) — registers the hook
-* [`scripts/cloud_setup.sh`](../scripts/cloud_setup.sh) — `pip install -e
+- [`.claude/settings.json`](../.claude/settings.json) — registers the hook
+- [`scripts/cloud_setup.sh`](../scripts/cloud_setup.sh) — `pip install -e
   '.[dev]'`, then a best-effort `docker compose build`
 
 It checks `CLAUDE_CODE_REMOTE` and exits immediately outside the cloud, so a
@@ -40,7 +40,7 @@ environment**, or the gear icon on an existing one) — `.env` format, one
 (which never belong in a cloud environment, since anyone using it can read
 these values):
 
-```
+```bash
 DRY_RUN=true
 DATABASE_URL=sqlite:///./data/orchestrator.db
 STATE_DIR=./data

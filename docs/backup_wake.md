@@ -4,7 +4,7 @@ A backup used to check that PBS answered and then dump. Nothing woke anything,
 so on a low-power homelab with burst nodes the run simply failed whenever a
 node was off. Now every backup starts with a **wake phase**:
 
-```
+```text
 resolve plan -> hold + wake each entry, in order -> PBS preflight -> integrity gate
              -> vzdump -> verify -> release the holds (always)
 ```

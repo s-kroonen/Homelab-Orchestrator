@@ -1,6 +1,7 @@
 # Cleaning the PBS datastore (cleanup policies)
 
 PBS frees space in two steps:
+
 - **prune** marks old snapshots as gone;
 - **garbage collection (GC)** removes the chunks nothing uses any more.
 
@@ -21,6 +22,7 @@ PBS has its own prune and GC jobs, but they run at fixed times. A datastore that
 | `requires`, `wake_mode`, `restore_power_state` | What to wake and hold (the storage VM), as on a backup policy |
 
 A **backup policy** can run a cleanup policy in the same wake:
+
 - `cleanup_policy` names it;
 - `cleanup_when` is `before` or `after` the backups.
 
@@ -44,29 +46,31 @@ cleanup_policies:
 ## The queue
 
 Backup batches, backups by hand (OR-98), cleanups and verifies still running in PBS run **one at a time, in the order they were asked for**: by a schedule, by *Run now* / *Back up now*, or by the assistant. What a job needs woken is woken once and **carried to the next job while it covers that job's needs**:
+
 - the node is powered on once for a cleanup and the backups after it;
 - it is put back only after the last job that needs it (the OR-95 path, with its grace period).
 
 A job that fires while the queue is busy waits its turn and then runs in the same wake. Each job renews the shared hold for as long as it may take.
 
-* `GET /api/backup-queue` shows the jobs running and waiting, and what is held awake. The assistant's tool is `backup_queue`.
-* `DELETE /api/backup-queue/{id}`:
-  * cancels a waiting job;
-  * on a running cleanup, stops its GC in PBS;
-  * on a verify being followed, stops waiting for it (PBS finishes it anyway).
+- `GET /api/backup-queue` shows the jobs running and waiting, and what is held awake. The assistant's tool is `backup_queue`.
+- `DELETE /api/backup-queue/{id}`:
+  - cancels a waiting job;
+  - on a running cleanup, stops its GC in PBS;
+  - on a verify being followed, stops waiting for it (PBS finishes it anyway).
 
   A running backup cannot be stopped here.
 
 ## A cleanup run
 
 It shows in Activity as a `cleanup` run, with these steps:
+
 1. `cleanup` (which policy, which datastore, why it ran);
 2. `storage` (what the queue woke and holds);
 3. `space_before`;
 4. `prune` (what was removed per service, the groups no policy keeps, and errors per service);
 5. `gc`:
-   * while running, it is updated in place with its phase (1 marks the chunks in use, 2 removes the rest) and percentage;
-   * at the end, it shows what PBS removed and left pending, or PBS's error;
+   - while running, it is updated in place with its phase (1 marks the chunks in use, 2 removes the rest) and percentage;
+   - at the end, it shows what PBS removed and left pending, or PBS's error;
 6. `space_after`;
 7. `sync_records` (backup records whose snapshot PBS no longer has are dropped).
 
@@ -76,27 +80,27 @@ PBS only removes chunks nothing has used for about 24 hours. So what tonight's p
 
 ## What PBS needs
 
-* The orchestrator's token needs **Datastore.Modify** on `/datastore/<name>`. Datastore.Prune alone only covers groups the token owns, and snapshots Proxmox VE made belong to Proxmox VE's own PBS token. With Privilege Separation on, give the role to the token as well as to its user.
-* **Room to clean.** GC writes a little before it frees anything. On a ZFS dataset with a quota, keep the quota a few GB above what is used. If not, GC fails with `EDQUOT: Quota exceeded`, and the fix is to raise the quota for that one run.
-* **Turn off PBS's own GC and prune jobs** for the datastore (Datastore, then Prune & GC Jobs). They run while it is offline, and a PBS prune job ignores the backup policies' keep rules.
+- The orchestrator's token needs **Datastore.Modify** on `/datastore/<name>`. Datastore.Prune alone only covers groups the token owns, and snapshots Proxmox VE made belong to Proxmox VE's own PBS token. With Privilege Separation on, give the role to the token as well as to its user.
+- **Room to clean.** GC writes a little before it frees anything. On a ZFS dataset with a quota, keep the quota a few GB above what is used. If not, GC fails with `EDQUOT: Quota exceeded`, and the fix is to raise the quota for that one run.
+- **Turn off PBS's own GC and prune jobs** for the datastore (Datastore, then Prune & GC Jobs). They run while it is offline, and a PBS prune job ignores the backup policies' keep rules.
 
 ## On the dashboard
 
-* **Backups → Cleanup**:
-  * the queue (what is held awake, what runs, what waits, Cancel / Stop);
-  * the cleanup policies (When, Does, Last run, Run now…, Edit, Delete);
-  * the datastore card (used, what waits for the next GC, the last GC);
-  * a warning when PBS's own GC or prune job would run on it, or the token lacks Datastore.Modify.
-* **Backups → Policies**:
-  * a backup policy's drawer has a **Cleanup** section (which cleanup policy, before or after);
-  * `⋯ → Prune now…` shows PBS's own dry run per service, then queues the prune, with GC after it if wanted.
-* **Backups → Snapshots**:
-  * each snapshot's service and what made it;
-  * **Delete** by hand (a row's `⋯`, or select several), typing the service's name to confirm. A protected snapshot and the newest verified one of a group are never deleted: refused with the reason.
-* **Activity**: a cleanup run opens in the run drawer with its steps in words, the GC's progress bar while it runs, and *Stop the GC…*.
-* **Sources → the PBS source → Datastores**:
-  * usage, the last GC as PBS reports it, and which cleanup policy cleans each datastore;
-  * for the chosen one, PBS's own GC, prune and verify jobs, and the token's permissions.
+- **Backups → Cleanup**:
+  - the queue (what is held awake, what runs, what waits, Cancel / Stop);
+  - the cleanup policies (When, Does, Last run, Run now…, Edit, Delete);
+  - the datastore card (used, what waits for the next GC, the last GC);
+  - a warning when PBS's own GC or prune job would run on it, or the token lacks Datastore.Modify.
+- **Backups → Policies**:
+  - a backup policy's drawer has a **Cleanup** section (which cleanup policy, before or after);
+  - `⋯ → Prune now…` shows PBS's own dry run per service, then queues the prune, with GC after it if wanted.
+- **Backups → Snapshots**:
+  - each snapshot's service and what made it;
+  - **Delete** by hand (a row's `⋯`, or select several), typing the service's name to confirm. A protected snapshot and the newest verified one of a group are never deleted: refused with the reason.
+- **Activity**: a cleanup run opens in the run drawer with its steps in words, the GC's progress bar while it runs, and *Stop the GC…*.
+- **Sources → the PBS source → Datastores**:
+  - usage, the last GC as PBS reports it, and which cleanup policy cleans each datastore;
+  - for the chosen one, PBS's own GC, prune and verify jobs, and the token's permissions.
 
 ## Endpoints and tools
 
@@ -112,5 +116,6 @@ PBS only removes chunks nothing has used for about 24 hours. So what tonight's p
 Cleanup policies round-trip through `services.yaml` like backup policies, saved by *Save* or the autosave.
 
 Settings:
+
 - `PBS_MIN_FREE_BYTES`: when `after` turns into `before`, and the backup preflight's floor;
 - `CLEANUP_POLL_S`: how often a running GC is checked; default 15 s.

@@ -59,7 +59,7 @@ invite link"), or via `POST /api/auth/invites`. On the host,
 `orchestrator-cli admin invite [--label X] [--minutes N]` does the same. It returns a
 one-time URL:
 
-```
+```text
 {WEBAUTHN_ORIGIN}/login?invite=<token>
 ```
 

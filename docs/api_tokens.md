@@ -76,7 +76,7 @@ before you close the terminal.
 With `--privsep 1` (privilege separation — the secure choice, and the default),
 a token's effective privileges are the **INTERSECTION** of two ACLs:
 
-```
+```text
 effective = (what the USER may do)  AND  (what the TOKEN may do)
 ```
 
@@ -185,7 +185,7 @@ It grants more than the orchestrator needs (`Datastore.Backup`,
 `Datastore.Read`) and — importantly — **not `Datastore.Modify`**, so snapshot
 protection will not work. Set this in `.env`:
 
-```
+```bash
 PBS_PROTECT_ENABLED=false
 ```
 
@@ -212,7 +212,7 @@ pipeline works while you sort out privileges.
 
 Same intersection rule as PVE, and it catches people from **both** directions:
 
-```
+```text
 effective = (ACL on orchestrator@pbs)  AND  (ACL on orchestrator@pbs!datastore)
 ```
 

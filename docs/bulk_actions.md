@@ -29,7 +29,7 @@ failure never undoes or blocks the rest.
 
 ## API
 
-```
+```text
 POST /api/bulk/services     {"slugs": [...], "action": ..., "params": {...}}
 POST /api/bulk/proxy-hosts  {"ids": [1, 2], "action": ...}
 POST /api/bulk/nodes        {"names": [...], "action": ..., "params": {"force": false}}
@@ -74,7 +74,7 @@ action, params, the ids that succeeded and the ones that failed with why.
 
 ## CLI
 
-```
+```bash
 orchestrator-cli bulk services enable|disable|wake|probes-required|probes-optional \
     (--all | --group NAME | --slug a,b) [--dry-run] [--file services.yaml]
 orchestrator-cli bulk proxy-hosts enable|disable \
