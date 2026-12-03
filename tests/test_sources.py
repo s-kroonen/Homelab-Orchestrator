@@ -340,7 +340,7 @@ def test_find_source_opens_the_default_one_of_a_kind(client: TestClient) -> None
 
 
 def test_format_is_a_tab_of_each_proxy(client: TestClient) -> None:
-    """Format routes is a proxy's tab now (OR-81): its own page is gone."""
+    """Format routes is a proxy's tab (OR-81): its own page is gone."""
     assert client.get("/pull/format", follow_redirects=False).status_code == 404
     fmt = client.get("/static/format_routes.js").text
     for needle in (

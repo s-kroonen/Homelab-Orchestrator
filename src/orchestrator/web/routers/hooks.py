@@ -202,7 +202,7 @@ async def create_webhook_secret(
         "url": url,
         "setup": hook.setup_hint(cfg["provider"], url),
         "github": hook.github_workflow(slug, _public(url), cfg["branch"]),
-        # the same workflow with the key written into it - only possible right now, and not
+        # the same workflow with the key written into it - only possible at this moment, and not
         # something to commit to a repository
         "github_inline_key": hook.github_workflow(slug, _public(url), cfg["branch"], key=secret)[
             "workflow"

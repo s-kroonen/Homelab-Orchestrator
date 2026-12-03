@@ -1028,7 +1028,7 @@ def test_adopt_route_waits_for_a_person_then_links_the_record(
         actions = {a.action for a in s.exec(select(AuditEntry)).all()}
     assert "proxy_host.route_adopted" in actions
 
-    # linked now: nothing left to adopt, refused without asking anyone
+    # linked: nothing left to adopt, refused without asking anyone
     again = call(client, got["access_token"], "adopt_route", {"hostname": "wiki.example.lan"})
     assert again["isError"] is True and "nothing to adopt" in again["content"][0]["text"]
     assert [r["status"] for r in client.get("/api/assistants/requests").json()] == ["approved"]

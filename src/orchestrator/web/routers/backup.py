@@ -1,6 +1,6 @@
 """Manual backup trigger + pipeline run inspection.
 
-The backup runs **synchronously** so the caller sees the real outcome. That now
+The backup runs **synchronously** so the caller sees the real outcome. That
 includes the wake phase (a cold storage node can take minutes), so the run row is
 created up front and every step — wake steps included — is committed as it
 happens: a client that wants progress polls ``GET /api/runs?slug=…&limit=1``
@@ -249,7 +249,7 @@ async def run_backup(
     except BackupError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except AdapterError as exc:
-        # 502: we're fine, the thing behind us isn't.
+        # 502: the orchestrator is fine, the thing behind it isn't.
         raise HTTPException(status_code=502, detail=str(exc)) from exc
     return _run_to_dict(run)
 

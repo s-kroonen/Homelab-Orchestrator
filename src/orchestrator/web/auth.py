@@ -69,7 +69,7 @@ def login_admin(request: Request, admin: Admin, credential: WebAuthnCredential) 
 
 
 def remember_device(request: Request, credential: WebAuthnCredential) -> None:
-    """Which passkey this browser signed in (or was added) with. Admins & devices marks it
+    """Which passkey this browser signed in or registered with. Admins & devices marks it
     "this device", and the session lasts only as long as that passkey does."""
     request.session[_SESSION_CREDENTIAL_KEY] = credential.id
     request.session[_SESSION_PASSKEY_KEY] = passkey_tag(credential.credential_id)
@@ -231,7 +231,7 @@ def find_credential_by_raw_id(session: Session, raw_id_b64url: str) -> WebAuthnC
 
 
 def new_user_handle() -> bytes:
-    """An opaque per-registration handle. We never need to look anything up
+    """An opaque per-registration handle. Nothing is ever looked up
     by it afterward — ``credential_id`` (globally unique) does that job — so
     a fresh random value per ceremony is simplest."""
     return secrets.token_bytes(16)

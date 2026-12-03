@@ -52,7 +52,7 @@
       const d = info[chosen];
       if (!d) return;
       const jobs = d.own_jobs || [];
-      // The orchestrator cleans it (so it is likely woken only for that), or it is offline now.
+      // The orchestrator cleans it (so it is likely woken only for that), or it is offline at the moment.
       const offlineOnly = d.cleaned_by.length > 0 || !d.reachable;
       below.append(el("section", { class: "card flush" },
         el("div", { class: "card-head" }, el("h2", {}, chosen + " · PBS's own jobs"), el("span", { style: { flex: 1 } }), el("span", { class: "faint", style: { fontSize: "12px" } }, "read from PBS · change them in PBS")),

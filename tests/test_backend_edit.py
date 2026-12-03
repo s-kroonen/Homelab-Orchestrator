@@ -239,7 +239,7 @@ async def test_verify_waits_for_traefik_to_show_the_change() -> None:
         return RUNTIME
 
     assert await be.verify(never, "app.example.lan", _routes(), p, attempts=2, wait_s=0) is False
-    assert STANDBY  # the fixture's standby is what was replaced
+    assert STANDBY  # the fixture's standby is what the edit replaced
 
 
 def test_the_api_previews_saves_and_reads_back(

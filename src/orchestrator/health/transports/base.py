@@ -58,8 +58,8 @@ class TransportUnreachable(TransportError):
 class TransportConfigError(TransportError):
     """The transport is misconfigured (missing host, unreadable key path).
 
-    Also indeterminate — we learned nothing about the service — but worth its
-    own type because the fix is in our config rather than out on the network.
+    Also indeterminate — nothing is learned about the service — but worth its
+    own type because the fix is in the orchestrator's config rather than out on the network.
     """
 
 

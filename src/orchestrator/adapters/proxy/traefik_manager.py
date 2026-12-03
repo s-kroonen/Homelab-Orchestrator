@@ -8,21 +8,15 @@ the **source of truth** for proxy routes, and this is the orchestrator's
 client of it — the same relationship ``orchestrator.adapters`` has with
 Proxmox/IPMI.
 
-This used to be two standalone modules
-(``orchestrator.registry.traefik_manager_client`` — a thin REST client, and
-``traefik_manager_sync`` — the maintenance-middleware feature built on top
-of it) kept deliberately OUTSIDE ``orchestrator.adapters``, reasoned at the
-time as "nothing to dry-run/start/stop here, just short-lived HTTP calls."
-That reasoning no longer holds now that the actual requirement is multiple
+The thin REST client and the maintenance-middleware feature built on top
+of it live here, behind :class:`ProxyAdapter`: the requirement is multiple
 interchangeable proxy backends (today: Traefik Manager; someday: bare
-Traefik, NPM, Pangolin) — see ``docs/roadmap.md``. Both modules' real logic
-now lives here, behind :class:`ProxyAdapter`.
+Traefik, NPM, Pangolin) — see ``docs/roadmap.md``.
 
-:meth:`TraefikManagerProxyAdapter.start`/:meth:`stop` are still no-ops —
-that original reasoning (no persistent connection; every call here is a
+:meth:`TraefikManagerProxyAdapter.start`/:meth:`stop` are no-ops (no
+persistent connection; every call here is a
 short-lived ``httpx.AsyncClient`` built fresh, same as
-``orchestrator.registry.traefik_status``'s per-request client) is still
-correct, it just no longer implies "don't make this an adapter." The base
+``orchestrator.registry.traefik_status``'s per-request client). The base
 class's default no-op lifecycle covers this; nothing is overridden here.
 
 Authentication is always ``X-Api-Key`` (generated per-device in Traefik
@@ -44,12 +38,12 @@ Failure handling, preserved exactly from the old split:
 * :meth:`ensure_maintenance_fallback`/:meth:`remove_maintenance_fallback`
   (genuine *writes*) also never raise into the caller — a side effect of an
   ordinary ``ProxyHost`` create/update/delete must not fail that request
-  just because Traefik Manager is unreachable (see ``docs/proxy_hosts.md``'s
+  only because Traefik Manager is unreachable (see ``docs/proxy_hosts.md``'s
   "Fail-open, by design"). Every failure is caught here, logged, and
   swallowed; the caller gets ``[]`` back, same as before.
 * :meth:`create_route`/:meth:`update_route`/:meth:`delete_route` (the
   general route CRUD backing a live-managed ``ProxyHost``) are the
-  opposite: these ARE the explicit action an admin just took, so every
+  opposite: these ARE the explicit action an admin took, so every
   failure RAISES into the caller (``web/routers/proxy_hosts.py``) —
   nothing here is caught or swallowed — except that a 404 from Traefik
   Manager is re-raised as the backend-neutral
@@ -136,7 +130,7 @@ SHARED_BACKEND_SERVICE_REF = f"{SHARED_BACKEND_SERVICE_NAME}-service"
 
 #: Only what Traefik itself answers when it cannot reach the backend: 502 Bad Gateway
 #: (connection refused, no route to the host), 503 Service Unavailable (no server to send it
-#: to) and 504 Gateway Timeout (a guest that is off often just does not answer). Every other
+#: to) and 504 Gateway Timeout (a guest that is off often does not answer). Every other
 #: 5xx is the application's own error and goes to the visitor untouched, body and all: the
 #: ``errors`` middleware cannot pass the original body on, so catching those hid the
 #: application's message behind this page (Portainer showed the page's HTML as its error).
@@ -419,7 +413,7 @@ def _dangling_middlewares(response: Any) -> set[str]:
             continue
         try:
             body = _yaml.load(text)
-        except Exception:  # unreadable YAML is not ours to judge
+        except Exception:  # unreadable YAML is not the adapter's to judge
             continue
         errors = body.get("errors") if hasattr(body, "get") else None
         target = errors.get("service") if hasattr(errors, "get") else None
@@ -446,7 +440,7 @@ def _routes_to_route_info(apps: Any, dangling: set[str] | None = None) -> list[R
         if not isinstance(name, str) or not isinstance(rule, str):
             continue
         # A rule without Host() names (a HostRegexp, a path only) is still a route: it is
-        # listed and read, it is just matched to a hostname by pattern or not at all.
+        # listed and read, it is only matched to a hostname by pattern or not at all.
         hostnames = extract_hostnames(rule)
         servers = app.get("servers")
         target = app.get("target")
@@ -1008,7 +1002,7 @@ class TraefikManagerProxyAdapter(ProxyAdapter):
             )
 
     #: A router name no file has: asking for it inside one file makes Traefik Manager open
-    #: just that file - 404 when it can, an error when it cannot.
+    #: only that file - 404 when it can, an error when it cannot.
     _PROBE_ROUTE = "__orchestrator_read_probe__"
 
     async def unreadable_files(self) -> list[dict[str, str]] | None:
@@ -1271,7 +1265,7 @@ class TraefikManagerProxyAdapter(ProxyAdapter):
         # harmless (an unreferenced middleware does nothing) and simpler/safer
         # than deleting it: deleting would need to confirm no OTHER route
         # references it first (POST /delete-middleware/{name} 409s otherwise),
-        # and the next create/re-link for the same slug would just recreate it
+        # and the next create/re-link for the same slug would recreate it
         # anyway. See docs/proxy_hosts.md.
         events: list[SyncEvent] = []
         for route_id in await self._routes_matching_hostname(hostname):
@@ -1321,7 +1315,7 @@ class TraefikManagerProxyAdapter(ProxyAdapter):
         return events
 
     async def refresh_maintenance_rules(self) -> list[SyncEvent]:
-        """Rewrite every ``maintenance-<slug>`` middleware of ours whose status range is not
+        """Rewrite every ``maintenance-<slug>`` middleware of the orchestrator's whose status range is not
         the current one. A push only re-applies the rule to a route that lacks it, so without
         this a rule attached under an older range (``500-599``) would stay as it was."""
         if not self._settings.traefik_manager_url.strip():
@@ -1339,7 +1333,7 @@ class TraefikManagerProxyAdapter(ProxyAdapter):
                     continue
                 try:
                     errors = (_yaml.load(text) or {}).get("errors") or {}
-                except Exception:  # unreadable YAML is not ours to judge
+                except Exception:  # unreadable YAML is not the adapter's to judge
                     continue
                 if errors.get("service") != SHARED_BACKEND_SERVICE_REF:
                     continue  # someone else's errors middleware
@@ -1390,7 +1384,7 @@ class TraefikManagerProxyAdapter(ProxyAdapter):
     # derived from the hostname at CREATE time and then persisted by the
     # caller (``ProxyHost.extra``) — a later rename does NOT rename the
     # underlying route; :meth:`update_route` reuses the stored ``route_ref``
-    # as both ``serviceName`` and ``originalId`` and just rewrites its rule.
+    # as both ``serviceName`` and ``originalId`` and only rewrites its rule.
 
     @staticmethod
     def _target_or_raise(upstream: str) -> tuple[str, str, str]:
@@ -1603,8 +1597,8 @@ class TraefikManagerProxyAdapter(ProxyAdapter):
     def _keep_middlewares(
         self, live: Sequence[str], opts: RouteOptions, drop: Sequence[str] = ()
     ) -> str:
-        """The ``middlewares`` form value for an edit of one of our routes: everything the
-        route carries now (added in Traefik Manager's UI, say) in its order, with the HSTS
+        """The ``middlewares`` form value for an edit of one of the orchestrator's routes: everything the
+        route carries at that moment (added in Traefik Manager's UI, say) in its order, with the HSTS
         middleware following the host's option. The maintenance page is left out: the push
         puts the one for the host's linked service back right after (and none when it has
         no service any more), so an unlinked service's page never lingers."""
@@ -1756,7 +1750,7 @@ class TraefikManagerProxyAdapter(ProxyAdapter):
             raise TraefikManagerUnavailable(f"{name} could not be read back after the restore")
 
     async def _remove_created(self, name: str, hostname: str, cfile: str) -> None:
-        """Take a just-created route (and its companion) away again, from the file(s) they are
+        """Take a route created a moment ago (and its companion) away again, from the file(s) they are
         really in - not only the one that was asked for."""
         rid = redirect_route_id(name)
         try:
@@ -2290,7 +2284,7 @@ class TraefikManagerProxyAdapter(ProxyAdapter):
 
         ``None`` when none of the three live sources could be read (the
         configured default alone proves nothing about what exists) - the caller
-        then offers free text. A source that cannot be read just adds nothing."""
+        then offers free text. A source that cannot be read adds nothing."""
         if not self._settings.traefik_manager_url.strip():
             return None
         from_settings = await self._resolvers_from_settings()

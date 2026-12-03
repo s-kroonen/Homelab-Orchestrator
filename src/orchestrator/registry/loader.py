@@ -704,7 +704,7 @@ def reconcile_yaml_into_db(session: Session, path: Path) -> RegistryFile:
 
     session.flush()
 
-    # --- CleanupPolicies: upsert, and drop what the file no longer has -------
+    # --- CleanupPolicies: upsert, and drop what the file does not have -------
     yaml_cleanup_names = {c.name for c in parsed.cleanup_policies}
     existing_cleanups = {c.name: c for c in session.exec(select(CleanupPolicy)).all()}
     for cspec in parsed.cleanup_policies:
@@ -718,7 +718,7 @@ def reconcile_yaml_into_db(session: Session, path: Path) -> RegistryFile:
             session.delete(cpol)
     session.flush()
 
-    # Reload maps now that IDs are settled.
+    # Reload maps once IDs are settled.
     nodes_by_name = {n.name: n for n in session.exec(select(Node)).all()}
     policies_by_name = {p.name: p for p in session.exec(select(BackupPolicy)).all()}
 
@@ -779,7 +779,7 @@ def reconcile_yaml_into_db(session: Session, path: Path) -> RegistryFile:
             session.add(svc)
         apply_service_spec(session, svc, spec, node=node, policy=policy, pushed_sigs=pushed_sigs)
 
-    # Parent links, now that every service row exists (and has an id).
+    # Parent links, once every service row exists (and has an id).
     rows_by_slug = {s.slug: s for s in session.exec(select(Service)).all()}
     for spec in parsed.services:
         rows_by_slug[spec.slug].parent_id = (
@@ -801,7 +801,7 @@ def reconcile_yaml_into_db(session: Session, path: Path) -> RegistryFile:
     drop_revived(session)
 
     # --- Deferred parent deletions -------------------------------------------
-    # Safe only now: every service that referenced a removed node/policy has
+    # Safe only at this point: every service that referenced a removed node/policy has
     # either been deleted above or repointed during the upsert.
     gone_policies = [
         pol for name, pol in existing_policies.items() if name not in yaml_policy_names
@@ -824,7 +824,7 @@ def reconcile_yaml_into_db(session: Session, path: Path) -> RegistryFile:
             session.delete(node)
     session.flush()
 
-    # Record what we loaded so drift-detection has a baseline.
+    # Record what was loaded so drift-detection has a baseline.
     marker = session.get(Setting, SETTING_LAST_YAML_LOAD)
     payload = {"path": str(path), "sha256": sha, "at": datetime.now(UTC).isoformat()}
     if marker is None:
@@ -868,7 +868,7 @@ def save_registry_to_yaml(session: Session, path: Path, *, actor: str = "system"
     else:
         marker.value = payload
         marker.updated_at = datetime.now(UTC)
-    # Update the "last load" hash too — the disk and the DB are now in sync.
+    # Update the "last load" hash too — the disk and the DB are in sync.
     load_marker = session.get(Setting, SETTING_LAST_YAML_LOAD)
     if load_marker is None:
         session.add(
@@ -912,9 +912,9 @@ def compute_registry_diff(session: Session) -> RegistryDiff:
     yaml_path = marker.value.get("path")
     yaml_sha_disk = marker.value.get("sha256")
 
-    # Content hash is against the DB spec — we need a stable hash of the YAML
+    # Content hash is against the DB spec — the check needs a stable hash of the YAML
     # in the same normalised space. Cheapest is to re-hash the current file if
-    # present; if it changed on disk we mark dirty either way.
+    # present; if it changed on disk it is marked dirty either way.
     if yaml_path and Path(yaml_path).exists():
         try:
             parsed, _ = read_yaml_file(Path(yaml_path))

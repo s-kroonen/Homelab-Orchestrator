@@ -4,7 +4,7 @@ Revision ID: 0007_health_scan_sample
 Revises: 0006_wake_on_hit
 Create Date: 2026-10-14 00:00:00
 
-``HealthEngine.scan`` was, until now, only ever called from three places —
+Without this table, ``HealthEngine.scan`` is only ever called from three places —
 the CLI's manual ``scan`` command, ``WakePipeline``, and ``BackupPipeline``'s
 gate check — none of them on any schedule, and each starting its OWN fresh
 dependency cache. ``ServiceState`` (one row per service, holding only the

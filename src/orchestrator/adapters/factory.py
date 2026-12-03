@@ -206,7 +206,7 @@ def build_notifier(settings: Settings) -> Notifier:
             settings.notify_webhook_url.strip(), settings.notify_webhook_token.get_secret_value()
         )
     # Phones and desktops that turned notifications on in the dashboard (PWA). Always
-    # offered: with no device registered it just reports "no device".
+    # offered: with no device registered it only reports "no device".
     from orchestrator.notify.push import WebPushNotifier
 
     channels["push"] = WebPushNotifier(settings)

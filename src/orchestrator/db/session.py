@@ -1,6 +1,6 @@
 """Database engine + session factory.
 
-SQLite is the target for now. WAL mode + foreign-key enforcement + a longer
+SQLite is the target. WAL mode + foreign-key enforcement + a longer
 busy timeout are set for every connection so a hot dashboard read never
 collides with a scheduled write.
 """
@@ -20,7 +20,7 @@ _engine: Engine | None = None
 
 
 def _configure_sqlite(dbapi_connection, _connection_record) -> None:  # type: ignore[no-untyped-def]
-    """Per-connection PRAGMAs applied to every SQLite handle we hand out."""
+    """Per-connection PRAGMAs applied to every SQLite handle the engine hands out."""
     cursor = dbapi_connection.cursor()
     try:
         cursor.execute("PRAGMA journal_mode=WAL")

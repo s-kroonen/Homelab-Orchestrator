@@ -100,7 +100,7 @@ def _requirable_services(session: Session, *, exclude: str | None = None) -> lis
 def _probe_row(result: dict[str, Any]) -> dict[str, Any]:
     state = str(result.get("state", "unknown"))
     # Probes the guest gate stopped from running are not indeterminate —
-    # they simply did not run. No ✓/✗ for them.
+    # they did not run. No ✓/✗ for them.
     skipped = bool((result.get("details") or {}).get("skipped"))
     return {
         "name": result.get("probe_name", "?"),
@@ -288,7 +288,7 @@ def _decorate_geo_view(view: dict[str, Any]) -> dict[str, Any]:
 
 @router.get("/traffic/geo", response_model=None)
 async def traffic_geo_page(slug: str | None = None, range: str | None = None) -> RedirectResponse:
-    """Countries and client addresses are part of ``/traffic`` now; keep old
+    """Countries and client addresses are part of ``/traffic``; keep old
     links (and notification deep links) working."""
     query = urlencode(
         {k: v for k, v in (("slug", (slug or "").strip()), ("range", range or "")) if v}

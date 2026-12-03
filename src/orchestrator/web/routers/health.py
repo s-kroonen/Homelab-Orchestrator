@@ -2,7 +2,7 @@
 
 ``/healthz`` — process is up. Cheap; must never touch external services so
     the container's HEALTHCHECK doesn't cascade a false negative.
-``/readyz``  — dependencies we own are ready (DB reachable). External adapters
+``/readyz``  — dependencies the orchestrator owns are ready (DB reachable). External adapters
     (Proxmox, PBS, MQTT) are NOT probed here — they can be down without the
     orchestrator being "not ready".
 """

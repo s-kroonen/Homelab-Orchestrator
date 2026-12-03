@@ -2,7 +2,7 @@
 
 ``ip show`` lists every service's effective IP (manual ``ip_address`` first,
 else what discovery found), its source and the guest's NIC MACs.
-``ip discover`` runs discovery now — the same :class:`IpDiscoverer` the
+``ip discover`` runs discovery at once — the same :class:`IpDiscoverer` the
 periodic job and the dashboard's "Discover now" button use: guest agent / LXC
 first, then ARP, then DHCP; stopped guests are skipped. Results are runtime
 state in the database, never written to services.yaml. To set a manual IP use
@@ -44,7 +44,7 @@ def ip_group() -> None:
 @ip_group.command("show")
 @click.argument("slugs", nargs=-1)
 def ip_show(slugs: tuple[str, ...]) -> None:
-    """Effective IP, source and MACs of every service (or just SLUGS)."""
+    """Effective IP, source and MACs of every service (or only SLUGS)."""
     with _session_with_registry() as session:
         stmt = select(Service).order_by(Service.slug)
         if slugs:
@@ -74,7 +74,7 @@ def ip_show(slugs: tuple[str, ...]) -> None:
 @click.argument("slugs", nargs=-1)
 @click.option("--all", "discover_all", is_flag=True, help="Every enabled service with a guest.")
 def ip_discover(slugs: tuple[str, ...], discover_all: bool) -> None:
-    """Discover the IP of SLUG... (or --all) now and store it.
+    """Discover the IP of SLUG... (or --all) at once and store it.
 
     Exits 1 if any named service ended in an error.
     """

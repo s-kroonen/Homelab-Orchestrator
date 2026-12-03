@@ -9,7 +9,7 @@ that every source:
 * raises the same errors the adapters raise (``adapters/errors.py``): unreachable, TLS,
   auth (401/403), not found / request error (other 4xx/5xx), with the status and a short body.
 
-Existing adapters keep their own clients for now; they move onto this one as they are touched.
+Existing adapters keep their own clients; they move onto this one as they are touched.
 """
 
 from __future__ import annotations

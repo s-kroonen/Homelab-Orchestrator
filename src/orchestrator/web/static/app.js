@@ -1,7 +1,7 @@
 /* Shared toast + fetch helper for every homelab-orchestrator page.
  *
  * Loaded on every page via base.html. Replaces the bespoke
- * sendJson/errorText/apiError-style helpers that used to be copy-pasted
+ * sendJson/errorText/apiError-style helpers copy-pasted
  * into individual templates (dashboard.html,
  * service_detail.html, backup_policies.html, setup.html) — those all parsed
  * a FastAPI HTTPException body ({"detail": ...}) slightly differently, and
@@ -27,7 +27,7 @@
  *   .msg element) still always shows the user *something* on failure.
  *
  * Write feedback (OR-97). Every write (method other than GET/HEAD) is counted while in flight:
- *   window.OrchBusy.writes()   number of writes in flight right now
+ *   window.OrchBusy.writes()   number of writes in flight
  *   window.OrchBusy.on(fn)     fn(writes) on every change; returns an unsubscribe function
  * While the count is above 0 <html> carries the class `api-busy` (the CSS shows the spinner on
  * ui.js's `[aria-busy]` buttons only then). A thin bar at the very top (#busy-bar, created lazily)
@@ -302,7 +302,7 @@
         }
         apply(document);
         document.dispatchEvent(new CustomEvent("orch:tz", { detail: tz }));
-      } catch (_e) { /* signed out or offline: keep what we have */ }
+      } catch (_e) { /* signed out or offline: keep what is there */ }
     }
     document.addEventListener("DOMContentLoaded", () => { apply(document); load(); });
     return { fmt, ago, apply, get tz() { return tz; }, set(next) {

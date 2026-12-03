@@ -1,7 +1,7 @@
 """Notifier interface. Channels: ntfy, e-mail (SMTP) and a generic webhook; several
 can be active at once (:class:`~orchestrator.adapters.notifier.multi.MultiNotifier`).
 
-Callers that just want "tell someone" use :meth:`Notifier.notify`. The notification
+Callers that only want "tell someone" use :meth:`Notifier.notify`. The notification
 engine uses :meth:`Notifier.notify_via` so each event is delivered to the channels
 its rules name, and the per-channel outcome ends up in the feed.
 """

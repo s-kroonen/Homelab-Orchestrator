@@ -7,7 +7,7 @@ whose ``router_provider`` is ``traefik`` and that has an upstream is
 (``orchestrator.registry.proxy_push``) - on "Save to YAML"
 (``POST /api/registry/save``) or "Push now" (``POST /api/push``). Every
 read-only check still happens at edit time (hostname, upstream, entry points,
-resolver, route options, conflicts with routes that are not ours, the
+resolver, route options, conflicts with routes the orchestrator does not own, the
 redirect middleware), so a push rarely fails on something the form could have
 said. Each host in the list carries a ``sync_state`` (``in_sync`` /
 ``pending_create`` / ``pending_update`` / ``detached`` / ``external`` /
@@ -102,7 +102,7 @@ DISABLED = "disabled"
 
 @dataclass
 class LiveState:
-    """One read of what the proxy has right now, shared by a whole response."""
+    """One read of what the proxy has at this moment, shared by a whole response."""
 
     #: Hostnames some router covers; ``None`` = unknown (poll failed / unset).
     hostnames: set[str] | None
@@ -503,7 +503,7 @@ def _audit_probe_sync_events(
     Same ``orchestrator.audit.log.record`` mechanism, and the same
     ``probe.created`` / ``probe.updated`` / ``probe.deleted`` action names,
     as the hand-written probe CRUD in ``web/routers/dashboard.py`` — this is
-    not a new action vocabulary, just a different trigger for it.
+    not a new action vocabulary, only a different trigger for it.
     """
     if not events:
         return
@@ -530,7 +530,7 @@ def _audit_probe_sync_events(
 
 
 def _sync_probe_of(session: Session, settings: Any, ph: ProxyHost) -> list[ProbeSyncEvent]:
-    """Ensure the auto-managed probe of ``ph`` matches it right now (URL, Host
+    """Ensure the auto-managed probe of ``ph`` matches it at this moment (URL, Host
     header and ``enabled``)."""
     return sync_traefik_probe(
         session,
@@ -821,8 +821,8 @@ async def create_proxy_host(
     Nothing is written to Traefik Manager
     here: a live-managed host becomes ``pending_create`` and is pushed on
     "Save to YAML" / "Push now" (``registry/proxy_push.py``). Everything that
-    can be checked read-only IS checked now - hostname, upstream, entry
-    points, resolver, route options, conflicts with routes that are not ours -
+    can be checked read-only IS checked at once - hostname, upstream, entry
+    points, resolver, route options, conflicts with routes the orchestrator does not own -
     so a push does not fail on something the form could have said."""
     svc = _validate_service(session, body)
     adapters = adapters.with_proxy(source or "")
@@ -899,7 +899,7 @@ async def resync_proxy_hosts(
     ``extra`` are never touched.
 
     A live hostname with no matching ``ProxyHost`` is never written to the
-    DB (``service_id`` is required and Traefik has no concept of our
+    DB (``service_id`` is required and Traefik has no concept of the orchestrator's
     ``Service`` model to supply one) — it is returned in ``discovered`` so
     the dashboard can offer it to the admin, who picks a service and submits
     it through the existing ``POST /api/proxy-hosts``.
@@ -912,7 +912,7 @@ async def resync_proxy_hosts(
     live_for_status = LiveState(hostnames=None, routes=routers, runtime=runtime)
 
     # First router to claim a hostname wins ties (two routers rarely share a
-    # Host() rule in practice; this just needs to be deterministic).
+    # Host() rule in practice; this only needs to be deterministic).
     hostname_to_router: dict[str, RouteInfo] = {}
     for info in routers:
         for hostname in info.hostnames:
@@ -920,7 +920,7 @@ async def resync_proxy_hosts(
 
     hosts = owned_hosts(session, adapters)  # this proxy's
     existing_hostnames = {ph.hostname for ph in session.exec(select(ProxyHost)).all()}
-    # A host whose own route was replaced by a hand-written one is pointed at that one.
+    # A host whose own route a hand-written one replaced is pointed at that one.
     adopted: list[dict[str, str]] = []
     if settings.traefik_manager_url.strip():
         for ph in hosts:
@@ -935,7 +935,7 @@ async def resync_proxy_hosts(
     probe_events: list[ProbeSyncEvent] = []
     for ph in hosts:
         # Backfill: every currently-linked ProxyHost gets its diagnostic
-        # probe ensured here too, not just the ones Traefik currently
+        # probe ensured here too, not only the ones Traefik currently
         # matches — this is what closes the gap for rows that already had a
         # service_id before this feature existed. A no-op when the probe
         # already matches, or when the host isn't linked to a service.
@@ -1060,7 +1060,7 @@ async def update_proxy_host(
     elif body.adopt and prep.adopt_ref:
         new_extra[TRAEFIK_MANAGER_ROUTE_REF_KEY] = prep.adopt_ref
     elif old_ref and is_live_managed(ph):
-        # No longer live-managed (provider changed / upstream cleared): its route goes away
+        # Not live-managed any more (provider changed / upstream cleared): its route goes away
         # on the next push when a record can write it (and only then, see _tombstone).
         await _tombstone(session, adapters, ph)
 
@@ -1221,7 +1221,7 @@ async def set_proxy_host_enabled(
 ) -> dict[str, Any]:
     """Switch a host on or off in the DB. Traefik Manager is not contacted:
     the new state is pending until the next push (``proxy_host.enabled`` /
-    ``proxy_host.disabled`` are audited now; ``proxy_host.pushed`` when it is
+    ``proxy_host.disabled`` are audited at once; ``proxy_host.pushed`` when it is
     applied)."""
     was = ph.enabled
     ph.enabled = enabled
@@ -1291,7 +1291,7 @@ async def move_config_file(
     (its own ``config_file``, else ``TRAEFIK_MANAGER_CONFIG_FILE``) and verify the
     result. Traefik Manager IS written to here, immediately - this is an
     explicit action like Push now, not a local edit. Refused (409) for a route
-    that is not ours, a disabled host, or when the move cannot be verified."""
+    the orchestrator does not own, a disabled host, or when the move cannot be verified."""
     ph = _get_or_404(session, proxy_host_id)
     adapters = adapters.with_proxy(ph.source_id)
     result = await move_to_configured_file(session, adapters, settings, ph, actor=admin.username)

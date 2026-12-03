@@ -266,7 +266,7 @@ def test_unreachable_traefik_manager_is_reported_not_guessed(
     _patch_tm_transport(monkeypatch, down)
     st = _status(client)
     assert st["reachable"] is False and "could not be read" in st["message"]
-    # Our own bookkeeping still says it was pushed as it is now.
+    # The orchestrator's own bookkeeping still says it was pushed as it is.
     assert sync_state(client, host["id"]) == "in_sync"
     client.put(f"/api/proxy-hosts/{host['id']}", json=_body(service, upstream="http://x:1"))
     result = push(client)
@@ -449,7 +449,7 @@ def test_reset_to_saved_clears_pending_deletions_and_keeps_what_was_pushed(
         assert s.get(Setting, SETTING_PROXY_PENDING_DELETES) is None
     (back,) = client.get("/api/proxy-hosts").json()
     # The YAML put the host back; what was pushed for it is remembered, so it
-    # is simply in sync - no create, no delete.
+    # is in sync - no create, no delete.
     assert back["sync_state"] == "in_sync"
     assert push(client)["results"] == [] and fake.deletes == []
 

@@ -397,7 +397,7 @@ def test_wake_on_hit_three_way_gate(
     asyncio.run(collector.poll_once())
     assert _wake_runs() == []
 
-    # Second poll shows a real increase — now the gate actually matters.
+    # Second poll shows a real increase — here the gate actually matters.
     counter[0] = 150
     asyncio.run(collector.poll_once())
     runs = _wake_runs()
@@ -411,7 +411,7 @@ def test_a_node_that_is_on_needs_no_node_switch(
     client: TestClient, service: Service, monkeypatch: pytest.MonkeyPatch, always_on: bool
 ) -> None:
     """The node's switch is about turning the node on. On an always-on node, or one that is on
-    right now, a hit only starts the guest, so the service's own switch is enough."""
+    at that moment, a hit only starts the guest, so the service's own switch is enough."""
     with Session(get_engine()) as s:
         svc = s.exec(select(Service).where(Service.id == service.id)).one()
         node = s.get(Node, svc.node_id)
@@ -537,7 +537,7 @@ def test_wake_on_hit_inert_without_adapters(
     client: TestClient, service: Service, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A collector built without an AdapterBundle (every pre-existing
-    caller) still collects samples — the wake-on-hit half is simply off."""
+    caller) still collects samples — the wake-on-hit half is off."""
     monkeypatch.setenv("TRAEFIK_API_URL", "http://traefik.test:8080")
     config_module.reset_settings_cache()
     with Session(get_engine()) as s:

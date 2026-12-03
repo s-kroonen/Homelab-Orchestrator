@@ -4,19 +4,16 @@ middleware's raw-YAML read-modify-write injection/removal — the one hard
 requirement being that it survives every other field and middleware
 untouched and is idempotent on re-run.
 
-Ported from the old ``tests/test_traefik_manager_client.py`` +
-``tests/test_traefik_manager_sync.py`` (now deleted — their logic moved
-into ``orchestrator.adapters.proxy.traefik_manager``, see
-``docs/roadmap.md``'s "generalize the adapter pattern" entry). Same
-assertions, now made directly against the adapter's ``list_routes``/
-``ensure_maintenance_fallback``/``remove_maintenance_fallback`` instead of
-the old standalone client + sync function.
+The logic lives in ``orchestrator.adapters.proxy.traefik_manager`` (see
+``docs/roadmap.md``'s "generalize the adapter pattern" entry); the
+assertions are made directly against the adapter's ``list_routes``/
+``ensure_maintenance_fallback``/``remove_maintenance_fallback``.
 
 The create/rename/re-link/unlink ORCHESTRATION around these two calls (old
-hostname/slug vs. new) now lives in ``web/routers/proxy_hosts.py``'s
+hostname/slug vs. new) lives in ``web/routers/proxy_hosts.py``'s
 ``_sync_maintenance_fallback`` — exercised end-to-end in
 ``tests/test_proxy_hosts.py`` instead of here, since that's where the logic
-now lives.
+lives.
 """
 
 from __future__ import annotations
@@ -182,7 +179,7 @@ http:
 
 
 def _router_calls(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
-    """Stateful handler simulating just enough of Traefik Manager for the
+    """Stateful handler simulating only enough of Traefik Manager for the
     injection tests: GET /api/routes (one matching app), GET/POST the raw
     YAML for it, and the shared-backend-service existence check."""
     state: dict[str, Any] = {
@@ -474,7 +471,7 @@ async def test_save_middleware_posts_form_with_fetch_header(
 # General route CRUD — create_route/update_route/delete_route
 #
 # Unlike ensure/remove_maintenance_fallback above, these RAISE on failure —
-# this IS the explicit action an admin just took (see ProxyAdapter's
+# this IS the explicit action an admin took (see ProxyAdapter's
 # docstring and docs/proxy_hosts.md's "Live-managed proxy hosts" section).
 # ---------------------------------------------------------------------------
 

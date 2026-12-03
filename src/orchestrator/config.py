@@ -169,14 +169,14 @@ class Settings(BaseSettings):
     # A bare word ("local", "host_agent") is shorthand for {"type": <word>}.
     # Empty = no ARP / DHCP fallback at all (Proxmox-only discovery). The
     # container's own ARP table only sees its Docker bridge, so "local" is
-    # rarely what you want unless the container runs with network_mode: host.
+    # rarely what is wanted unless the container runs with network_mode: host.
     ip_discovery_transport: str = ""
     # Read the neighbour (ARP) table over the transport. Needs the transport.
     ip_discovery_arp_enabled: bool = True
     # Comma-separated CIDRs to "ARP ping" before reading the table, so guests
     # that have not talked to the transport host lately are in it (fping -a -q
     # -g if present, else a bounded parallel ping loop). Max /22 per CIDR.
-    # Empty = no sweep, just read the table.
+    # Empty = no sweep, only read the table.
     ip_discovery_sweep_cidrs: str = ""
     # dnsmasq-format leases file on the transport host (`expiry mac ip host
     # clientid` per line), e.g. /var/lib/misc/dnsmasq.leases. Empty = no DHCP
@@ -227,7 +227,7 @@ class Settings(BaseSettings):
     # Traefik's API has no auth of its own — it's normally protected by network
     # ACLs or a middleware. Set BOTH to enable HTTP basic auth in front of it;
     # either alone is ignored. There is no bearer-token variant: Traefik has no
-    # built-in way to check one, so adding that option would just invite a
+    # built-in way to check one, so adding that option would only invite a
     # false sense of security.
     traefik_api_username: str = ""
     traefik_api_password: SecretStr = SecretStr("")
@@ -241,7 +241,7 @@ class Settings(BaseSettings):
     traefik_metrics_retention_days: int = 14
 
     # ---- Traefik Manager (write path) --------------------------------------
-    # Traefik Manager (https://github.com/chr0nzz/traefik-manager) is now the
+    # Traefik Manager (https://github.com/chr0nzz/traefik-manager) is the
     # source of truth for proxy routes on the gateway VM — it manages the same
     # one-file-per-service /etc/traefik/dynamic/ layout docs/gateway_traefik_
     # migration.md describes, and the orchestrator talks to it as a CLIENT,
@@ -404,7 +404,7 @@ class Settings(BaseSettings):
     # polling both count against it.
     wake_timeout_s: int = 600
     wake_poll_interval_s: float = 5.0
-    # Just the Proxmox "start" task, not the guest finishing its own boot —
+    # Only the Proxmox "start" task, not the guest finishing its own boot —
     # that's what wake_timeout_s's health polling is for.
     wake_guest_start_timeout_s: int = 120
     # After the orchestrator powers a node on, a guest Proxmox starts at boot is left to
@@ -414,7 +414,7 @@ class Settings(BaseSettings):
     # After a wake run ends (success or failure), the next hit to /wake or the
     # maintenance page reuses it rather than starting a fresh one. Without
     # this, a wake that fails fast gets re-triggered on literally every
-    # incoming request during an outage — every visitor, not just page
+    # incoming request during an outage — every visitor, not only page
     # reloads, since Traefik's errors middleware routes every one of them here.
     wake_retry_cooldown_s: int = 30
 
@@ -473,7 +473,7 @@ class Settings(BaseSettings):
     # api | dry_run. dry_run (or DRY_RUN=true) serves sample stacks and containers.
     portainer_adapter: str = "api"
     # true: the orchestrator may only READ Portainer (no start, stop, redeploy, create or
-    # delete). A guard rail while you are still getting to trust it.
+    # delete). A guard rail while trust in it is still growing.
     portainer_read_only: bool = False
     # The address people open in a browser, for "Open in Portainer" links (blank: PORTAINER_URL).
     portainer_public_url: str = ""

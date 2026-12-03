@@ -1,12 +1,12 @@
 """Deferred push: the database is the working copy, outside services are written
-only on "Save to YAML" or an explicit "Push now".
+only on "Save to YAML" or an explicit push.
 
 Editing a proxy host (or, later, anything else that lives in an outside
 service) changes the DB and nothing else. A :class:`Pusher` is the one thing
 that knows how to bring one outside service in line with the DB:
 
 * :meth:`Pusher.status` - read-only: what differs (``pending``), what changed
-  behind our back (``detached``), what is waiting to be deleted.
+  behind the orchestrator's back (``detached``), what is waiting to be deleted.
 * :meth:`Pusher.apply` - write it, per item, never stopping at the first
   failure, returning one :class:`PushResult` per thing done (or, with
   ``dry_run``, per thing that WOULD be done).
@@ -57,16 +57,16 @@ class PushResult:
 
 @dataclass
 class PushStatus:
-    """What one pusher would have to do right now."""
+    """What one pusher would have to do at this moment."""
 
     name: str
     #: False when the outside service could not be read; the classification is
-    #: then based on our own bookkeeping only.
+    #: then based on the orchestrator's own bookkeeping only.
     reachable: bool = True
     in_sync: int = 0
     #: ``{"hostname", "state", "changes", "id"}`` - local edits not pushed yet.
     pending: list[dict[str, Any]] = field(default_factory=list)
-    #: Same shape - our record is unchanged but the service differs.
+    #: Same shape - the orchestrator's record is unchanged but the service differs.
     detached: list[dict[str, Any]] = field(default_factory=list)
     #: ``{"hostname", "route_ref", ...}`` - deleted here, still on the service.
     pending_deletes: list[dict[str, Any]] = field(default_factory=list)
@@ -117,7 +117,7 @@ def register_pusher(pusher: Pusher) -> None:
 
 
 def scopes(adapters: AdapterBundle) -> list[AdapterBundle]:
-    """One bundle per proxy (each sees its own proxy and proxy hosts); just ``adapters`` when
+    """One bundle per proxy (each sees its own proxy and proxy hosts); only ``adapters`` when
     there is one proxy or none."""
     ids = adapters.proxy_ids() if hasattr(adapters, "proxy_ids") else []
     return [adapters.with_proxy(i) for i in ids] if len(ids) > 1 else [adapters]

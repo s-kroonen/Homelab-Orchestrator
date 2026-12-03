@@ -131,7 +131,7 @@ def test_pending_says_what_is_not_written_when_autosave_is_off(client: TestClien
     p = client.get("/api/pending").json()
     assert p["autosave"] is False and p["yaml_dirty"] is True
     assert "Changes not written to services.yaml yet" in p["items"]
-    # The pill's button: write (and push) now.
+    # The pill's button: write (and push) at once.
     after = client.post("/api/pending/retry").json()
     assert after["yaml_dirty"] is False and after["save_error"] is None
     assert "media-db" in Path(get_settings().services_yaml_path).read_text()

@@ -251,8 +251,8 @@ async def test_router_attribution_via_traefik_manager_runtime_routers(session: S
 
 
 async def test_router_names_match_with_provider_suffix_stripped(session: Session) -> None:
-    """Traefik Manager's /api/routes names file routes bare ("my-router");
-    the access log writes "my-router@file"."""
+    """Traefik Manager's /api/routes names file routes bare (the router name alone);
+    the access log adds "@file" to it."""
     _proxy_host(session)
     collector, _ = _collector(
         [_line("10.0.0.9", f"{_D}:42:00 +0000", router="my-router@file")],

@@ -175,8 +175,8 @@ def last_update_backup(settings: Settings) -> str | None:
 
 
 async def announce_last_result() -> None:
-    """After a start: if the updater finished a run we have not told anyone about, say
-    how it went (an update that rolled back is exactly what you want to hear about).
+    """After a start: if the updater finished a run nobody has been told about, say
+    how it went (an update that rolled back is exactly what the admins need to hear about).
     Once per run id; never raises."""
     from orchestrator.config import get_settings
     from orchestrator.db.models import Setting

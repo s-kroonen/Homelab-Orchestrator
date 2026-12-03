@@ -10,18 +10,18 @@ Order matters:
 1. **Pin first, prune second.** If ``protect_latest_verified`` is on, the
    newest verified snapshot is protected in PBS *before* prune runs. PBS's own
    prune never removes a protected snapshot, so the pin is enforced by PBS
-   itself rather than by us filtering a list and hoping.
-2. **The pin moves forward.** Older snapshots that *we* pinned (recorded as
+   itself rather than by the orchestrator filtering a list and hoping.
+2. **The pin moves forward.** Older snapshots that *the orchestrator* pinned (recorded as
    ``BackupRecord.protected``) are unpinned once a newer verified one is
-   pinned. Pins we did not set — e.g. an operator protecting a snapshot by
-   hand in the PBS UI — are never touched: we only unpin what the DB says we
+   pinned. Pins it did not set — e.g. an operator protecting a snapshot by
+   hand in the PBS UI — are never touched: it only unpins what the DB says it
    pinned.
 3. **Prune delegates the bucketing to PBS.** ``keep_daily``/``keep_monthly``
    (and ``keep_last``) are passed straight to PBS's prune, which already
    implements the calendar-bucket semantics; reimplementing them here would
    only create a second, subtly different definition of "daily".
 
-DRY_RUN is respected twice over: the adapter factory already hands us a
+DRY_RUN is respected twice over: the adapter factory already hands over a
 log-only PBS adapter when ``DRY_RUN=true``, and ``dry_run=settings.dry_run``
 is also passed to prune so a live adapter can never be made to delete
 anything while the flag is on.
@@ -59,7 +59,7 @@ class RetentionError(Exception):
 class RetentionResult:
     slug: str
     group: str = ""
-    protected: str | None = None  # snapshot id newly (or still) pinned
+    protected: str | None = None  # snapshot id pinned in this run (or still pinned)
     unprotected: list[str] = field(default_factory=list)
     pruned: list[str] = field(default_factory=list)
     prune_skipped_reason: str | None = None
@@ -114,7 +114,7 @@ def validate_retention(retention: Any) -> dict[str, Any]:
 
 
 def _verified_snapshot_ids(session: Session, slug: str) -> set[str]:
-    """Snapshot ids our own verify step marked good.
+    """Snapshot ids the orchestrator's own verify step marked good.
 
     PBS's ``verification`` field is the primary source, but a fresh verify can
     lag the snapshot listing, and the dry-run adapter never sets it — the
@@ -256,7 +256,7 @@ async def _unpin_previous(
     snapshots: list[Snapshot],
     result: RetentionResult,
 ) -> None:
-    """Unpin, in PBS, the snapshots we previously pinned and just superseded."""
+    """Unpin, in PBS, the snapshots pinned in earlier runs and superseded by this one."""
     by_id = {s.snapshot_id: s for s in snapshots}
     for snapshot_id in result.unprotected:
         snap = by_id.get(snapshot_id)

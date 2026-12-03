@@ -161,7 +161,7 @@ class SshTransport(CommandTransport):
                 "Add it, or set verify_host_key=false for this probe."
             ) from exc
         except asyncssh.PermissionDenied as exc:
-            # Auth failed. We learned nothing about the service.
+            # Auth failed. Nothing is learned about the service.
             raise TransportUnreachable(
                 f"ssh: authentication rejected by {self._user}@{self._host} ({exc})"
             ) from exc

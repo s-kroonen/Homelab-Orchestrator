@@ -14,7 +14,7 @@ A child that holds what a check on the stack cannot is left as it is: its own ``
 ``deploy`` settings, or a dump while the stack already has one.
 
 :func:`fold_all` runs once at startup, after the registry is read (it finds nothing to do the
-next time), and writes services.yaml when it changed something. Adoption no longer creates the
+next time), and writes services.yaml when it changed something. Adoption does not create the
 children in the first place (``registry/adopt.py``).
 """
 
@@ -184,7 +184,7 @@ def fold(session: Session, stack_svc: Service, *, actor: str = "system") -> Fold
         renamed[child.slug] = stack_svc.slug
         result.containers.append(container)
     session.flush()
-    # Whatever named a child names the stack now.
+    # Whatever named a child names the stack afterwards.
     for svc in session.exec(select(Service)).all():
         for attr in ("depends_on", "backup_requires"):
             names = list(getattr(svc, attr) or [])

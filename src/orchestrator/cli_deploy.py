@@ -127,7 +127,7 @@ def deploy_set(
     enabled: bool | None,
     path_override: str | None,
 ) -> None:
-    """Set SLUG's deploy method and guards. Only the options you pass change."""
+    """Set SLUG's deploy method and guards. Only the options passed change."""
     editor, cur = _current(slug, path_override)
     svc = editor.get_service(slug) or {}
     try:
@@ -273,7 +273,7 @@ def deploy_run(slug: str, unguarded: bool, reason: str) -> None:
 @deploy.command("guards")
 @click.argument("slug")
 def deploy_guards(slug: str) -> None:
-    """Run SLUG's pre-guards now and report, without deploying (a backup is not taken)."""
+    """Run SLUG's pre-guards at once and report, without deploying (a backup is not taken)."""
     _run_deploy(slug, guards=True, guards_only=True, reason="")
 
 

@@ -439,7 +439,7 @@ class LinkHostIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     hostname: str
-    #: move it from the service it is on now
+    #: move it from the service it is on
     force: bool = False
 
 

@@ -15,7 +15,7 @@ counter value itself.
 ``traffic_sample`` holds one row per (proxy_host, poll) with the RAW
 cumulative counter — never a precomputed delta — so a reader can divide
 ``(b.requests_total - a.requests_total)`` by the elapsed time between any
-two rows to get a rate over whatever window it wants; that is robust to a
+two rows to get a rate over whatever window it wants; that tolerates a
 missed poll (a longer window, not corrupt data) and needs no separate
 "first ever sample" special case.
 

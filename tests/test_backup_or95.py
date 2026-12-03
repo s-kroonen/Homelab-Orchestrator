@@ -172,7 +172,7 @@ async def test_a_node_left_on_is_announced_and_on_record(
     session: Session, topo: dict[str, Any], announced: Any
 ) -> None:
     """A hold from before holds had an expiry (the live one from 11-06): the node stays
-    on, but now someone is told."""
+    on, but someone is told."""
     _no_policy_prereqs(session, topo)
     _hold(session, "compute", at=(datetime.now(UTC) - timedelta(days=17)).isoformat())
     world = _world(topo)

@@ -61,7 +61,7 @@ def save_many(session: Session, readings: Iterable[GuestFacts]) -> None:
 
 
 def forget_missing(session: Session, source: str, keep: set[str]) -> int:
-    """Drop the readings of guests a source no longer lists (deleted VMs). Returns how many."""
+    """Drop the readings of guests a source does not list any more (deleted VMs). Returns how many."""
     gone = [
         row
         for row in session.exec(select(GuestFactsRow).where(GuestFactsRow.source_id == source))

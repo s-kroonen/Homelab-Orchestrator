@@ -334,7 +334,7 @@ _QUIET = {"healthy", "unknown", ""}
 
 
 def open_alerts(session: Session, key: str) -> list[TargetState]:
-    """The alerts about guest ``key`` (``node/vmid``) that are open right now."""
+    """The alerts about guest ``key`` (``node/vmid``) that are open at this moment."""
     rows = session.exec(
         select(TargetState).where(TargetState.level.in_(GUEST_ALERT_LEVELS))  # type: ignore[attr-defined]
     ).all()

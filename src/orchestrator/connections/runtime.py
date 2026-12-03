@@ -132,7 +132,7 @@ def apply_to(settings: Settings, *, path: Path | None = None) -> Snapshot:
 def instances_for(settings: Settings, kind: str) -> list[Connection]:
     """The enabled, filled-in connections of ``kind`` that ``settings`` stands for. For the live
     settings that is what the file and ``.env`` say; for any other Settings object (a wizard
-    check, a test) just what its own values say."""
+    check, a test) only what its own values say."""
     snap = current()
     pool = snap.all if snap.owner is settings else env_connections(settings)
     return [c for c in pool if c.kind == kind and c.enabled and c.configured]

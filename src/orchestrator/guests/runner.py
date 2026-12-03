@@ -83,7 +83,7 @@ async def collect(
 async def read_now(proxmox: Any, settings: Settings, guest: Guest) -> GuestFacts:
     """Read one guest at once (back-off or not) and keep it. State alerts follow on the next
     cycle, like any other change, so one press cannot page anybody; what happened since the
-    last reading (a sign-in) is sent now, or the next cycle would not see it any more."""
+    last reading (a sign-in) is sent at once, or the next cycle would not see it any more."""
     from orchestrator.notify import hooks
 
     with session_scope() as session:

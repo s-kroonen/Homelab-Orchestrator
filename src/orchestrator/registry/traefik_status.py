@@ -29,7 +29,7 @@ answers in Prometheus's plain-text exposition format, not JSON — hence
 ``prometheus_client`` dependency (that package is for *exposing* metrics,
 not reading someone else's). It only understands the three metric families
 the traffic dashboard needs; every other family Traefik exposes is ignored.
-A single poll is just "requests since Traefik's process started" — turning
+A single poll is only "requests since Traefik's process started" — turning
 that into a trend is ``orchestrator.scheduler.traffic_collector``'s job, by
 polling repeatedly and storing what it sees.
 """
@@ -208,7 +208,7 @@ class RouterInfo:
     """One Traefik HTTP router, with its hostnames resolved to a backend URL.
 
     ``upstream`` is ``None`` when the router's Traefik *service* (unrelated
-    to our own ``Service`` model — same name, different thing) could not be
+    to the orchestrator's own ``Service`` model — same name, different thing) could not be
     resolved to a ``loadBalancer`` backend: the ``/api/http/services`` call
     failed, the service wasn't found, it uses a provider this module doesn't
     understand (e.g. ``weighted``/``mirroring``), or it has no servers.
@@ -251,7 +251,7 @@ async def fetch_router_details(settings: Settings) -> list[RouterInfo] | None:
     ``TRAEFIK_API_URL`` is unset or the *routers* call fails — that's the
     data this function exists to provide, so without it there is nothing
     useful to return. A failed *services* call degrades more gently: every
-    router is still returned, just with ``upstream=None``, since the
+    router is still returned, only with ``upstream=None``, since the
     hostname/router topology is still useful on its own.
     """
     base_url = settings.traefik_api_url.strip()
@@ -437,7 +437,7 @@ def drift_status(hostname: str, live_hostnames: set[str] | None) -> DriftStatus:
 
     ``live_hostnames=None`` means the poll was not attempted or failed —
     reported as UNKNOWN, never conflated with MISSING (those mean different
-    things to an operator: "did we even check?" vs "we checked, it's not there").
+    things to an operator: "was it even checked?" vs "checked, it's not there").
     """
     if live_hostnames is None:
         return DriftStatus.UNKNOWN

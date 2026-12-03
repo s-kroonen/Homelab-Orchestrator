@@ -106,7 +106,7 @@ def _schema_revision(db: Path) -> str:
 
 
 def create_backup(settings: Settings, *, reason: str = "manual", note: str = "") -> BackupInfo:
-    """Write a backup now. Safe while the app runs."""
+    """Write a backup at once. Safe while the app runs."""
     db = sqlite_path(settings)
     if not db.is_file():
         raise BackupError(f"database file {db} does not exist yet")

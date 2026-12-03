@@ -147,7 +147,7 @@ async def test_failed_verify_fails_the_run(loaded_session: Session) -> None:
 
     run = loaded_session.exec(select(PipelineRun)).one()
     assert run.status is PipelineStatus.FAILED
-    # The record still exists — the backup was taken, its integrity just isn't confirmed.
+    # The record still exists — the backup was taken, only its integrity isn't confirmed.
     record = loaded_session.exec(select(BackupRecord)).one()
     assert record.verified is False
 
@@ -334,7 +334,7 @@ async def test_gate_refuses_an_unknown_service_failing_closed(loaded_session: Se
 
 
 async def test_unknown_refusal_says_it_is_not_corruption(loaded_session: Session) -> None:
-    """The operator must not read an UNKNOWN abort as 'my data is corrupt'."""
+    """The operator must not read an UNKNOWN abort as 'the data is corrupt'."""
     pbs = DryRunPbsAdapter(simulated_snapshots=[_snapshot()])
     health = StubHealthEngine(HealthState.UNKNOWN, "probe timed out")
 

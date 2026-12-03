@@ -28,7 +28,7 @@ from orchestrator.registry.tree import TreeIndex
 
 @dataclass(frozen=True)
 class Part:
-    """One linked thing and what it is doing right now."""
+    """One linked thing and what it is doing at the moment."""
 
     #: proxy | stack | container | controller | guest
     kind: str
@@ -41,7 +41,7 @@ class Part:
     #: Off by its own choice (a proxy host switched off on its own): not part of the
     #: agreement, so it never makes the service look mixed.
     deliberate: bool = False
-    #: Waiting for a push from here (never created in Traefik Manager): nothing was changed
+    #: Waiting for a push from here (never created in Traefik Manager): nothing changed
     #: outside, so it is not part of the agreement either - until it is pushed.
     pending: bool = False
 
@@ -70,7 +70,7 @@ class LinkedState:
     #: is up, or could not be read). Then the stack / container / controller are *off*, not
     #: unknown, and the state is judged from that.
     host_down: str = ""
-    #: The reason is the node itself (a stopped guest on a live node can simply be started).
+    #: The reason is the node itself (a stopped guest on a live node can be started).
     node_off: bool = False
 
     @property

@@ -4,7 +4,7 @@ Revision ID: 0013_proxy_host_enabled
 Revises: 0012_proxy_host_route_options
 Create Date: 2026-10-19 20:00:00
 
-A proxy host can now be switched off without deleting it. For a live-managed
+A proxy host can be switched off without deleting it. For a live-managed
 host the route is parked on Traefik Manager (its ``POST /api/routes/<id>/toggle``
 moves the router into its own ``disabled_routes`` store), so Traefik stops
 serving it while every setting is kept for Enable.

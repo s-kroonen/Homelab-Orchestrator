@@ -670,7 +670,7 @@
   async function hostDrawer(h) {
     if (!hostServices) { try { hostServices = await api.get("/api/views/proxy-host-services", { suppressToast: true }); } catch (_e) { hostServices = []; } }
     let full = h;
-    if (h) { try { full = await api.get("/api/proxy-hosts/" + h.id, { suppressToast: true }); } catch (_e) { /* use what we have */ } }
+    if (h) { try { full = await api.get("/api/proxy-hosts/" + h.id, { suppressToast: true }); } catch (_e) { /* use what is there */ } }
     O.proxyHostDrawer({ host: full || null, services: hostServices, serviceId: S.id, onSaved: () => { view.refresh(); loadHosts(); } });
   }
   async function hostCall(method, path, body, done) {
@@ -725,7 +725,7 @@
     try {
       const all = await api.get("/api/proxy-hosts", { suppressToast: true });
       hostSync = {}; for (const h of all) if (h.service_id === S.id) hostSync[h.id] = h;
-    } catch (_e) { /* keep what we had */ }
+    } catch (_e) { /* keep what was there */ }
     try { cands = await api.get(base + "/proxy-host-candidates", { suppressToast: true }); } catch (_e) { cands = null; }
     drawHosts(); drawFacts();
   }

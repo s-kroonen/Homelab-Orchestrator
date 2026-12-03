@@ -2,7 +2,7 @@
 backup error type.
 
 Lives in its own module so ``pipelines.backup`` can import ``pipelines.wake``
-(a backup now wakes its prerequisites) while ``pipelines.wake`` keeps using the
+(a backup wakes its prerequisites) while ``pipelines.wake`` keeps using the
 same recorder — without a circular import.
 """
 

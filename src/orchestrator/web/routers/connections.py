@@ -243,7 +243,7 @@ async def make_default(
     _audit(session, admin, "connection.default", f"connection:{ident}", pinned=change.pinned)
     await _apply(settings, adapters)
     registry_dirty = change.registry_dirty
-    if registry_dirty:  # the links just pinned exist only in the database until saved
+    if registry_dirty:  # the links pinned here exist only in the database until saved
         from orchestrator.registry.loader import compute_registry_diff
 
         registry_dirty = compute_registry_diff(session).dirty
@@ -278,7 +278,7 @@ async def import_env(
     settings: SettingsDep, adapters: AdaptersDep, session: SessionDep, admin: CurrentAdmin
 ) -> dict[str, Any]:
     """Write what ``.env`` configures into the file. The keys it listed can then be deleted from
-    ``.env`` (they are ignored from now on); this container cannot edit that file itself."""
+    ``.env`` (they are ignored from this point); this container cannot edit that file itself."""
     try:
         moved, keys = service.import_env(settings)
     except service.Refused as exc:

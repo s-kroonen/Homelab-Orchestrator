@@ -8,7 +8,7 @@ The DB rows ARE the desired state. Nothing here runs on an edit; it runs on
 Per-host sync states (:func:`evaluate`):
 
 ``in_sync``
-    The route exists and nothing we can read differs.
+    The route exists and nothing readable differs.
 ``pending_create``
     Live-managed (provider ``traefik`` with an upstream) but Traefik Manager
     has no route for it.
@@ -18,11 +18,11 @@ Per-host sync states (:func:`evaluate`):
     readable fields differ from what Traefik Manager has.
 ``detached``
     OUR fingerprint is unchanged (nothing edited here) but Traefik Manager's
-    live state differs on what we can read back: enabled/disabled, upstream,
+    live state differs on what can be read back: enabled/disabled, upstream,
     entry points (and a missing HTTP -> HTTPS companion router). Someone
     changed it there.
 ``external``
-    The hostname's route is not ours (adopted by Resync, hand-written, or no
+    The hostname's route is not the orchestrator's (adopted by Resync, hand-written, or no
     route reference at all). Its content is NEVER overwritten or deleted; only
     its enabled state is pushed.
 ``local``
@@ -107,9 +107,9 @@ SERVED_OVERLAY: ContextVar[dict[int, bool] | None] = ContextVar("proxy_host_serv
 
 
 def host_enabled(ph: ProxyHost) -> bool:
-    """Should this host be served right now? Its own switch AND its service
+    """Should this host be served at this moment? Its own switch AND its service
     tree (a disabled service or ancestor parks its hosts without rewriting
-    their own flag). Outside :func:`served_overlay` this is just ``ph.enabled``."""
+    their own flag). Outside :func:`served_overlay` this is only ``ph.enabled``."""
     overlay = SERVED_OVERLAY.get()
     if overlay is not None and ph.id is not None and ph.id in overlay:
         return ph.enabled and overlay[ph.id]
@@ -173,13 +173,13 @@ def desired_signature(ph: ProxyHost, service_slug: str | None = None) -> str:
 def fallback_signature(ph: ProxyHost, service_slug: str | None) -> str:
     """Fingerprint of "the maintenance-page fallback was applied for this
     hostname + service" - the only thing pushed for a host whose route is not
-    ours (``external``) or that has no route of its own (``local``)."""
+    the orchestrator's (``external``) or that has no route of its own (``local``)."""
     raw = f"{ph.hostname}|{service_slug or ''}"
     return "fb:" + hashlib.sha256(raw.encode()).hexdigest()[:16]
 
 
 FALLBACK_MISSING = "maintenance page rule missing or broken on the live route"
-#: The route a host is linked to is gone and another route serves the hostname now (a
+#: The route a host is linked to is gone and another route serves the hostname instead (a
 #: hand-written failover replaced it, say). Nothing is created next to it; adopting it
 #: (:func:`stale_ref_route`) links the host to it.
 REPLACED_BY_HAND = "served by the route {name} now (the route this host was linked to is gone): adopt it to link it here"
@@ -188,7 +188,7 @@ REPLACED_BY_HAND = "served by the route {name} now (the route this host was link
 def stale_ref_route(
     proxy: ProxyAdapter, ph: ProxyHost, routes: Sequence[RouteInfo] | None
 ) -> RouteInfo | None:
-    """The route that serves ``ph`` now when the route it is linked to is no longer listed
+    """The route that serves ``ph`` when the route it is linked to is not listed
     and another route serves its hostname; else ``None``. A route the record would create
     itself that was never pushed is not "replaced": a route in its way is a conflict the
     push reports."""
@@ -435,7 +435,7 @@ def evaluate(
     could not be read). Pure: no writes."""
     service_slug_for_fb = None if not proxy.maintenance_fallback_available() else service_slug
     if not is_live_managed(ph):
-        # No route of ours. A hand-written route serving the hostname is left exactly as it
+        # No route of the orchestrator's. A hand-written route serving the hostname is left exactly as it
         # is - the maintenance page is only put on routes the orchestrator created.
         return HostSync(LOCAL)
     ref = ref_of(ph)
@@ -594,7 +594,7 @@ def evaluate(
             tm=tm,
         )
 
-    # Our fingerprint differs from the last push (or there is none).
+    # The orchestrator's fingerprint differs from the last push (or there is none).
     # No history (never pushed from here): only what is readable counts.
     edited = _split_sig(sig)[0] != want_content if sig else False
     changes = (["edited here since the last push"] if edited else []) + live_diffs
@@ -619,8 +619,8 @@ async def move_to_configured_file(
 ) -> PushResult:
     """Opt-in: re-save this host's route into the file it RESOLVES to
     (``route_options.config_file`` or ``TRAEFIK_MANAGER_CONFIG_FILE``), taking it
-    out of the file it is in now, and verify it afterwards. The route is
-    rewritten from our record - like an update - so middlewares added by hand in
+    out of the file it is in, and verify it afterwards. The route is
+    rewritten from the orchestrator's record - like an update - so middlewares set by hand in
     Traefik Manager are not carried along (the maintenance-page fallback is put
     back). Never run by a normal push, and never for a route whose contents cannot be
     rewritten from the record (:func:`route_problem`)."""
@@ -692,9 +692,9 @@ async def move_to_configured_file(
 async def conflict_message(
     adapters: AdapterBundle, hostname: str, route_name: str, own_ref: str | None
 ) -> str | None:
-    """Refuse to write over a router that is not ours: Traefik Manager (or any
+    """Refuse to write over a router that is not the orchestrator's: Traefik Manager (or any
     other provider Traefik runs) already serves this hostname, or already has a
-    route with the name we would create."""
+    route with the name the push would create."""
     from orchestrator.adapters.proxy.traefik_manager import redirect_route_id
 
     candidates: list[RouteInfo] = []
@@ -955,7 +955,7 @@ class ProxyPusher:
             elif hs.state == IN_SYNC:
                 want = desired_signature(ph, slug_of(ph, services))
                 if ph.pushed_sig != want and hs.route is not None:
-                    # Nothing to write: just remember that this is what is there.
+                    # Nothing to write: only remember that this is what is there.
                     ph.pushed_sig = want
                     session.add(ph)
                     session.commit()
@@ -984,7 +984,7 @@ class ProxyPusher:
             out.append(PushResult(TARGET, host, action, ok, message))
 
         if hs.state in (EXTERNAL, LOCAL):
-            # Not our route: never touch its content - only switch it on or
+            # Not the orchestrator's route: never touch its content - only switch it on or
             # off, and put the maintenance-page fallback on it.
             slug = slug_of(ph, services)
             done: list[str] = []
@@ -1265,7 +1265,7 @@ class ProxyPusher:
 async def _rollback_created(
     proxy: ProxyAdapter, ref: str, hostname: str, with_redirect: bool
 ) -> None:
-    """Best effort: take back the route we just created so a rejected create
+    """Best effort: take back the route the push created so a rejected create
     leaves nothing broken behind on Traefik Manager."""
     try:
         await proxy.delete_route(ref, with_redirect=with_redirect, hostname=hostname)

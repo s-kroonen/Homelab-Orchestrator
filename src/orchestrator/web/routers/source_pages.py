@@ -8,10 +8,10 @@ Pages:
 API (admins only):
 
 * ``GET  /api/sources``                     every source, its last known status, what uses it
-* ``POST /api/sources/check``               check every source now (Test all)
+* ``POST /api/sources/check``               check every source at once (Test all)
 * ``GET  /api/sources/kinds``               what can be added (Add source)
 * ``GET  /api/sources/{id}``                one source: its connection, status, tabs
-* ``POST /api/sources/{id}/test``           check it now
+* ``POST /api/sources/{id}/test``           check it at once
 * ``GET  /api/sources/{id}/overview``       tiles, needs attention, facts
 * ``GET  /api/sources/{id}/resources/{key}`` one list: columns, chips, rows
 * ``GET  /api/sources/{id}/raw``            its raw endpoints

@@ -5,13 +5,13 @@
                 scaffold                  pull new/moved guests into services.yaml
     Registry    service | probe | proxy   edit entries in services.yaml
                 proxy resync-maintenance  backfill the Traefik maintenance middleware (DB, not YAML)
-                proxy status | push       what is not pushed to Traefik Manager yet / push it now
+                proxy status | push       what is not pushed to Traefik Manager yet / push it at once
     Diagnose    check                     can I reach Proxmox, PBS, MQTT and Portainer?
                 portainer ...             what Portainer has: stacks, containers, logs
                 transport check           is the host runner / ssh plumbing usable?
                 guests | snapshots        what do Proxmox and PBS see?
                 scan SLUG | --all         what will the backup gate decide?
-                probe-test SLUG NAME      run one probe now, show its raw result
+                probe-test SLUG NAME      run one probe at once, show its raw result
                 ip show | ip discover     service IPs: manual / guest agent / ARP / DHCP
     Operate     backup SLUG               wake what it needs, then run one backup end to end
                 backup plan SLUG          preview what a backup would wake (exit 1 on a blocker)
@@ -280,7 +280,7 @@ def _set_disabled(name: str, disabled: bool) -> None:
                     f"{name} is the only active admin: nobody could sign in afterwards"
                 )
             admin.disabled_at = utcnow()
-            admin.session_version += 1  # every session they have ends now
+            admin.session_version += 1  # every session they have ends at once
         else:
             admin.disabled_at = None
         session.add(admin)
@@ -427,7 +427,7 @@ def check() -> None:
                 click.secho(f"  FAIL  datastore {settings.pbs_datastore!r}: {exc}", fg="red")
                 failures += 1
                 # A datastore failure is usually an ACL problem, and PBS will
-                # tell us plainly. Ask it rather than making the operator guess.
+                # say so plainly. Ask it rather than making the operator guess.
                 await _diagnose_pbs_permissions(adapters, settings)
 
             failures += await _check_nodes(adapters)
@@ -526,7 +526,7 @@ async def _check_power(adapters: Any) -> int:
 @click.option("--node", default=None, help="Only the services on this node.")
 @click.option("--slug", default=None, help="Only this service.")
 def resync(node: str | None, slug: str | None) -> None:
-    """Re-read guests from Proxmox now and re-check the services (whole, per node or one)."""
+    """Re-read guests from Proxmox at once and re-check the services (whole, per node or one)."""
     _bootstrap()
     settings = get_settings()
     adapters = build_adapters(settings)
@@ -853,7 +853,7 @@ def backup_plan_cmd(slug: str, policy_name: str | None) -> None:
 def wake(slug: str, timeout_s: int | None) -> None:
     """Wake SLUG's node, start its guest, and wait for it to become healthy.
 
-    Runs the same pipeline the web /wake endpoint fires — this just blocks
+    Runs the same pipeline the web /wake endpoint fires — this only blocks
     until it finishes (or the timeout) instead of returning immediately.
     """
     _bootstrap()
@@ -978,12 +978,12 @@ def scan(slug: str | None, scan_all: bool) -> None:
 @click.argument("slug")
 @click.argument("probe_name")
 def probe_test(slug: str, probe_name: str) -> None:
-    """Run ONE probe right now and print its raw result.
+    """Run ONE probe at once and print its raw result.
 
     Unlike ``scan``, this bypasses the aggregate verdict and persists
     nothing to ServiceState — it exists for debugging a probe that is
-    reporting UNKNOWN or FAILED and you want to see exactly what happened
-    (the request made, the status code, the raw error), not just the badge.
+    reporting UNKNOWN or FAILED, to see exactly what happened
+    (the request made, the status code, the raw error), not only the badge.
     """
     _bootstrap()
     settings = get_settings()
@@ -1029,7 +1029,7 @@ def probe_test(slug: str, probe_name: str) -> None:
 
 @click.group()
 def transport() -> None:
-    """Check and configure how probes reach your guests."""
+    """Check and configure how probes reach the guests."""
 
 
 @transport.command("check")

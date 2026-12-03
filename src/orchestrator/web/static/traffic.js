@@ -374,7 +374,7 @@
         link.href = "/services/" + encodeURIComponent(row.service_slug);
         if (row.service_state === "down") {
           // The guest gate says the VM/CT (or its node) is not running: every
-          // request in this row is failing for a reason we already know.
+          // request in this row is failing for a reason already known.
           tr.classList.add("is-down");
           svc.appendChild(document.createTextNode(" "));
           var badge = h("span", "badge down", "guest stopped", svc);

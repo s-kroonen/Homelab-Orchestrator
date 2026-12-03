@@ -284,7 +284,7 @@ def build_map(session: Session, settings: Settings) -> dict[str, Any]:
     return {
         "generated_at": datetime.now(UTC).isoformat(),
         "nodes": node_out,
-        # Services whose node is not set (or no longer exists): still on the map, in a row of their own.
+        # Services whose node is not set (or is gone): still on the map, in a row of their own.
         "unplaced": [build(r) for r in roots if r.node_id not in placed],
         "entry": {"id": "entry", "name": "Traefik", "hosts": entry_hosts},
         "backup": {

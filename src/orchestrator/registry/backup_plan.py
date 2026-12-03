@@ -68,7 +68,7 @@ class PlanStep:
     #: "always_on", or the last observed ``PowerState`` value ("unknown" if never seen).
     node_power: str
     #: Why this can never be woken, or None. Only matters if a wake is actually
-    #: needed — a blocked node that is up right now is simply up.
+    #: needed — a blocked node that is up at that moment is up.
     blocker: str | None = None
     node_always_on: bool = False
 
@@ -250,7 +250,7 @@ def resolve_backup_plan(
 
 
 def resolve_policy_prerequisites(session: Session, policy: BackupPolicy) -> list[PlanStep]:
-    """Just the policy-level prerequisites — what a scheduled run wakes ONCE for
+    """Only the policy-level prerequisites — what a scheduled run wakes ONCE for
     the whole batch of services the policy backs up."""
     return resolve_prerequisites(session, policy.requires or [], policy.wake_mode)
 

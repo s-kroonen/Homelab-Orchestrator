@@ -1,6 +1,6 @@
 """The archive: deleted services waiting out their retention (``ARCHIVE_RETENTION_DAYS``).
 
-List, restore and purge-now. The logic is in ``orchestrator.registry.archive``; the CLI
+List, restore and purge. The logic is in ``orchestrator.registry.archive``; the CLI
 (``orchestrator-cli archive``) calls the same functions. See docs/archive.md.
 """
 

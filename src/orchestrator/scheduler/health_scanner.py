@@ -27,8 +27,8 @@ gap between independent, uncoordinated scans.
 service, and it passes the SAME ``cache: dict[str, ServiceVerdict]`` into
 every one of those top-level ``engine.scan(...)`` calls — exactly the cache
 ``HealthEngine._check_dependencies`` already uses internally to avoid
-re-probing a dependency already scanned earlier in the SAME call tree, just
-now shared across the whole cycle's top-level services too, not only one
+re-probing a dependency already scanned earlier in the SAME call tree, here
+shared across the whole cycle's top-level services too, not only one
 service's own dependency chain. A gateway behind N services is therefore
 probed exactly ONCE per cycle, and all N dependents — plus the gateway's own
 row — agree, by construction, because they all got the exact same verdict
@@ -153,7 +153,7 @@ class HealthScanner:
             # Same reasoning as BackupScheduler/TrafficCollector.shutdown:
             # wait=False so this never blocks container shutdown, then yield
             # once so APScheduler >=3.11's call_soon_threadsafe teardown has
-            # actually happened before we return.
+            # actually happened before returning.
             self._scheduler.shutdown(wait=False)
             await asyncio.sleep(0)
         log.info("health_scanner.stopped")
@@ -336,7 +336,7 @@ class HealthScanner:
             log.error("health_scanner.notify_failed", error=str(exc), error_type=type(exc).__name__)
 
     async def _watch_linked(self, session: Session, guest_cache: Any) -> None:
-        """Report linked things (stack, proxy route, guest) that were changed outside the
+        """Report linked things (stack, proxy route, guest) that changed outside the
         orchestrator. Monitoring only. Never raises."""
         if self._adapters is None:
             return
@@ -371,7 +371,7 @@ class HealthScanner:
             service_id = slug_to_id.get(slug)
             if service_id is None:
                 # Should not happen (every slug in the cache came from a row
-                # we just read), but never let a lookup miss crash the cycle.
+                # read a moment ago), but never let a lookup miss crash the cycle.
                 continue
             session.add(
                 HealthScanSample(

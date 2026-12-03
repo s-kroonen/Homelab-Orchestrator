@@ -7,7 +7,7 @@ docs/service_ips.md.
 
     ping exits 0                        ->  HEALTHY  (latency = avg rtt)
     ping exits 1 (no reply)             ->  FAILED   (the host was asked, said nothing)
-    ping exits 2 / cannot run / no IP   ->  UNKNOWN  (we could not ask)
+    ping exits 2 / cannot run / no IP   ->  UNKNOWN  (could not ask)
 
 The transport is optional and defaults to local (the container itself; Docker
 grants NET_RAW by default). Point it at the host runner or ssh when the

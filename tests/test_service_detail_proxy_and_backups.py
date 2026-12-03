@@ -140,7 +140,7 @@ def test_service_page_renders_tablist_and_four_panels_with_counts(client: TestCl
     assert len(view["service"]["proxy_hosts"]) == 1
     js = client.get("/static/service.js").text
     assert '$("#n-probes").textContent' in js and '$("#n-related").textContent' in js
-    # Old links to a part of the page land on the tab that holds it now.
+    # Old links to a part of the page land on the tab that holds it.
     assert 'probes: "configuration"' in js and 'deploys: "related"' in js
 
 

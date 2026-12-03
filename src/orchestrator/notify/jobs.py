@@ -2,8 +2,8 @@
 
 The orchestrator does things on its own: prune old backups after the nightly run, back
 itself up, save ``services.yaml``, push proxy hosts to Traefik Manager. When one of those
-fails it used to land in the log only (a prune refused by PBS every night for weeks went
-unnoticed while the datastore filled up). Now each failure is a **warning** at level
+fails, a log line alone goes unnoticed (a prune refused by PBS every night for weeks while
+the datastore fills up). So each failure is a **warning** at level
 ``job``, with the error as the adapter gave it (PBS's own reason included):
 
 * ``job_failed`` when a job fails. The same failure again (same job, same error, nothing

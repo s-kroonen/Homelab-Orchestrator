@@ -150,7 +150,7 @@ def test_non_required_failure_does_not_block(session: Session, service: Service)
 async def test_unreachable_transport_is_unknown_not_failed(
     session: Session, service: Service
 ) -> None:
-    """An SSH refusal tells us nothing about the service. Calling it FAILED would
+    """An SSH refusal says nothing about the service. Calling it FAILED would
     make a network problem look like corruption and flag a restore."""
     row = _probe(service, ProbeKind.SYSTEMD, config={"unit": "x.service"})
     session.add(row)
@@ -196,7 +196,7 @@ async def test_missing_transport_config_is_unknown(session: Session, service: Se
 
 
 async def test_probe_crash_is_unknown_not_failed(session: Session, service: Service) -> None:
-    """A bug in our probe code is our problem, not a verdict about their data."""
+    """A bug in the orchestrator's probe code is its own problem, not a verdict about the service's data."""
     row = _probe(service, ProbeKind.SYSTEMD, config={})  # no 'unit' key -> KeyError
     session.add(row)
     session.commit()
@@ -307,7 +307,7 @@ async def test_docker_project_exited_container_is_failed(
 
 
 async def test_docker_query_failure_is_unknown(session: Session, service: Service) -> None:
-    """If docker itself won't answer we know nothing about the containers."""
+    """If docker itself won't answer, nothing is known about the containers."""
     row = _probe(service, ProbeKind.DOCKER_PROJECT, config={"project": "stack"})
     transport = DryRunTransport(
         default_result=CommandResult(exit_code=1, stderr="permission denied on docker.sock")

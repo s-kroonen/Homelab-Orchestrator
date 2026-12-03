@@ -1,10 +1,10 @@
-"""Notice when a linked thing was changed outside the orchestrator.
+"""Notice when a linked thing changed outside the orchestrator.
 
 Every health cycle, the observed state of each service with linked parts is compared with
 what was asked for. When they disagree (the stack was stopped in Portainer, a route was
 parked in Traefik Manager) and keep disagreeing on the next cycle, it is written to Activity
 and announced - once. Nothing is ever changed back: the operator decides, with the *apply
-on / apply off* buttons (which are just the switch). A change the orchestrator itself is in
+on / apply off* buttons (which are the switch). A change the orchestrator itself is in
 the middle of making (a switch or deploy running) is not an outside change.
 """
 
@@ -32,7 +32,7 @@ CONFIRM_CYCLES = 2
 class LinkedWatcher:
     """What it has already reported is read back from the audit log after a restart, so an
     update or a crash does not announce the same standing disagreement all over again. What
-    it has *seen* (the confirmation cycles) is not kept: after a restart it simply looks again."""
+    it has *seen* (the confirmation cycles) is not kept: after a restart it looks again."""
 
     def __init__(self) -> None:
         #: slug -> (drift text, cycles seen)

@@ -222,7 +222,7 @@ async def test_disabling_a_host_skips_its_probe_and_enabling_brings_it_back_unch
             r = client.post(f"/api/proxy-hosts/{host['id']}/enabled", json={"enabled": on})
         assert r.status_code == 200, r.text
 
-    # The host is down: its (now required) probe would FAIL - but it is switched off.
+    # The host is down: its (required) probe would FAIL - but it is switched off.
     switch(False)
     off = _traefik_probe(service)
     assert (off.enabled, off.required, off.timeout_s) == (False, True, 33)

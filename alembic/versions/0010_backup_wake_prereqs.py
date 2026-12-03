@@ -5,9 +5,9 @@ Revision ID: 0010_backup_wake_prereqs
 Revises: 0009_traffic_rollup
 Create Date: 2026-10-19 00:00:00
 
-A backup used to check that PBS was reachable and then dump; nothing woke
-anything, so on a low-power homelab with burst nodes the run simply failed
-when a node was off. Two additions:
+A backup that only checks that PBS is reachable and then dumps wakes
+nothing, so on a low-power homelab with burst nodes the run fails
+when a node is off. Two additions:
 
 * ``backup_policy.requires`` / ``service.backup_requires`` — JSON lists of
   service slugs that must be up (woken, then held) before the backup starts.

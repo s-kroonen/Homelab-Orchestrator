@@ -9,7 +9,7 @@ fetched straight from ``TRAEFIK_API_URL``). Operators who run Traefik
 Manager as their source of truth often leave that URL empty, which left the
 page blank. The access log — already tailed through Traefik Manager for the
 GeoIP view — carries everything ``/traffic`` needs, so the access-log
-collector now rolls it up into one row per ``(proxy_host, UTC minute)``
+collector rolls it up into one row per ``(proxy_host, UTC minute)``
 here. ``duration_ms_sum``/``duration_ms_count``/``duration_ms_max`` keep
 latency re-aggregatable into coarser buckets. CASCADE on delete, same as
 ``traffic_sample``. Pruned after ``TRAFFIC_ROLLUP_RETENTION_DAYS``.

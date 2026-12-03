@@ -113,7 +113,7 @@ class _FailoverClient:
 
     @property
     def serving(self) -> str:
-        """Which host answers right now: the configured one, or a fallback."""
+        """Which host answers at this moment: the configured one, or a fallback."""
         return self._current[0] if self._current else self._settings.proxmox_host
 
     async def start(self) -> None:

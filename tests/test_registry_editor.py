@@ -158,7 +158,7 @@ def test_require_service_lists_known_slugs(registry: Path) -> None:
     editor = RegistryEditor(registry)
     with pytest.raises(RegistryEditError) as exc:
         editor.require_service("nope")
-    assert "haos" in str(exc.value)  # tells you what IS there
+    assert "haos" in str(exc.value)  # names what IS there
 
 
 # ---------------------------------------------------------------------------

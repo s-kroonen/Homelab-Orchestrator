@@ -292,7 +292,7 @@ def build_probe(
             transport = {"type": "local"}
         elif transport.get("type") == "ansible":
             # user/port belong to ssh; the inventory owns those for ansible, and
-            # leaving them in would imply we honour them.
+            # leaving them in would imply the orchestrator honours them.
             transport = {
                 k: v for k, v in transport.items() if k not in {"user", "port", "jump_host"}
             }
@@ -795,7 +795,7 @@ def proxy_resync_maintenance() -> None:
     ``ORCHESTRATOR_PUBLIC_URL`` is unset — same convention as the adapter
     itself. Also a logged no-op (via ``DryRunProxyAdapter``) under
     ``DRY_RUN=true`` or ``PROXY_ADAPTER=dry_run`` — same convention as every
-    other adapter-backed CLI command now that this goes through
+    other adapter-backed CLI command, since this goes through
     ``build_adapters()`` instead of calling Traefik Manager directly.
     """
     configure_logging()
@@ -829,7 +829,7 @@ def proxy_resync_maintenance() -> None:
                 for ph in hosts:
                     svc = session.get(Service, ph.service_id) if ph.service_id else None
                     if svc is None:
-                        # service_id points at a row that no longer exists —
+                        # service_id points at a row that is gone —
                         # same orphaned-but-DB-only state docs/proxy_hosts.md
                         # calls out elsewhere; nothing to sync for it.
                         continue
@@ -846,7 +846,7 @@ def proxy_resync_maintenance() -> None:
                         # web lifecycle hooks (web/routers/proxy_hosts.py's
                         # _audit_maintenance_sync_events) — a CLI-triggered
                         # resync is audited exactly like one triggered by an
-                        # edit in the dashboard, just with actor="cli", the
+                        # edit in the dashboard, only with actor="cli", the
                         # same convention `backup`/`wake` already use for a
                         # CLI-triggered action.
                         audit.record(
@@ -928,11 +928,11 @@ def proxy_status() -> None:
     "(repeatable). A normal push never moves a route.",
 )
 def proxy_push(yes: bool, hostnames: tuple[str, ...], moves: tuple[str, ...]) -> None:
-    """Push the live DB's proxy hosts to Traefik Manager now.
+    """Push the live DB's proxy hosts to Traefik Manager at once.
 
     Same engine as the dashboard's Save to YAML / Push now, run in-process: it
     creates missing routes, applies edits, enables/disables, deletes routes of
-    deleted hosts, and re-applies anything changed behind our back ("detached").
+    deleted hosts, and re-applies anything changed behind the orchestrator's back ("detached").
     One failing host does not stop the others; exits 1 if any item failed.
     services.yaml is NOT written (Save to YAML does that).
     """
@@ -1260,7 +1260,7 @@ def service_update(
     ip_address: str | None,
     path_override: str | None,
 ) -> None:
-    """Update fields on SLUG. Only the flags you pass are touched."""
+    """Update fields on SLUG. Only the flags passed are touched."""
     editor = open_editor(path_override)
     editor.require_service(slug)
 
@@ -1423,7 +1423,7 @@ def policy_update(
     restore_power_state: bool | None,
     path_override: str | None,
 ) -> None:
-    """Update a policy's wake settings. Only the flags you pass are touched."""
+    """Update a policy's wake settings. Only the flags passed are touched."""
     if requires is not None and clear_requires:
         raise click.UsageError("--requires and --clear-requires are mutually exclusive")
     editor = open_editor(path_override)

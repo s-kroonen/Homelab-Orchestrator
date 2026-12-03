@@ -84,7 +84,7 @@ def test_hostregexp_rules_are_matched_in_both_traefik_syntaxes() -> None:
         assert not rule_serves(set(), patterns, "a1.example.lan")
     assert rule_serves({"x.example.lan"}, (), "X.example.lan")
     assert extract_host_patterns("Host(`a.example.lan`)") == set()
-    # A HostRegexp route is listed (it used to be dropped) and answers its hosts.
+    # A HostRegexp route is listed (not dropped) and answers its hosts.
     (r,) = _routes_to_route_info(
         [{"name": "wild", "protocol": "http", "rule": "HostRegexp(`{sub:[a-z]+}.example.lan`)"}]
     )

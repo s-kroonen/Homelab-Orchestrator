@@ -68,7 +68,7 @@ def dump_set(
     enabled: bool | None,
     path_override: str | None,
 ) -> None:
-    """Set SLUG's dump. Only the options you pass change."""
+    """Set SLUG's dump. Only the options passed change."""
     editor, cur = _current(slug, path_override)
     svc = editor.get_service(slug) or {}
     cfg = dict(cur or {"type": kind or "postgres"})
@@ -110,7 +110,7 @@ def dump_clear(slug: str, path_override: str | None) -> None:
 @dump.command("run")
 @click.argument("slug")
 def dump_run(slug: str) -> None:
-    """Dump SLUG now and wait for the result."""
+    """Dump SLUG at once and wait for the result."""
     from sqlmodel import Session
 
     from orchestrator.adapters.factory import build_adapters

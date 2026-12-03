@@ -335,7 +335,7 @@ def test_config_file_is_not_part_of_the_content_signature() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Where a route lives now, and the opt-in move
+# Where a route lives, and the opt-in move
 # ---------------------------------------------------------------------------
 
 
@@ -448,7 +448,7 @@ def test_move_refuses_an_unwritable_target_a_disabled_host_and_a_route_that_is_n
             service, entry_points=["websecure"], route_options={"config_file": "dynamic.yml"}
         ),
     )
-    # Now ask for a file TM cannot write to: refused with the file list.
+    # Then ask for a file TM cannot write to: refused with the file list.
     with Session(get_engine()) as s:
         ph = s.get(ProxyHost, host["id"])
         assert ph is not None
@@ -643,7 +643,7 @@ def test_the_form_and_list_carry_the_config_file_ui(
 def test_env_layout_documents_the_setting() -> None:
     from orchestrator.setup.envfile import EXAMPLE_VALUES, default_values, render_env
 
-    # the key lives in connections.yaml now, so it is documented by the layout, not the example
+    # the key lives in connections.yaml, so it is documented by the layout, not the example
     text = render_env({**default_values(), **EXAMPLE_VALUES}, "layout")
     assert "TRAEFIK_MANAGER_CONFIG_FILE={service}.yml" in text
 
@@ -673,7 +673,7 @@ def test_cli_push_moves_only_the_hosts_it_is_asked_to(
     assert adapter.route_files["dry-run:cli.example.com"] == "_shared.yml"
 
     ph = session.exec(select(ProxyHost)).one()
-    ph.route_options = {}  # wanted file is now the template: thing.yml
+    ph.route_options = {}  # wanted file is the template: thing.yml
     session.add(ph)
     session.commit()
 

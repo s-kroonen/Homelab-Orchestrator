@@ -13,7 +13,7 @@ Two things follow from that split, and both matter more than the plumbing:
   never here. It can only ask for checks the operator pre-approved.
 * **A refusal is not a service verdict.** If the runner declines a request
   (a playbook not on its allowlist, a host outside its scope) that is a
-  *configuration* problem on our side, not evidence about the service — so it
+  *configuration* problem on the orchestrator's side, not evidence about the service — so it
   maps to UNKNOWN, exactly like an unreachable host.
 
 See ``contrib/host-runner/`` for the runner and ``docs/host_runner.md`` for the
@@ -102,7 +102,7 @@ class HostAgentTransport(CommandTransport):
             )
 
         if payload.get("refused"):
-            # The runner declined. That is our misconfiguration, not a verdict.
+            # The runner declined. That is a misconfiguration here, not a verdict.
             raise TransportConfigError(
                 f"the host runner refused this request: {payload.get('error')}. "
                 f"Add it to the runner's allowlist if it is genuinely wanted."

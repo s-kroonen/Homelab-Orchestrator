@@ -1,5 +1,5 @@
 """Passkey auth: bootstrap rule, invites, login/logout, and that the
-dashboard/backup/infra routers actually gate on a session now.
+dashboard/backup/infra routers actually gate on a session.
 
 A real WebAuthn ceremony needs a hardware/platform authenticator, which
 pytest doesn't have — so ``auth.verify_registration``/``verify_authentication``

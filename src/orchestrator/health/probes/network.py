@@ -93,7 +93,7 @@ class HttpProbe(Probe):
                 details={"config_error": True},
             )
 
-        # Host header + SNI override = curl --resolve. Lets us hit a reverse
+        # Host header + SNI override = curl --resolve. Lets the probe hit a reverse
         # proxy by its LOCAL ip while still routing (and validating TLS) as the
         # public hostname the proxy knows.
         headers = dict(cfg.headers)
@@ -270,7 +270,7 @@ class TcpProbe(Probe):
                 details={"host": cfg.host, "port": cfg.port, "refused": True},
             )
         except OSError as exc:
-            # DNS failure, no route, etc. — we never got to the service.
+            # DNS failure, no route, etc. — the probe never got to the service.
             return self._result(
                 row,
                 HealthState.UNKNOWN,

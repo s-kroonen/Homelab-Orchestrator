@@ -2,7 +2,7 @@
 
 Before, only Traefik Manager's own ``cert_resolver`` setting counted, so a
 resolver declared only in Traefik's static configuration (``certificatesResolvers``)
-was invisible and refused by the validator. Now the list is the union of
+was invisible and refused by the validator. The list is the union of
 
 * ``tm_settings``     - ``GET /api/settings`` ``cert_resolver``;
 * ``static_config``   - ``GET /api/static/config`` ``parsed.certificatesResolvers``

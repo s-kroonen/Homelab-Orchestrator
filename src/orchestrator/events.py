@@ -1,9 +1,9 @@
 """Live updates: a small in-process event bus, fed by database changes, read by Server-Sent Events.
 
-Pages used to reload themselves every 30-60 seconds. Now anything that changes the data they
+Anything that changes the data the pages
 show publishes a small "something changed" event, ``GET /api/events`` streams those to the
 browser, and a page refreshes the part that matters when one arrives (static/live.js). Events carry
-no state - just *what kind of thing* changed and which service, so a missed one costs nothing: the
+no state - only *what kind of thing* changed and which service, so a missed one costs nothing: the
 page asks the API for the truth.
 
 The source is the database itself (:func:`install_db_hooks`): after a commit that wrote a pipeline

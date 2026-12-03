@@ -55,7 +55,7 @@ class GuestCollector:
         )
 
     async def read_one(self, target: GuestTarget, previous: GuestFacts | None) -> GuestFacts:
-        """Read one guest now, back-off or not, OS included (*Read now*)."""
+        """Read one guest at once, back-off or not, OS included (*Read now*)."""
         return await self._read(target, previous, os_due=True)
 
     async def _cycle_read(self, target: GuestTarget, previous: GuestFacts | None) -> GuestFacts:

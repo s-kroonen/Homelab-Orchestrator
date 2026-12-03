@@ -1,4 +1,4 @@
-"""Edit pages have both Save (stay) and Apply (save, then back to where you came from)."""
+"""Edit pages have both Save (stay) and Apply (save, then back to the previous page)."""
 
 from __future__ import annotations
 

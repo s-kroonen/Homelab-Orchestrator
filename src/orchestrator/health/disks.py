@@ -97,7 +97,7 @@ def _fs(f: Filesystem) -> dict[str, Any]:
 
 def classify(percent: float, settings: Settings, previous: str | None = None) -> str:
     """``ok``, ``low`` or ``full`` for the fullest filesystem; ``previous`` (the state it was
-    announced in) keeps a disk that is just under a threshold where it was."""
+    announced in) keeps a disk that is barely under a threshold where it was."""
     warn, full = float(settings.disk_warn_pct), float(settings.disk_full_pct)
     if percent >= full:
         return "full"

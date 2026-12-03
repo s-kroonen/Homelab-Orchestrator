@@ -4,7 +4,7 @@ Revision ID: 0004_service_group
 Revises: 0003_service_depends_on
 Create Date: 2026-10-14 00:00:00
 
-As the registry grows (a homelab easily reaches a dozen-plus services), the
+As the registry grows (a homelab reaches a dozen-plus services fast), the
 flat service table and the backup-policy target checklist both get hard to
 scan. ``group`` is a free-form string the operator sets per service; the
 dashboard uses it to collapse the service table into sections and to offer

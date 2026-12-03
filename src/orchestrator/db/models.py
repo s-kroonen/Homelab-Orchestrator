@@ -11,7 +11,7 @@ Design rules for this schema:
   layer, not by SQLite.
 * **FK ON DELETE policies** protect history: removing a service from YAML must
   not orphan valid backup rows.  Runtime state (``ServiceState``) is CASCADE.
-* **Timestamps** are timezone-aware UTC via ``datetime.now(UTC)``.
+* **Timestamps** are timezone-aware UTC (``datetime`` with ``tzinfo=UTC``).
 """
 
 from __future__ import annotations
@@ -53,7 +53,7 @@ def _utcnow() -> datetime:
 
 
 class Node(SQLModel, table=True):
-    """A Proxmox host. ``power_mgr_target`` is opaque to us; the power adapter
+    """A Proxmox host. ``power_mgr_target`` is opaque to the orchestrator; the power adapter
     interprets it (an MQTT topic suffix, a hostname, an IPMI target, whatever)."""
 
     __tablename__ = "node"
@@ -106,13 +106,13 @@ class BackupPolicy(SQLModel, table=True):
     requires: list[str] = Field(default_factory=list, sa_column=Column(JSON))
     # Wake the services this policy backs up (node on, guest running, probes
     # healthy) before their backup starts. Default on: a burst node that is off
-    # would otherwise just fail the run.
+    # would otherwise fail the run.
     wake_before_backup: bool = Field(default=True)
     # Whether the backup honours the wake-on-hit switches of what it wakes
     # (FOLLOW, default), ignores them (ALWAYS) or wakes nothing (NEVER).
     wake_mode: BackupWakeMode = Field(default=BackupWakeMode.FOLLOW)
     # How many times a run is tried when it is blocked or the target does not
-    # become healthy after boot, before giving up and telling you (>= 1).
+    # become healthy after boot, before giving up and alerting (>= 1).
     max_attempts: int = Field(default=3)
     # Put back what the backup changed: guests it started are stopped and a node
     # it powered on is powered off again (unless something else needs it).
@@ -210,7 +210,7 @@ class Service(SQLModel, table=True):
     # every downstream probe fails for a NETWORK reason — without this, one
     # gateway outage looks like every service breaking simultaneously.
     #
-    # A failed dependency yields UNKNOWN downstream, never FAILED: we genuinely
+    # A failed dependency yields UNKNOWN downstream, never FAILED: the orchestrator genuinely
     # could not look, which is not evidence of anything about the service.
     depends_on: list[str] = Field(default_factory=list, sa_column=Column(JSON))
 
@@ -326,7 +326,7 @@ class ProxyHost(SQLModel, table=True):
     # for the full three-way gate with Service.wake_on_hit_enabled and
     # Node.wake_on_hit_enabled). Defaults False — nobody currently has this
     # behaviour (it did not exist before), so upgrading must never start
-    # auto-waking a service that was previously left alone. An operator
+    # auto-waking a service that the operator left alone. An operator
     # opts a hostname in explicitly, per route.
     wake_on_hit: bool = Field(default=False)
 
@@ -372,7 +372,7 @@ class TrafficSample(SQLModel, table=True):
     registry config. Stores RAW cumulative counter values (not deltas): a
     reader computes a rate as ``(b.requests_total - a.requests_total) /
     (b.sampled_at - a.sampled_at)`` over whatever window it wants, which is
-    robust to a missed poll (a longer window, not wrong data) and lets the
+    tolerant of a missed poll (a longer window, not wrong data) and lets the
     whole trend be reconstructed from the stored rows alone. A decrease
     between consecutive samples means Traefik restarted (its counters reset
     to 0) — readers must treat that as "no delta available", never as
@@ -412,7 +412,7 @@ class GeoTrafficSample(SQLModel, table=True):
     that cycle, with ``hit_count`` holding how many NEW access-log lines
     (since the collector's own cursor) matched it — not one row per
     request, which would grow unbounded on a busy homelab. This is a
-    monitoring trend view ("which countries/IPs hit us, how often, against
+    monitoring trend view ("which countries/IPs hit the homelab, how often, against
     which service"), not a forensic per-request log — the raw lines
     themselves already live in Traefik's own access log file; this does not
     duplicate them. See ``orchestrator.scheduler.access_log_collector`` and
@@ -484,7 +484,7 @@ class HealthScanSample(SQLModel, table=True):
     """One periodic scan cycle's verdict for one service — the history
     :class:`ServiceState` does not keep (it only ever holds the LATEST verdict).
 
-    Deliberately compact: just enough for a trend view (a strip of recent
+    Deliberately compact: enough for a trend view (a strip of recent
     ticks on the service page), not a forensic record. The full probe-by-probe
     detail for the latest scan already lives on ``ServiceState.last_probe_results``,
     and a specific probe can be re-run on demand via the ``probe-test`` tool
@@ -617,7 +617,7 @@ class NodeState(SQLModel, table=True):
 class GuestBootSetting(SQLModel, table=True):
     """A guest's boot settings in Proxmox (*Start at boot*, *Start/Shutdown order*), as last
     read while its node was on. Proxmox owns them; this is a copy so a plan for a node that is
-    off right now can still say what will start by itself and in which order. Refreshed when
+    off at that moment can still say what will start by itself and in which order. Refreshed when
     the guests are listed and after a node comes online; written through to Proxmox when edited
     on Nodes & guests. See docs/boot_order.md."""
 
@@ -677,8 +677,8 @@ class BackupRecord(SQLModel, table=True):
     verified: bool = Field(default=False)
     verified_at: datetime | None = None
     #: PBS's task id of a verify that outlasted its deadline (OR-98), and how that verify
-    #: stands: "ok" / "failed" / "running" (PBS still verifying) / "unknown" (no longer
-    #: followed). Empty for records from before, where ``verified`` alone tells.
+    #: stands: "ok" / "failed" / "running" (PBS still verifying) / "unknown" (not
+    #: followed any more). Empty for records from before, where ``verified`` alone tells.
     verify_upid: str | None = None
     verify_state: str | None = None
     protected: bool = Field(default=False, index=True)  # the known-good pin
@@ -939,7 +939,7 @@ class TargetState(SQLModel, table=True):
     level: str = Field(sa_column=Column(String, primary_key=True))
     key: str = Field(sa_column=Column(String, primary_key=True))
     state: str = "unknown"  # healthy | failed | down | unknown
-    #: The bad state we actually TOLD someone about ("" = nothing outstanding), so a
+    #: The bad state the orchestrator actually TOLD someone about ("" = nothing outstanding), so a
     #: recovery is announced only for something that was announced.
     announced: str = ""
     since: datetime = Field(default_factory=_utcnow)

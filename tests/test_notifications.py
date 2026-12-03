@@ -86,7 +86,7 @@ async def test_first_sight_is_silent_and_a_change_needs_two_scans(session: Sessi
         engine,
         session,
         [obs("web", "healthy")],
-        [obs("web", "failed")],  # first time we see it differ: not yet
+        [obs("web", "failed")],  # first time it differs: not yet
         [obs("web", "failed")],  # confirmed
         [obs("web", "failed")],  # unchanged: nothing more
     )
@@ -506,7 +506,7 @@ async def test_hooks_announce_is_fail_open_and_uses_the_installed_engine(session
     assert [t for _, _, t in rec.sent] == ["Backup of A FAILED"]
 
 
-# -- where an alert takes you -------------------------------------------------------------
+# -- where an alert leads ----------------------------------------------------------------
 
 
 def test_links_name_the_page_and_the_spot() -> None:

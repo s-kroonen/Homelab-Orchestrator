@@ -1,4 +1,4 @@
-"""One save model: a change is applied when you press Save, and that is all you do.
+"""One save model: a change is applied on Save, and that is the only step.
 
 Every registry change (service, probe, proxy host, node) commits to the database and publishes a
 ``registry`` event (``orchestrator.events``). The :class:`Autosaver` listens for those and, after
@@ -137,7 +137,7 @@ class Autosaver:
                     if nxt is None:
                         break
                 await self.run_once(actor="autosave")
-                # Our own writes (sync bookkeeping after a push) come back as events: drop them.
+                # The orchestrator's own writes (sync bookkeeping after a push) come back as events: drop them.
                 while await sub.next(0.05) is not None:
                     pass
         except asyncio.CancelledError:

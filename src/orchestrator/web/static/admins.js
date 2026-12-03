@@ -1,4 +1,4 @@
-/* Admins & devices (templates/admins.html), to the Admins wireframe: your passkeys (the one this
+/* Admins & devices (templates/admins.html), to the Admins wireframe: the admin's own passkeys (the one this
  * browser uses is marked; ⋯ renames or removes one), every admin (⋯ disables, enables or removes
  * another one) and the invite links, open ones with Copy and Revoke.
  * Data: embedded at first paint; /api/auth/credentials, /api/auth/admins and /api/auth/invites

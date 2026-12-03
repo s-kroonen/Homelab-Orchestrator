@@ -474,7 +474,7 @@ def test_create_rolls_back_when_traefik_rejects_the_router(
     assert fail["action"] == "create"
     assert "simulated Traefik refusal" in fail["message"]
     assert "removed again" in fail["message"]
-    assert fake.deletes == ["app-example-com"]  # the TM route was removed again
+    assert fake.deletes == ["app-example-com"]  # the TM route is deleted again
     assert fake.routes == {}
     assert len(_rows()) == 1 and _rows()[0].pushed_sig == ""  # not recorded as pushed
     assert client.get(f"/api/proxy-hosts/{r.json()['id']}").json()["sync_state"] == "pending_create"
@@ -483,7 +483,7 @@ def test_create_rolls_back_when_traefik_rejects_the_router(
 def test_create_reports_the_exact_traefik_text_for_a_stale_entry_point(
     service: Service, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The incident: our list said `https` was fine (stale cache), Traefik says no."""
+    """The incident: the orchestrator's list said `https` was fine (stale cache), Traefik says no."""
     from tests.push_helpers import failures, push
 
     fake = FakeTM(entrypoints=[*DEFAULT_EPS, {"name": "https", "address": ":8443"}])
@@ -600,7 +600,7 @@ def test_edit_failure_keeps_the_new_config_and_returns_traefiks_message(
     assert r.status_code == 200, r.text  # the edit itself only touches the DB
     (fail,) = failures(push(client))
     assert fail["action"] == "verify" and "simulated Traefik refusal" in fail["message"]
-    # The new configuration is on Traefik Manager and in our DB: kept, but not
+    # The new configuration is on Traefik Manager and in the DB: kept, but not
     # recorded as pushed (it stays pending until Traefik accepts it).
     assert _rows()[0].upstream == "http://10.0.0.9:9999"
     assert fake.routes["app-example-com"]["upstream"] == "http://10.0.0.9:9999"

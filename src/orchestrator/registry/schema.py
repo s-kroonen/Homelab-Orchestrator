@@ -102,7 +102,7 @@ class CleanupPolicySpec(BaseModel):
 
 class ProbeSpec(BaseModel):
     """A probe entry in YAML. ``config`` is validated per-``kind`` at use time
-    against :mod:`orchestrator.domain.schemas` — here we accept any dict so the
+    against :mod:`orchestrator.domain.schemas` — here any dict is accepted so the
     YAML shape stays uniform."""
 
     model_config = ConfigDict(extra="forbid")

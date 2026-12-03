@@ -285,7 +285,7 @@ def _check_registration_allowed(
 
 
 # ---------------------------------------------------------------------------
-# Adding a device to your OWN account (already logged in)
+# Adding a device to the admin's OWN account (already logged in)
 # ---------------------------------------------------------------------------
 
 
@@ -347,7 +347,7 @@ async def add_credential_complete(
     )
     session.commit()
     session.refresh(cred)
-    auth_lib.remember_device(request, cred)  # it was just made on this device
+    auth_lib.remember_device(request, cred)  # it was made on this device a moment ago
     return {"status": "ok"}
 
 
@@ -355,7 +355,7 @@ def credentials_view(
     session: Session, admin: Admin, this_device: int | None
 ) -> list[dict[str, Any]]:
     """The signed-in admin's passkeys, newest first; ``this_device`` marks the one this browser
-    signed in (or was added) with."""
+    signed in or registered with."""
     creds = session.exec(
         select(WebAuthnCredential)
         .where(WebAuthnCredential.admin_id == admin.id)
@@ -416,8 +416,8 @@ async def rename_credential(
 async def remove_credential(
     credential_id: int, admin: CurrentAdmin, request: Request, session: SessionDep
 ) -> dict[str, Any]:
-    """Remove one of your passkeys. Every session it signed in ends with it (web/auth.py). Your
-    last one is refused: without a passkey nobody can sign in as you again."""
+    """Remove one of the admin's own passkeys. Every session it signed in ends with it (web/auth.py). The
+    last one is refused: without a passkey nobody can sign in as that admin again."""
     cred = _own_credential(session, admin, credential_id)
     left = session.exec(
         select(WebAuthnCredential).where(WebAuthnCredential.admin_id == admin.id)
@@ -475,8 +475,8 @@ async def list_admins(admin: CurrentAdmin, session: SessionDep) -> list[dict[str
 
 
 def _other_admin(session: Session, me: Admin, admin_id: int, verb: str) -> Admin:
-    """The admin to act on: never yourself. That also keeps one active admin at all times: you
-    are active (you are signed in), and only another admin can disable or remove you."""
+    """The admin to act on: never the signed-in admin. That also keeps one active admin at all times:
+    the caller is active (signed in), and only another admin can disable or remove them."""
     target = session.get(Admin, admin_id)
     if target is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "no such admin")
@@ -489,7 +489,7 @@ def _other_admin(session: Session, me: Admin, admin_id: int, verb: str) -> Admin
 
 @router.post("/api/auth/admins/{admin_id}/disable")
 async def disable_admin(admin_id: int, admin: CurrentAdmin, session: SessionDep) -> dict[str, Any]:
-    """They can no longer sign in, and every session they have ends now (also if they are
+    """They cannot sign in, and every session they have ends at once (also if they are
     enabled again later: they sign in afresh)."""
     target = _other_admin(session, admin, admin_id, "disable")
     if target.disabled_at is None:
@@ -617,7 +617,7 @@ async def list_invites(
 
 @router.delete("/api/auth/invites/{invite_id}")
 async def revoke_invite(invite_id: int, admin: CurrentAdmin, session: SessionDep) -> dict[str, Any]:
-    """An open invite stops working now; a used or expired one is left as it is."""
+    """An open invite stops working at once; a used or expired one is left as it is."""
     invite = session.get(PendingApproval, invite_id)
     if invite is None or invite.kind is not ApprovalKind.ADMIN_INVITE:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "no such invite")

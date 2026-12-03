@@ -2,7 +2,7 @@
 
 Scope: the fields ``init --non-interactive`` reads (its ``--from`` env file
 plus its flags), collected in ONE form — not the interactive wizard's
-field-by-field validation-as-you-type, which does not map onto a web form.
+field-by-field validation while typing, which does not map onto a web form.
 Submitting runs ``cli_setup.plan_install`` / ``write_install``: the exact
 code ``init`` runs, against the same live-cluster checks, writing .env and
 config/services.yaml the same way (previous files backed up, atomic writes,
@@ -321,7 +321,7 @@ def run_setup(
     if not _LOCK.acquire(blocking=False):
         return _error(409, "setup is already running")
     try:
-        # Re-check under the lock: a concurrent request may just have written.
+        # Re-check under the lock: a concurrent request may have written in the meantime.
         if cli_setup.existing_config(project_dir):
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
         return _install(session, project_dir, body, actor)

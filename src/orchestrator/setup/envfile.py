@@ -787,7 +787,7 @@ DEPLOY_DEFAULTS: dict[str, str] = {
     "MQTT_HOST": "",
 }
 
-#: Placeholders for .env.example. Obviously fake — this repository is public.
+#: Placeholders for .env.example. Clearly fake — this repository is public.
 EXAMPLE_VALUES: dict[str, str] = {
     "ORCHESTRATOR_IMAGE": "ghcr.io/s-kroonen/homelab-orchestrator:1.0.0",
     "WEBAUTHN_RP_ID": "orchestrator.example.lan",
@@ -941,7 +941,7 @@ def render_env(values: dict[str, str], header: str, *, skip: frozenset[str] = fr
                 lines += _comment(key.comment)
             lines.append(f"{key.name}={format_value(key.name, values.get(key.name, ''))}")
 
-    # Never drop what the operator added by hand — an unknown key may well be read
+    # Never drop what the operator wrote by hand — an unknown key may well be read
     # by docker-compose.yml, or by a future version of the app.
     extra = [k for k in values if k not in known]
     if extra:

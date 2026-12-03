@@ -288,7 +288,7 @@ def _service_proxy_hosts(session: Session, service: Service) -> list[ProxyHost]:
 def _proxy_host_dict(ph: ProxyHost) -> dict[str, Any]:
     # Deliberately NOT the full web/routers/proxy_hosts.py `_serialize` shape
     # (no `live_status` — that needs an async Traefik poll this sync
-    # function has no business making just to render a service page). The
+    # function has no business making only to render a service page). The
     # service page's own JS calls `GET/POST/DELETE /api/proxy-hosts[/{id}]`
     # for every mutation, so this only needs enough to list and delete.
     return {
@@ -396,7 +396,7 @@ def service_detail(session: Session, svc: Service) -> dict[str, Any]:
 
 def _wake_view(session: Session, svc: Service) -> dict[str, Any]:
     """Whether traffic may wake it (and why not), its guest's start-at-boot setting, and how
-    long a wake would take from where things are now. See docs/boot_order.md."""
+    long a wake would take from where things stand. See docs/boot_order.md."""
     from orchestrator.pipelines.wake import known_on, node_of, traffic_blocker
     from orchestrator.registry import boot
     from orchestrator.registry.tree import effective_guest
@@ -920,9 +920,9 @@ async def get_service_health_history(
 ) -> list[dict[str, Any]]:
     """The last ``limit`` periodic :class:`HealthScanSample` rows for this
     service, OLDEST first (so the compact tick-strip on the service page
-    reads left-to-right as "earlier -> now", the natural reading direction
+    reads left-to-right as "earlier -> latest", the natural reading direction
     for a trend). Written by :class:`orchestrator.scheduler.health_scanner
-    .HealthScanner` — this is deliberately just enough for that strip, not a
+    .HealthScanner` — this is deliberately only enough for that strip, not a
     new charting subsystem; the full per-probe detail for the CURRENT verdict
     is already on ``ServiceState`` (see ``get_service``/``service_detail``).
     """
@@ -1218,7 +1218,7 @@ async def delete_service(
         )
     archived = archive_services(session, get_settings(), svc, below, admin.username)
     probe_names = [p.name for p in _service_probes(session, svc)]
-    for child in reversed(below):  # deepest first, so no row ever loses its parent under us
+    for child in reversed(below):  # deepest first, so no row ever loses its parent mid-loop
         probe_names += [p.name for p in _service_probes(session, child)]
         session.delete(child)
         session.flush()
@@ -1360,7 +1360,7 @@ async def list_probes(slug: str, session: SessionDep) -> list[dict[str, Any]]:
 
 @router.post("/registry/probes/{probe_id}/test")
 async def test_probe(probe_id: int, session: SessionDep, settings: SettingsDep) -> dict[str, Any]:
-    """Run this one probe right now and return its raw result.
+    """Run this one probe at once and return its raw result.
 
     Bypasses the service's aggregate verdict and persists nothing to
     ServiceState — same primitive ``scan``/the CLI's ``probe-test`` use
@@ -1450,7 +1450,7 @@ def apply_probe_update(
     if "config" in changes and changes["config"] is None:
         changes["config"] = {}
     # Re-validate whenever either half of (kind, config) changes: switching
-    # kind with the old config left in place is just as broken as a bad config.
+    # kind with the old config left in place is as broken as a bad config.
     if "kind" in changes or "config" in changes:
         _validate_probe_config(
             changes.get("kind", probe.kind), changes.get("config", probe.config) or {}
@@ -1638,7 +1638,7 @@ async def discover_service_ip_endpoint(
     settings: SettingsDep,
     admin: CurrentAdmin,
 ) -> dict[str, Any]:
-    """Run IP discovery for this one service now (guest agent / LXC, then ARP,
+    """Run IP discovery for this one service at once (guest agent / LXC, then ARP,
     then DHCP). A stopped guest is skipped, not an error. Never touches the
     manual ``ip_address``."""
     return await discover_service_ip(session, adapters, settings, slug, actor=admin.username)

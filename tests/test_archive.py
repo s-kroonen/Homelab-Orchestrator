@@ -1,5 +1,5 @@
 """Soft delete: a deleted service waits in the archive, can be restored, and is purged
-after its retention. Also the not-found page that tells you so."""
+after its retention. Also the not-found page that says so."""
 
 from __future__ import annotations
 

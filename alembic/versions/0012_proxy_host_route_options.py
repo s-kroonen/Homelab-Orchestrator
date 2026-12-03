@@ -4,12 +4,12 @@ Revision ID: 0012_proxy_host_route_options
 Revises: 0011_proxy_host_entrypoints
 Create Date: 2026-10-19 18:00:00
 
-A live-managed route used to be written with Traefik Manager's defaults for
-everything not chosen here, including `passHostHeader: false`, which made the
+A live-managed route written with Traefik Manager's defaults for
+everything not chosen here gets `passHostHeader: false`, which makes the
 proxy send the upstream's own LAN address as `Host`; backends that build
-redirects from it (Proxmox, PBS, most web UIs) bounced the browser to that raw
+redirects from it (Proxmox, PBS, most web UIs) bounce the browser to that raw
 IP. The route options (host header, upstream TLS verify, wildcard certificate
-domains, HTTP -> HTTPS redirect router) are now stored per host.
+domains, HTTP -> HTTPS redirect router) are stored per host.
 
 Additive with a server default, so safe on a populated database: an empty
 object means "use the defaults", which is `passHostHeader: true`.

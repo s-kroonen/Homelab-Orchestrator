@@ -83,7 +83,7 @@ async def get_network(session: SessionDep, settings: SettingsDep) -> dict[str, A
 
 @api.post("/network/check")
 async def check_network_now(session: SessionDep, settings: SettingsDep) -> dict[str, Any]:
-    """Run the checks now (they run by themselves at the start of every health cycle)."""
+    """Run the checks at once (they run by themselves at the start of every health cycle)."""
     from orchestrator.health import network as net
 
     status_ = await net.check_network(settings)

@@ -1,4 +1,4 @@
-/* AI assistants (templates/assistants.html), to the Assistants wireframe: what waits for you, the
+/* AI assistants (templates/assistants.html), to the Assistants wireframe: what waits for approval, the
  * connections (role, ask first, revoke in the row menu), how to connect, the roles, recent calls
  * (all calls with filters on demand), + New token in a drawer.
  * Data: embedded at first paint; /api/assistants/* again when the "mcp" live topic fires. */
@@ -37,7 +37,7 @@
     ],
   }));
 
-  // --- waiting for you ----------------------------------------------------------------------------
+  // --- waiting for approval ------------------------------------------------------------------------
   async function decide(r, how) {
     if (how === "deny" && !await confirm({ title: "Deny " + (r.title || r.summary) + "?", body: "The assistant is told it was refused. Nothing is changed.", action: "Deny", danger: false })) return;
     try { await api.post("/api/assistants/requests/" + encodeURIComponent(r.request_id) + "/" + how, {}, { suppressToast: true }); toast(how === "deny" ? "Denied" : "Approved", "ok"); }

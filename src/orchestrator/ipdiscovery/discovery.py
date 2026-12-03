@@ -367,7 +367,7 @@ class IpDiscoverer:
             guest_id=service.guest_id,
         )
         if check.outcome != "up":
-            # Down (stopped / node off) or unknown: either way we cannot say
+            # Down (stopped / node off) or unknown: either way discovery cannot say
             # it is running, and a stopped VM's agent cannot answer.
             return self._finish(
                 session,

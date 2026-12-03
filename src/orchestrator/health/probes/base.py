@@ -69,7 +69,7 @@ class Probe(ABC):
         """Map any transport-level problem onto UNKNOWN.
 
         Never FAILED: an unreachable host, a rejected key or a missing binary
-        tells us nothing about whether the service is healthy, and FAILED would
+        says nothing about whether the service is healthy, and FAILED would
         mark it as a restore candidate on the strength of a network problem.
         """
         from orchestrator.health.transports.base import TransportUnreachable

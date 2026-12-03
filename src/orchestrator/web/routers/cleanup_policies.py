@@ -299,7 +299,7 @@ async def delete_cleanup(
 async def run_cleanup_now(
     name: str, request: Request, session: SessionDep, admin: CurrentAdmin
 ) -> dict[str, Any]:
-    """Queue a cleanup now. Answers at once; the run shows in Activity as it happens."""
+    """Queue a cleanup. Answers at once; the run shows in Activity as it happens."""
     _get_or_404(session, name)
     scheduler = _scheduler(request)
     if scheduler is None:

@@ -325,7 +325,7 @@
         if (o.onDone) o.onDone();
       },
     });
-    // the guest that is linked now picks its Proxmox: the one that lists it
+    // the guest that is linked picks its Proxmox: the one that lists it
     pveSel.addEventListener("change", () => drawGuests(d));
     guestSel.addEventListener("change", () => d.set("guest", guestSel.value));
     ptSel.addEventListener("change", () => { d.set("pt", ptSel.value); d.set("env", ""); d.set("stack", ""); drawStacks(d); });

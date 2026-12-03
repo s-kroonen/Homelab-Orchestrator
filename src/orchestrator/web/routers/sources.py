@@ -3,7 +3,7 @@
 Nodes and guests belong to Proxmox, routes to Traefik Manager, stacks to Portainer, addresses to
 the guests themselves. None of that is created or edited here - it is *pulled*: listed as the
 orchestrator last saw it, refreshed on demand, and (for routes) rewritten into one standard
-shape. The same actions exist on the older pages' APIs; this is where they live now. See
+shape. The same actions exist on the older pages' APIs; this is where they live. See
 docs/sources.md.
 """
 

@@ -44,7 +44,7 @@ def test_a_replaced_route_is_external_not_re_created() -> None:
     assert state.state == EXTERNAL and state.actions == []
     assert state.changes[0].startswith("served by the route panel")
     assert stale_ref_route(proxy, _host(), [_theirs()]) is not None
-    # nothing serves it at all: still ours to re-create
+    # nothing serves it at all: still the orchestrator's to re-create
     gone = evaluate(proxy, _host(), [], None)
     assert gone.state == PENDING_CREATE and "create" in gone.actions
 

@@ -149,8 +149,8 @@ def _fold_stacks(settings: Settings) -> None:
 
 
 async def _encrypt_later(settings: Any, log: Any) -> None:
-    """Encrypt the plain-text secrets left from before OR-70, once an update can no longer be
-    rolled back to a version that would not read them (``SECRETS_ENCRYPT_DELAY_S``)."""
+    """Encrypt the plain-text secrets left from before OR-70, once an update cannot be
+    rolled back any more to a version that would not read them (``SECRETS_ENCRYPT_DELAY_S``)."""
     try:
         await asyncio.sleep(max(0, settings.secrets_encrypt_delay_s))
         await asyncio.to_thread(vault.startup, settings)
@@ -216,7 +216,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         log.error("migrations.failed", error=str(exc))
 
     # YAML-wins boot reconcile. A bad registry path is a configuration error,
-    # not a transient one — surface it with an actionable message. We still do
+    # not a transient one — surface it with an actionable message. The app still does
     # not crash: the maintenance responder must stay up to serve a fallback
     # page even when the registry is unusable (spec section 2, fail-open).
     try:
@@ -261,7 +261,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     # Startup failures past this point must never be silent. uvicorn runs with
     # log_config=None so structlog owns stdout, which means an unhandled
-    # exception here would otherwise vanish and the container would just
+    # exception here would otherwise vanish and the container would
     # crash-loop with no explanation.
     try:
         adapters = build_adapters(settings)
@@ -382,7 +382,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         ip_discovery = None
     app.state.ip_discovery = ip_discovery
 
-    # Backups of our own database + registry. Resilience rule as above.
+    # Backups of the orchestrator's own database + registry. Resilience rule as above.
     self_backup: SelfBackupScheduler | None = None
     try:
         self_backup = SelfBackupScheduler(settings=settings)
