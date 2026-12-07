@@ -231,7 +231,7 @@ def _static(app: Any, name: str) -> str:
     with TestClient(app) as client:
         r = client.get(f"/static/{name}")
     assert r.status_code == 200
-    return r.text
+    return str(r.text)
 
 
 def test_app_js_counts_writes_in_flight_and_marks_the_page(app: Any) -> None:

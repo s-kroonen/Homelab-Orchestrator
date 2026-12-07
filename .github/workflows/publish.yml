@@ -10,15 +10,16 @@ name: publish
 #   * manual dispatch      -> tag: manual-<sha>
 #
 # Multi-arch: linux/amd64 (laptops/servers) + linux/arm64 (Raspberry Pi 4/5 on
-# a 64-bit OS). linux/arm/v7 (32-bit) was tried and reverted: uvloop, httptools,
-# and cffi have no prebuilt armv7 wheels and fail to compile under QEMU
-# emulation (uvloop's libuv `./configure` exits non-zero outright). A Pi
-# running a 32-bit OS needs to be reinstalled 64-bit to use this image.
-# Uses only $GITHUB_TOKEN — no extra secrets to configure.
+# a 64-bit OS). linux/arm/v7 (32-bit) is not built: uvloop, httptools and cffi
+# have no prebuilt armv7 wheels and fail to compile under QEMU emulation. A Pi
+# running a 32-bit OS needs a 64-bit install to use this image.
+# Uses only $GITHUB_TOKEN; no extra secrets to configure.
+#
+# Actions are pinned to a commit SHA (version in the comment); Dependabot proposes updates.
 #
 # Pulling on the Pi:
-#     docker login ghcr.io -u <you> -p <PAT with read:packages>   # only for PRIVATE repos
-#     export ORCHESTRATOR_IMAGE=ghcr.io/s-kroonen/homelab-orchestrator:main   # or :dev, or a vX.Y.Z tag once one exists
+#     docker login ghcr.io -u <user> -p <PAT with read:packages>   # only for PRIVATE repos
+#     export ORCHESTRATOR_IMAGE=ghcr.io/s-kroonen/homelab-orchestrator:main   # or :dev, or a vX.Y.Z tag
 #     docker compose pull && docker compose up -d
 
 on:
@@ -27,10 +28,12 @@ on:
     tags: ["v*.*.*"]
   workflow_dispatch:
 
-# Only the newest push per branch/tag publishes. Without this, merges a minute
-# apart ran in parallel and whichever image finished LAST won the moving tag
-# (:dev ended up on the oldest commit). A cancelled run never pushes, and the
-# newest run always starts after the ones it cancels.
+# No permissions by default; each job asks for what it needs.
+permissions: {}
+
+# Only the newest push per branch/tag publishes: merges a minute apart would otherwise run in
+# parallel, and the image that finishes last would win the moving tag. A cancelled run never
+# pushes, and the newest run always starts after the ones it cancels.
 concurrency:
   group: publish-${{ github.ref }}
   cancel-in-progress: true
@@ -41,41 +44,46 @@ env:
   IMAGE_NAME: ${{ github.repository }}
 
 jobs:
-  # Re-run tests here too so we never publish an image whose commit didn't pass.
-  # ci.yml handles PRs; this handles pushes that trigger a publish.
+  # The same gates as checks.yml (fast, test), so an image is never published from a commit that
+  # did not pass them. No dependency cache here: a publishing workflow does not restore caches
+  # that other branches could have written (zizmor cache-poisoning).
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: pyproject.toml
-      - run: |
-          python -m pip install --upgrade pip
-          pip install -e '.[dev]'
-      - run: ruff check src tests
-      - run: pytest -q
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: false
+      - run: uv sync --frozen
+      - run: scripts/install-tools
+      - run: scripts/check fast
+      - run: scripts/check test
 
   build-and-push:
     needs: test
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     permissions:
       contents: read
-      packages: write        # push to GHCR
-      id-token: write        # future: sigstore/cosign keyless signing
+      packages: write # push to GHCR
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up QEMU (for arm64 emulation on amd64 runners)
-        uses: docker/setup-qemu-action@v3
+        uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3.7.0
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
 
       - name: Log in to GHCR
-        uses: docker/login-action@v3
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
@@ -83,7 +91,7 @@ jobs:
 
       - name: Compute image tags + OCI labels
         id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5.10.0
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           tags: |
@@ -104,7 +112,7 @@ jobs:
             org.opencontainers.image.licenses=MIT
 
       - name: Build + push (linux/amd64, linux/arm64)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: .
           file: Dockerfile
