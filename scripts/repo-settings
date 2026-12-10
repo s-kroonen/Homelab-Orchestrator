@@ -11,6 +11,9 @@
 #   - ruleset "dev-standard" on main and dev: no deletion, no force push, PR required, conversations
 #     resolved, required checks "result" (checks.yml) and "guardrails" (guardrails.yml), up to date
 #     with the base; EMPTY bypass list (also the owner goes through a PR);
+#   - signed commits on main and dev (REQUIRE_SIGNED_COMMITS=true, the default): GitHub signs the
+#     squash and merge commits it creates; a merge commit also brings the PR's own commits, so those
+#     need a signature that GitHub verifies (docs/process/workflow.md, "Signed commits and tags");
 #   - with ENABLE_CODEQL=true: CodeQL alerts of severity high or higher block the merge;
 #   - squash commits use the PR title (checked by scripts/check pr-title), branches deleted on merge;
 #   - labels a person uses: test-change, no-regression-test, new-dependency, large-change,
@@ -18,20 +21,25 @@
 # Private personal repositories need GitHub Pro for rulesets.
 # GitLab (--gitlab; UNTESTED against a live project): protected branches main and dev (push: no one,
 # merge: Maintainers, no force push), "Pipelines must succeed", "All threads must be resolved",
-# squash title = MR title, source branch deleted, the same labels. Approvals and Code Owner
-# approval are Premium features and are not set.
+# squash title = MR title, source branch deleted, the same labels. Approvals, Code Owner approval
+# and the push rule for signed commits are Premium features and are not set.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+# jq.exe on Windows ends each output line with CRLF: drop the CR (pipefail keeps jq's exit code).
+jq() { command jq "$@" | sed 's/\r$//'; }
 
 platform=github; args=()
 for a in "$@"; do if [[ "$a" == --gitlab ]]; then platform=gitlab; else args+=("$a"); fi; done
 mode="${args[0]:-plan}"
 REQUIRED_APPROVALS="${REQUIRED_APPROVALS:-0}"   # solo maintainer: 0 (you can't approve your own PR); a team: 1+
 ENABLE_CODEQL="${ENABLE_CODEQL:-false}"
+REQUIRE_SIGNED_COMMITS="${REQUIRE_SIGNED_COMMITS:-true}"
 repo="${GH_REPO:-$(gh repo view --json nameWithOwner --jq .nameWithOwner 2>/dev/null || echo OWNER/REPO)}"
 
 ruleset() {
-    local codeql=""
+    local codeql="" signed=""
+    [[ "$REQUIRE_SIGNED_COMMITS" == "true" ]] && signed=',
+    {"type": "required_signatures"}'
     [[ "$ENABLE_CODEQL" == "true" ]] && codeql=',
     {"type": "code_scanning", "parameters": {"code_scanning_tools": [
       {"tool": "CodeQL", "security_alerts_threshold": "high_or_higher", "alerts_threshold": "errors"}]}}'
@@ -55,7 +63,7 @@ ruleset() {
     {"type": "required_status_checks", "parameters": {
       "strict_required_status_checks_policy": true,
       "do_not_enforce_on_create": false,
-      "required_status_checks": [{"context": "result"}, {"context": "guardrails"}]}}${codeql}
+      "required_status_checks": [{"context": "result"}, {"context": "guardrails"}]}}${signed}${codeql}
   ]
 }
 EOF
@@ -151,6 +159,9 @@ case "$mode" in
                 jq -e --arg c "$c" '.rules[] | select(.type=="required_status_checks") | .parameters.required_status_checks | map(.context) | index($c)' <<<"$live" >/dev/null \
                     || { echo "required check missing: $c"; bad=1; }
             done
+            if [[ "$REQUIRE_SIGNED_COMMITS" == "true" ]]; then
+                jq -e '.rules | map(.type) | index("required_signatures")' <<<"$live" >/dev/null || { echo "rule missing: required_signatures"; bad=1; }
+            fi
             if [[ "$ENABLE_CODEQL" == "true" ]]; then
                 jq -e '.rules | map(.type) | index("code_scanning")' <<<"$live" >/dev/null || { echo "rule missing: code_scanning"; bad=1; }
             fi

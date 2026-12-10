@@ -6,7 +6,9 @@
 #
 # Licence: opengrep-rules is LGPL 2.1 with the Commons Clause (inherited from semgrep-rules):
 # free to use in your own CI, not to sell as a product. Custom rules in .opengrep/rules/custom/ are ours.
-# The vendored rules are guardrail files: review the diff of an update like code.
+# The folder is git-ignored: a download, rebuilt by scripts/setup on every clone. The reviewed change
+# is the pin OPENGREP_RULES_COMMIT in check.config. Rule files describe secret formats with example
+# values that trip the push protection of a public repository, so they are never committed.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 source ./check.config

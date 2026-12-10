@@ -15,6 +15,12 @@ How work flows from idea to release. Rules: `CONSTITUTION.md` (why) and `AGENTS.
 | 7. Stack layer | the checklist [`stack-layer.md`](stack-layer.md): profile, boundaries, complexity, performance, UI, contracts, security tools, SAST rules, fuzzing, DAST, Docker, coverage; every variable in `project.config` decided | `copier update --trust --data stack=<name>`, then `/stack-layer` |
 | 8. First working build | review the research: ASRs, retrospective (remake), added concerns, stale notes | step 14 of the playbook |
 
+The first commit of a new repository passes the branch check. A repository that already has a
+commit (created on GitHub with a README, for example) makes the first commit of the project once with
+`ALLOW_BRANCH=1 git commit -m "chore: set up the repository from dev-standard"`. A person pushes
+`git push -u origin dev && git push origin dev:main` and only then runs `scripts/repo-settings apply` (rulesets without bypass): after
+it, neither branch takes a direct push.
+
 Research notes are dated, verified against the registries and re-checked
 (`docs/research/README.md`); `scripts/check research` enforces it.
 
@@ -52,12 +58,36 @@ CI adds `proof` (the spec's Issue matches the branch, every FR-/SC- has proof) a
 1. `/release` (or by hand): `scripts/next-version` computes the version from the commits since the
    last tag; `scripts/next-version --notes` writes the changelog section.
 2. The agent creates `release/v<x.y.z>`, updates `CHANGELOG.md` (and the version file, once the stack has one), commits `chore(release): v<x.y.z>` and opens the PR into `main`.
-3. A person reviews, merges into `main`, tags `v<x.y.z>` and pushes the tag; then merges `main` back into `dev`.
+3. A person reviews, merges into `main`, tags with a signature (`git tag -s v<x.y.z> -m "v<x.y.z>"`)
+   and pushes the tag; then merges `main` back into `dev`.
 4. The tag runs the release workflow: checks, SBOM, `SHA256SUMS` signed keyless with cosign, provenance
    attestation, GitHub release with the changelog section, back-merge PR (GitLab: tag pipeline with SBOM, release and MR).
 
 Verify a release (GitHub): `cosign verify-blob --bundle SHA256SUMS.sigstore.json --certificate-identity-regexp '^https://github.com/<owner>/<repo>/' --certificate-oidc-issuer https://token.actions.githubusercontent.com SHA256SUMS`,
 then `sha256sum -c SHA256SUMS`.
+
+## Signed commits and tags
+
+`scripts/repo-settings apply` requires signed commits on `main` and `dev` (rule
+`required_signatures`; `REQUIRE_SIGNED_COMMITS=false` leaves it out). GitHub signs the squash and
+merge commits it creates, so a squash merge always passes. A merge commit also brings the PR's own
+commits: each needs a signature that GitHub verifies.
+
+Each person signs commits and release tags with an SSH key, once per machine:
+
+```bash
+git config --global gpg.format ssh
+git config --global user.signingkey ~/.ssh/id_ed25519.pub   # the public key of the signing key
+git config --global commit.gpgsign true
+git config --global tag.gpgsign true
+```
+
+The forge shows a signature as verified only when it knows the key as a **signing** key: on GitHub,
+`gh ssh-key add ~/.ssh/id_ed25519.pub --type signing` (after `gh auth refresh -s
+admin:ssh_signing_key`); an authentication key with the same content does not count. Local checks
+(`git log --show-signature`) read `gpg.ssh.allowedSignersFile`, a file with one line per person:
+`<email> namespaces="git" <public key>`. Commits that an agent makes in a cloud session or through
+the GitHub API carry GitHub's signature.
 
 ## Spikes
 

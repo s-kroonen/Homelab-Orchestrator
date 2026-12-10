@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
 #
-# Installs the pinned tools into .tools/bin (git-ignored), checksum-verified, for Linux x86_64 (CI
-# runners, dev containers, WSL): gitleaks, trivy, osv-scanner, opengrep, lefthook, vale.
+# Installs the pinned tools into .tools/bin (git-ignored), checksum-verified: gitleaks, trivy,
+# osv-scanner, opengrep, lefthook, vale.
+#   Linux x86_64 (CI runners, dev containers, WSL): the Linux builds
+#   Windows x86_64 in Git Bash (uname -s is MINGW64_NT-* or MSYS_NT-*): the Windows builds
 #   scripts/install-tools             all of them
 #   scripts/install-tools vale ...    only the named ones
-# On macOS use Homebrew (gitleaks, trivy, osv-scanner, opengrep, lefthook, vale) or Docker; on
-# Windows `winget install evilmartians.lefthook` and `winget install errata-ai.Vale`; scripts/check
-# falls back to the pinned container images (not for Vale: without the binary the writing rule is
-# skipped locally and fails in CI).
+# On macOS use Homebrew (gitleaks, trivy, osv-scanner, opengrep, lefthook, vale) or Docker. On
+# Windows a tool that fails to download or to verify is not fatal: the report at the end names
+# the tools that run natively and those that need Docker (scripts/check falls back to the pinned
+# container image of gitleaks, trivy and osv-scanner; opengrep, vale and lefthook have none).
+# docs/process/tools.md lists the requirements per platform.
 #
 # Versions and checksums live in check.config. Bump them by hand (release notes, new checksum);
 # Dependabot (.github/dependabot.yml) covers actions and packages, not these.
@@ -15,55 +18,107 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 source ./check.config
 
-[[ "$(uname -s)-$(uname -m)" == "Linux-x86_64" ]] || { echo "Linux x86_64 only; use Homebrew or Docker here." >&2; exit 1; }
+case "$(uname -s)-$(uname -m)" in
+    Linux-x86_64) platform=linux ;;
+    MINGW64_NT-*-x86_64|MSYS_NT-*-x86_64) platform=windows ;;
+    *) echo "Linux x86_64 and Git Bash on Windows x86_64 only; use Homebrew or Docker here (docs/process/tools.md)." >&2; exit 1 ;;
+esac
 bin=.tools/bin
 dl="$(mktemp -d)"
 trap 'rm -rf "$dl"' EXIT
 mkdir -p "$bin"
 selected=("$@")
 want() { [[ ${#selected[@]} -eq 0 ]] && return 0; local t; for t in "${selected[@]}"; do [[ "$t" == "$1" ]] && return 0; done; return 1; }
+gh_url() { echo "https://github.com/$1/releases/download/$2/$3"; }   # owner/repo tag file
 
+# Download $1 to $3 and verify sha256 $2; a mismatch removes the file.
 fetch() { # url sha256 output
-    curl -fsSL "$1" -o "$3"
-    echo "$2  $3" | sha256sum -c --quiet - || { echo "Checksum mismatch for $1" >&2; exit 1; }
+    curl -fsSL "$1" -o "$3" || { echo "Download failed: $1" >&2; return 1; }
+    echo "$2  $3" | sha256sum -c --quiet - || { rm -f "$3"; echo "Checksum mismatch for $1" >&2; return 1; }
 }
 
-if want gitleaks; then
-    fetch "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
-          "$GITLEAKS_SHA256" "$dl/gitleaks.tgz"
-    tar -xzf "$dl/gitleaks.tgz" -C "$bin" gitleaks
-fi
+# Unpack a .zip into directory $2. Git for Windows may ship no unzip: PowerShell is the fallback.
+unzip_to() { # zip dir
+    mkdir -p "$2"
+    if command -v unzip >/dev/null 2>&1; then unzip -q -o "$1" -d "$2"
+    elif command -v powershell.exe >/dev/null 2>&1; then
+        powershell.exe -NoProfile -Command "Expand-Archive -Force -LiteralPath '$(cygpath -w "$1")' -DestinationPath '$(cygpath -w "$2")'"
+    else echo "Neither unzip nor powershell.exe found to unpack $1." >&2; return 1; fi
+}
 
-if want trivy; then
-    fetch "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz" \
-          "$TRIVY_SHA256" "$dl/trivy.tgz"
-    tar -xzf "$dl/trivy.tgz" -C "$bin" trivy
-fi
+install_gitleaks() {
+    if [[ $platform == windows ]]; then
+        fetch "$(gh_url gitleaks/gitleaks "v${GITLEAKS_VERSION}" "gitleaks_${GITLEAKS_VERSION}_windows_x64.zip")" "$GITLEAKS_SHA256_WINDOWS" "$dl/gitleaks.zip" || return 1
+        unzip_to "$dl/gitleaks.zip" "$dl/gitleaks" && cp "$dl/gitleaks/gitleaks.exe" "$bin/"
+    else
+        fetch "$(gh_url gitleaks/gitleaks "v${GITLEAKS_VERSION}" "gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz")" "$GITLEAKS_SHA256" "$dl/gitleaks.tgz" || return 1
+        tar -xzf "$dl/gitleaks.tgz" -C "$bin" gitleaks
+    fi
+}
 
-if want osv-scanner; then
-    fetch "https://github.com/google/osv-scanner/releases/download/v${OSV_VERSION}/osv-scanner_linux_amd64" \
-          "$OSV_SHA256" "$bin/osv-scanner"
-fi
+install_trivy() {
+    if [[ $platform == windows ]]; then
+        fetch "$(gh_url aquasecurity/trivy "v${TRIVY_VERSION}" "trivy_${TRIVY_VERSION}_windows-64bit.zip")" "$TRIVY_SHA256_WINDOWS" "$dl/trivy.zip" || return 1
+        unzip_to "$dl/trivy.zip" "$dl/trivy" && cp "$dl/trivy/trivy.exe" "$bin/"
+    else
+        fetch "$(gh_url aquasecurity/trivy "v${TRIVY_VERSION}" "trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz")" "$TRIVY_SHA256" "$dl/trivy.tgz" || return 1
+        tar -xzf "$dl/trivy.tgz" -C "$bin" trivy
+    fi
+}
 
-if want opengrep; then
-    fetch "https://github.com/opengrep/opengrep/releases/download/v${OPENGREP_VERSION}/opengrep_linux_x86" \
-          "$OPENGREP_SHA256" "$bin/opengrep"
-fi
+install_osv-scanner() {
+    if [[ $platform == windows ]]; then
+        fetch "$(gh_url google/osv-scanner "v${OSV_VERSION}" osv-scanner_windows_amd64.exe)" "$OSV_SHA256_WINDOWS" "$dl/osv-scanner.exe" || return 1
+        cp "$dl/osv-scanner.exe" "$bin/osv-scanner.exe"
+    else
+        fetch "$(gh_url google/osv-scanner "v${OSV_VERSION}" osv-scanner_linux_amd64)" "$OSV_SHA256" "$dl/osv-scanner" || return 1
+        cp "$dl/osv-scanner" "$bin/osv-scanner"
+    fi
+}
 
-if want lefthook; then
-    fetch "https://github.com/evilmartians/lefthook/releases/download/v${LEFTHOOK_VERSION}/lefthook_${LEFTHOOK_VERSION}_Linux_x86_64.gz" \
-          "$LEFTHOOK_SHA256" "$dl/lefthook.gz"
-    gunzip -c "$dl/lefthook.gz" > "$bin/lefthook"
-fi
+install_opengrep() {
+    if [[ $platform == windows ]]; then
+        # The zip holds opengrep.exe and the DLLs it loads from its own folder.
+        fetch "$(gh_url opengrep/opengrep "v${OPENGREP_VERSION}" opengrep_windows_x86.zip)" "$OPENGREP_SHA256_WINDOWS" "$dl/opengrep.zip" || return 1
+        unzip_to "$dl/opengrep.zip" "$dl/opengrep" && cp "$dl"/opengrep/*.exe "$dl"/opengrep/*.dll "$bin/"
+    else
+        fetch "$(gh_url opengrep/opengrep "v${OPENGREP_VERSION}" opengrep_linux_x86)" "$OPENGREP_SHA256" "$dl/opengrep" || return 1
+        cp "$dl/opengrep" "$bin/opengrep"
+    fi
+}
 
-if want vale; then
-    fetch "https://github.com/errata-ai/vale/releases/download/v${VALE_VERSION}/vale_${VALE_VERSION}_Linux_64-bit.tar.gz" \
-          "$VALE_SHA256" "$dl/vale.tgz"
-    tar -xzf "$dl/vale.tgz" -C "$bin" vale
-fi
+install_lefthook() {
+    if [[ $platform == windows ]]; then
+        fetch "$(gh_url evilmartians/lefthook "v${LEFTHOOK_VERSION}" "lefthook_${LEFTHOOK_VERSION}_Windows_x86_64.gz")" "$LEFTHOOK_SHA256_WINDOWS" "$dl/lefthook.gz" || return 1
+        gunzip -c "$dl/lefthook.gz" > "$bin/lefthook.exe"
+    else
+        fetch "$(gh_url evilmartians/lefthook "v${LEFTHOOK_VERSION}" "lefthook_${LEFTHOOK_VERSION}_Linux_x86_64.gz")" "$LEFTHOOK_SHA256" "$dl/lefthook.gz" || return 1
+        gunzip -c "$dl/lefthook.gz" > "$bin/lefthook"
+    fi
+}
 
-chmod +x "$bin"/*
-for t in gitleaks trivy osv-scanner opengrep lefthook vale; do
-    want "$t" && printf '%-12s %s\n' "$t" "$("$bin/$t" --version 2>&1 | head -n 1)"
-done
+install_vale() {
+    if [[ $platform == windows ]]; then
+        fetch "$(gh_url errata-ai/vale "v${VALE_VERSION}" "vale_${VALE_VERSION}_Windows_64-bit.zip")" "$VALE_SHA256_WINDOWS" "$dl/vale.zip" || return 1
+        unzip_to "$dl/vale.zip" "$dl/vale" && cp "$dl/vale/vale.exe" "$bin/"
+    else
+        fetch "$(gh_url errata-ai/vale "v${VALE_VERSION}" "vale_${VALE_VERSION}_Linux_64-bit.tar.gz")" "$VALE_SHA256" "$dl/vale.tgz" || return 1
+        tar -xzf "$dl/vale.tgz" -C "$bin" vale
+    fi
+}
+
+# Runs install_<tool>. Linux: a failure stops the script. Windows: it is reported, the rest goes on.
+native=(); missing=()
+run_install() {
+    want "$1" || return 0
+    if "install_$1" && chmod +x "$bin"/* 2>/dev/null; then native+=("$1")
+    elif [[ $platform == linux ]]; then exit 1
+    else missing+=("$1"); echo "WARNING: $1 is not installed natively (see above)." >&2; fi
+}
+for t in gitleaks trivy osv-scanner opengrep lefthook vale; do run_install "$t"; done
+
+for t in "${native[@]}"; do printf '%-12s %s\n' "$t" "$("$bin/$t" --version 2>&1 | head -n 1)"; done
+if [[ ${#missing[@]} -gt 0 ]]; then
+    echo "Not installed natively: ${missing[*]}. scripts/check uses Docker for those with a pinned image (gitleaks, trivy, osv-scanner); opengrep, vale and lefthook have none. See docs/process/tools.md." >&2
+fi
 echo "Installed in $bin (scripts/check adds it to PATH)."

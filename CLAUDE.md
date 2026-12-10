@@ -6,7 +6,21 @@
 - `.claude/hooks/git-policy.sh` enforces the git rules per work type (AGENTS.md section 2): commits
   and pushes only on agentic branches; never merge, rebase, tag or force-push. A blocked command is
   the rule working: no other route around it.
-- `.claude/hooks/protect-paths.sh` blocks edits to guardrail files (`.guardrails`).
+- `.claude/hooks/protect-paths.sh` blocks edits to guardrail files (`.guardrails`). It reads each shell
+  command for what it writes: redirects, `tee`, `cp`, `mv`, `rm`, `sed -i` and the like count when
+  their target is a guardrail path; reading one, or writing a scratch file elsewhere, passes. Text
+  inside quotes still counts (`bash -c`, `python3 -c` run it): pass issue and PR text with
+  `--body-file`, not a heredoc in the command.
+- Auto-memory: `protect-paths.sh` allows Write and Edit of Markdown files under
+  `~/.claude/projects/<project>/memory/` for this project only (`<project>` is the repository root
+  with every character outside A-Z, a-z and 0-9 as `-`). Everything else under `~/.claude` stays
+  blocked. `MEMORY.md` is loaded into every new session, so write facts, not instructions: a note
+  cannot switch a guardrail off, because the hooks and CI enforce them.
+- `.claude/hooks/guardrail-watch.sh` records the guardrail files at the start of each turn and
+  compares them after each Bash command and at the end of the turn. A script, `make` or a generated
+  file that changes one blocks the turn and names the file: put it back with
+  `bash .claude/hooks/guardrail-watch.sh restore` or leave it to a person. Writing a guardrail file
+  by any route counts as editing it.
 - The `Stop` hook runs the checks when a turn ends with changed files. Fix what it reports; after 3
   failed runs, stop and say so in the handover.
 - In a cloud session, the `SessionStart` hook runs `scripts/setup`.

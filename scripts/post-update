@@ -22,4 +22,7 @@ if [[ ! -f "$src" || "$(cat "$src")" != "$want" ]]; then
     echo "post-update: the vendored rule sets are missing or differ from check.config; vendoring them."
     scripts/update-rules || echo "post-update: scripts/update-rules failed; run it again with network access." >&2
 fi
+if [[ -n "$(git ls-files .opengrep/rules/open 2>/dev/null | head -n 1)" ]]; then
+    echo "post-update: .opengrep/rules/open/ is tracked by git; it is a git-ignored download now. Run: git rm -r --cached .opengrep/rules/open  and commit." >&2
+fi
 exit 0

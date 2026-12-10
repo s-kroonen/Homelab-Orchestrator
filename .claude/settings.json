@@ -13,6 +13,17 @@
       "Bash(glab mr merge:*)",
       "Bash(glab mr approve:*)",
       "Bash(glab release:*)",
+      "mcp__*__merge_pull_request",
+      "mcp__*__push_files",
+      "mcp__*__create_or_update_file",
+      "mcp__*__delete_file",
+      "mcp__*__create_branch",
+      "mcp__*__pull_request_review_write",
+      "mcp__*__enable_pr_auto_merge",
+      "mcp__*__label_write",
+      "mcp__*__create_repository_ruleset",
+      "mcp__*__delete_repository",
+      "mcp__*__actions_run_trigger",
       "Read(./.env)",
       "Read(./.env.*)",
       "Read(**/*service-account*.json)",
@@ -20,6 +31,8 @@
       "Read(**/*.key)"
     ],
     "ask": [
+      "mcp__*__issue_write",
+      "mcp__*__update_pull_request",
       "WebFetch",
       "Bash(curl:*)",
       "Bash(wget:*)"
@@ -33,6 +46,24 @@
           {
             "type": "command",
             "command": "bash -c '[ \"${CLAUDE_CODE_REMOTE:-}\" = true ] && \"$CLAUDE_PROJECT_DIR/scripts/setup\" || true'"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/guardrail-watch.sh\" record"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/guardrail-watch.sh\" record"
           }
         ]
       }
@@ -66,6 +97,15 @@
             "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/format-file.sh\""
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/guardrail-watch.sh\" check"
+          }
+        ]
       }
     ],
     "Stop": [
@@ -75,6 +115,11 @@
             "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/run-checks.sh\"",
             "timeout": 600
+          },
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/guardrail-watch.sh\" stop",
+            "timeout": 60
           }
         ]
       }
@@ -115,6 +160,7 @@
         "./.specify/presets",
         "./.specify/extensions",
         "./.specify/scripts",
+        "./.git/dev-standard",
         "./.copier-answers.yml",
         "~/.claude"
       ],

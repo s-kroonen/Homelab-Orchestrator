@@ -49,9 +49,13 @@
 # STOP_STAGES, FORMAT_FILE_CMD and LINT_FILE_CMD are read by the hooks, not here.
 # shellcheck disable=SC2034
 set -uo pipefail
+# jq.exe on Windows ends each output line with CRLF: drop the CR (pipefail keeps jq's exit code).
+# A test for the jq binary uses `type -P jq` (`command -v` also finds this function).
+jq() { command jq "$@" | sed 's/\r$//'; }
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$ROOT" || exit 1
+ROOT="$PWD"   # Git Bash: git prints C:/Users/..., whose colon would split PATH below; pwd prints /c/Users/...
 export PATH="$ROOT/.tools/bin:$PATH"
 
 # Defaults; check.config and then project.config override them.
@@ -89,6 +93,8 @@ MARKDOWNLINT_VERSION="0.24.0"
 STOP_STAGES="fast test build"   # read by .claude/hooks/run-checks.sh
 FORMAT_FILE_CMD=""              # read by .claude/hooks/format-file.sh; {file} = the edited file
 LINT_FILE_CMD=""                # read by .claude/hooks/lint-file.sh (run after the format step); {file} = the edited file
+FORMAT_FILE_GLOB=""             # file names (patterns, space separated) the two hooks run on; empty = every file
+LINT_FILE_GLOB=""
 VALE_EXCLUDE=""                 # ERE of paths Vale skips (content in another language, vendored text)
 VALE_SKIP='^(\.git|\.specify|\.opengrep|\.tools|node_modules|spikes|specs)/|(^|/)node_modules/|^tests/[a-z-]*-canary/|^docs/handover/|^\.claude/skills/speckit-'
 VALE_CODE_EXTS="py|pyi|js|jsx|mjs|cjs|ts|tsx|rs|go|cs|java|kt|kts|swift|c|cc|cpp|h|hpp|rb|php|scala"   # languages whose comments Vale reads
@@ -104,6 +110,7 @@ TRIVY_IMAGE="aquasec/trivy:0.76.1"
 OPENGREP_IMAGE=""
 OPENGREP_RULES=".opengrep/rules/custom"
 OPENGREP_EXCLUDE_RULES=""
+OPENGREP_OPEN_RULESETS=""
 [[ -f check.config ]] && source ./check.config
 [[ -f project.config ]] && source ./project.config   # the project's values win over the standard's
 
@@ -130,13 +137,36 @@ step() {
     if bash -c "$cmd"; then pass "$name"; else fail "$name"; fi
 }
 
+# Git Bash (MSYS) rewrites arguments that start with / into Windows paths: `-w /scan` reaches Docker
+# as `C:/Program Files/Git/scan`. The Docker call runs with that conversion off.
+on_git_bash() { case "$(uname -s)" in MINGW*|MSYS*) return 0 ;; esac; return 1; }
+docker_run() { ( if on_git_bash; then export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*'; fi; docker run "$@" ); }
+# A host path in the form `docker run -v` takes: Windows form (C:\Users\...) under Git Bash.
+host_path() {
+    if on_git_bash; then cygpath -w "$1" 2>/dev/null || { cd "$1" && pwd -W; }
+    else printf '%s\n' "$1"; fi
+}
+
 # Run a security tool in directory $1: local binary, or its pinned image with $1 mounted read-only.
 tool_in() {
     local dir="$1" bin="$2" image="$3"; shift 3
     if command -v "$bin" >/dev/null 2>&1; then
         (cd "$dir" && "$bin" "$@")
     elif [[ -n "$image" ]] && docker info >/dev/null 2>&1; then
-        docker run --rm -v "$dir:/scan:${TOOL_MOUNT:-ro}" -w /scan "$image" "$@"
+        local mounts=() envs=() common
+        mounts=(-v "$(host_path "$dir"):/scan:${TOOL_MOUNT:-ro}")
+        # A worktree has a .git file that names a directory outside $dir: mount the git directory there.
+        if [[ -f "$dir/.git" ]]; then
+            if on_git_bash; then
+                echo "$dir is a git worktree: its git directory has a Windows path that a Linux container cannot mount. Install $bin natively (scripts/setup) or run from the main checkout." >&2
+                return 125
+            fi
+            common="$(cd "$dir" && cd "$(git rev-parse --git-common-dir)" && pwd)"
+            mounts+=(-v "$common:$common:ro")
+        fi
+        # The mount belongs to another user than the container's: git refuses it unless it is a safe directory.
+        [[ "$bin" == gitleaks ]] && envs=(-e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/scan)
+        docker_run --rm "${mounts[@]}" ${envs[@]+"${envs[@]}"} -w /scan "$image" "$@"
     else
         echo "$bin not found and no container runtime; run scripts/install-tools or start Docker." >&2
         return 127
@@ -144,14 +174,36 @@ tool_in() {
 }
 tool() { tool_in "$ROOT" "$@"; }
 
+# Runs a scanner stage. Exit 0 passes, 1 is a finding. 127 (not installed) skips locally. Any other
+# code (Docker's 125 and 126, a bad flag, a crash) is a tool that could not run: still a failed
+# stage, but the message says it is not a finding. docs/process/tools.md lists the messages.
 run_tool() {
     local name="$1"; shift
+    local tool_name="$1"; [[ "$tool_name" == tool && $# -gt 1 ]] && tool_name="$2"
+    local log rc; log="$(mktemp)"
     bold "── $name"
-    "$@"
-    local rc=$?
+    "$@" 2>&1 | tee "$log"
+    rc=${PIPESTATUS[0]}
     if [[ $rc -eq 0 ]]; then pass "$name"
+    elif [[ $rc -eq 1 ]]; then fail "$name"
     elif [[ $rc -eq 127 ]] && ! in_ci; then skip "$name (tool not installed)"
-    else fail "$name"; fi
+    else
+        printf '\033[31mFAIL\033[0m %s: %s could not run (exit %s), not a finding\n' "$name" "$tool_name" "$rc"
+        failed+=("$name")
+        could_not_run_hint "$tool_name" "$rc" "$log"
+    fi
+    rm -f "$log"
+}
+
+# The last lines of the tool's output and what to do about it.
+could_not_run_hint() {
+    local tool_name="$1" rc="$2" log="$3"
+    tail -n 5 "$log" | sed 's/^/  | /'
+    case "$rc" in
+        125|126) echo "  Docker did not start the container: is Docker running, is the image pulled? See docs/process/tools.md." ;;
+        127) echo "  $tool_name is not installed and Docker is not available: run scripts/setup or start Docker. See docs/process/tools.md." ;;
+        *) echo "  $tool_name stopped with an error: read its output above, or install it with scripts/setup. See docs/process/tools.md." ;;
+    esac
 }
 
 opengrep_args() {
@@ -558,13 +610,13 @@ malicious_packages() {
         0|1|128) ;;   # clean, other vulnerabilities (not this gate), no packages found
         *)
             rm -f "$out"; head -n 3 "$err" | sed 's/^/  /'; rm -f "$err"
-            if in_ci; then fail "malicious-packages"; echo "  osv-scanner could not run or reach osv.dev (exit $rc)."
-            else warn "malicious-packages: osv-scanner could not run or reach osv.dev (exit $rc); fails in CI"; fi
+            if in_ci; then printf '\033[31mFAIL\033[0m malicious-packages: osv-scanner could not run (exit %s), not a finding\n' "$rc"; failed+=("malicious-packages"); echo "  osv-scanner did not run or could not reach osv.dev. See docs/process/tools.md."
+            else warn "malicious-packages: osv-scanner could not run (exit $rc), not a finding; fails in CI"; fi
             return ;;
     esac
     rm -f "$err"
     local skip_re='(^|/)(tests/(security|quality)-canary|spikes)/'
-    if command -v jq >/dev/null 2>&1; then
+    if type -P jq >/dev/null 2>&1; then
         ids="$(jq -r --arg ex "$skip_re" '.results[]? | select(.source.path | test($ex) | not) | .source.path as $p | .packages[]? | .package as $k | .vulnerabilities[]? | select(.id | startswith("MAL-")) | "\(.id) \($k.ecosystem)/\($k.name)@\($k.version) (\($p))"' "$out" 2>/dev/null | sort -u)"
     elif command -v python3 >/dev/null 2>&1; then
         ids="$(python3 - "$out" "$skip_re" <<'PY' 2>/dev/null
@@ -605,7 +657,18 @@ deps_report() {
         || skip "deps-report: findings above (or osv.dev unreachable); review, they don't block"
 }
 
+# The open rule sets are a download (scripts/update-rules at OPENGREP_RULES_COMMIT), not committed:
+# scripts/setup fetches them. Without them the scan would run on the custom rules only.
+open_rules_missing() {
+    [[ " $OPENGREP_RULES " == *" .opengrep/rules/open "* && -n "$OPENGREP_OPEN_RULESETS" && ! -f .opengrep/rules/open/SOURCE ]]
+}
+
 sast() {
+    if open_rules_missing; then
+        if in_ci; then fail "sast (open rule sets not vendored)"; echo "  run scripts/update-rules (scripts/setup does) before this stage."
+        else skip "sast (open rule sets not vendored: run scripts/setup)"; fi
+        return
+    fi
     local args=()
     mapfile -d '' args < <(opengrep_args)
     # .semgrepignore keeps the canaries, spikes and public client config out of the normal scan.
@@ -623,6 +686,11 @@ config() {
 canary() {
     bold "── canary ($CANARY_DIR)"
     if [[ ! -f "$CANARY_DIR/expected.txt" ]]; then skip "canary (no $CANARY_DIR/expected.txt)"; return; fi
+    if open_rules_missing; then
+        if in_ci; then fail "canary (open rule sets not vendored)"; echo "  run scripts/update-rules (scripts/setup does) before this stage."
+        else skip "canary (open rule sets not vendored: run scripts/setup)"; fi
+        return
+    fi
     local work; work="$(mktemp -d)"
     mkdir -p "$work/target" "$work/rules" "$work/out"
     cp -r "$CANARY_DIR/." "$work/target/"
@@ -670,7 +738,7 @@ image() {
     if command -v trivy >/dev/null 2>&1; then
         trivy image --quiet --exit-code 1 --ignore-unfixed --ignorefile .trivyignore.yaml --severity "$SECURITY_SEVERITY" "$ref"
     else
-        docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$ROOT:/repo:ro" -w /repo "$TRIVY_IMAGE" \
+        docker_run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$(host_path "$ROOT"):/repo:ro" -w /repo "$TRIVY_IMAGE" \
             image --quiet --exit-code 1 --ignore-unfixed --ignorefile .trivyignore.yaml --severity "$SECURITY_SEVERITY" "$ref"
     fi && pass "image" || fail "image"
 }
@@ -984,28 +1052,39 @@ hooks() {
     # Every case runs with every input parser that is available (jq, python3, grep/sed).
     local parsers=(sed) parser
     command -v python3 >/dev/null 2>&1 && python3 -I -c 'import json' >/dev/null 2>&1 && parsers+=(python)
-    command -v jq >/dev/null 2>&1 && parsers+=(jq)
+    # type -P: the jq binary the hooks call, not the wrapper function at the top of this script.
+    type -P jq >/dev/null 2>&1 && parsers+=(jq)
+    # Auto-memory cases name the folder with placeholders: {HOME} is a home folder of the throwaway run,
+    # {NAME} the project folder name of the repository (every character outside A-Za-z0-9 as -), {MEMORY} the memory folder.
+    local home; home="$(mktemp -d)"   # outside the project: a home folder inside it would not be "outside"
+    local pname
+    pname="$(git -C "$work" rev-parse --path-format=absolute --show-toplevel 2>/dev/null | sed 's/[^A-Za-z0-9]/-/g')"
+    local hookenv=(HOME="$home" CLAUDE_CONFIG_DIR= CLAUDE_CODE_PROJECT_DIR_NAME= CLAUDE_CODE_REMOTE_MEMORY_DIR=)
     local want branch kind arg input got bad=() n=0
     cd "$work" || return
     for parser in "${parsers[@]}"; do
         while IFS=$'\t' read -r want branch kind arg; do
+            # A case file saved with CRLF (a Windows editor): the CR is not part of the command.
+            arg="${arg%$'\r'}"
             [[ -z "$want" || "$want" == \#* ]] && continue
             git -C "$work" switch -q -C "$branch" 2>/dev/null
             if [[ "$kind" == edit ]]; then
-                input="{\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"$(json_str "$work/$arg")\"}}"
-                got=0; HOOK_PARSER="$parser" CLAUDE_PROJECT_DIR="$work" bash "$ROOT/.claude/hooks/protect-paths.sh" <<<"$input" >/dev/null 2>&1 || got=$?
+                arg="${arg//\{HOME\}/$home}"; arg="${arg//\{NAME\}/$pname}"; arg="${arg//\{MEMORY\}/$home/.claude/projects/$pname/memory}"
+                [[ "$arg" == /* ]] || arg="$work/$arg"
+                input="{\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"$(json_str "$arg")\"}}"
+                got=0; env "${hookenv[@]}" HOOK_PARSER="$parser" CLAUDE_PROJECT_DIR="$work" bash "$ROOT/.claude/hooks/protect-paths.sh" <<<"$input" >/dev/null 2>&1 || got=$?
             else
                 input="{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"$(json_str "$arg")\"}}"
                 got=0
-                HOOK_PARSER="$parser" CLAUDE_PROJECT_DIR="$work" bash "$ROOT/.claude/hooks/protect-paths.sh" <<<"$input" >/dev/null 2>&1 || got=$?
-                [[ $got -eq 0 ]] && { HOOK_PARSER="$parser" CLAUDE_PROJECT_DIR="$work" bash "$ROOT/.claude/hooks/git-policy.sh" <<<"$input" >/dev/null 2>&1 || got=$?; }
+                env "${hookenv[@]}" HOOK_PARSER="$parser" CLAUDE_PROJECT_DIR="$work" bash "$ROOT/.claude/hooks/protect-paths.sh" <<<"$input" >/dev/null 2>&1 || got=$?
+                [[ $got -eq 0 ]] && { env "${hookenv[@]}" HOOK_PARSER="$parser" CLAUDE_PROJECT_DIR="$work" bash "$ROOT/.claude/hooks/git-policy.sh" <<<"$input" >/dev/null 2>&1 || got=$?; }
             fi
             n=$((n + 1))
             [[ "$got" == "$want" ]] || bad+=("[$parser][$branch] $arg (exit $got, want $want)")
         done < <(cat "$ROOT/$cases" "$ROOT/tests/hooks/project-cases.tsv" 2>/dev/null)
     done
     cd "$ROOT" || return
-    rm -rf "$work"
+    rm -rf "$work" "$home"
     if [[ ${#bad[@]} -eq 0 ]]; then pass "hooks ($((n / ${#parsers[@]})) cases x ${#parsers[@]} parsers: ${parsers[*]})"; else printf '  %s\n' "${bad[@]}"; fail "hooks"; fi
 }
 

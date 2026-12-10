@@ -1,5 +1,8 @@
 # Tools and agent state
 .tools/
+# Vendored opengrep rule sets: a download at the pinned commit (scripts/update-rules), not source.
+# Their documented example secrets trip the push protection of a public repository.
+.opengrep/rules/open/
 .claude/settings.local.json
 docs/handover/*
 !docs/handover/.gitkeep
