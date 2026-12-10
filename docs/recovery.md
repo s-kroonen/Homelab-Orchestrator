@@ -21,14 +21,14 @@ scans, the next step is tried, one per `settle_s`:
 |---|---|
 | `restart` | restart *this* service through its controller ([controllers.md](controllers.md)) |
 | `restart_parent` | restart the nearest parent that has a controller |
-| `restart_guest` | restart the root's whole Proxmox guest — a bigger hammer, so you have to list it |
-| `propose_restore` | create a restore proposal and alert you with an approve link (below) |
+| `restart_guest` | restart the root's whole Proxmox guest — a bigger hammer, so it has to be listed |
+| `propose_restore` | create a restore proposal and alert the admins with an approve link (below) |
 
 A step that cannot apply (no controller, no parent controller, no guest) is skipped.
 Repeat a step to retry it: `steps: [restart, restart, restart_guest]`. Each attempt is
 announced (`recovery_attempt`), audited (`recovery.<step>`) and recorded; when the
 ladder runs out inside the window it says so once (`recovery_exhausted`) and leaves the
-service alone until it is healthy, the window passes, or you press **Reset recovery**.
+service alone until it is healthy, the window passes, or someone presses **Reset recovery**.
 When a service comes back after an attempt, `recovery_succeeded` is sent.
 
 ## What it will not do
@@ -46,7 +46,7 @@ A restore overwrites the guest with an older copy, so it needs a person:
    service's Backups tab. It names the latest **verified** backup of the root service and
    is valid for `APPROVAL_TTL_HOURS` (24). A newer proposal supersedes an open one.
 2. The alert carries a link to `/approvals/<token>` (built from `EXTERNAL_URL`, else the
-   passkey origin, else `ORCHESTRATOR_PUBLIC_URL`). You need to be logged in.
+   passkey origin, else `ORCHESTRATOR_PUBLIC_URL`). It needs a logged-in admin.
 3. **Approve and restore** stops the guest, restores the backup over it, starts it and
    waits for the service to be healthy, with progress on the page. **Deny** closes it.
 

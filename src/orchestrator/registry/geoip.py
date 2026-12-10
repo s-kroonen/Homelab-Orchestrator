@@ -2,7 +2,7 @@
 
 Wraps the ``geoip2`` library (a thin reader over a MaxMind-format ``.mmdb``
 database) behind this app's usual degrade-on-missing-config convention:
-disabled or unavailable never raises, it just resolves everything as
+disabled or unavailable never raises, it resolves everything as
 "unknown". This is deliberately NOT an :mod:`orchestrator.adapters` adapter
 — same reasoning ``orchestrator.registry.traefik_status`` gives for its own
 read-only Traefik calls: there is no mutation path, and the one piece of
@@ -25,7 +25,7 @@ loopback / link-local / CGNAT traffic that no public GeoIP database can
 resolve to a country — and *should* not be reported as "unknown" (which
 reads as "lookup failed") or silently dropped. These are bucketed as
 ``"local"`` explicitly (see :meth:`GeoIP.resolve`), distinct from
-``"unknown"`` (a public IP the configured database just doesn't cover).
+``"unknown"`` (a public IP the configured database doesn't cover).
 """
 
 from __future__ import annotations
@@ -87,7 +87,7 @@ class GeoIP:
     """One instance per process (owned by
     :class:`~orchestrator.scheduler.access_log_collector.AccessLogCollector`).
     Not thread-safe-sensitive beyond what asyncio's single-threaded event
-    loop already gives us — every call here runs on it."""
+    loop already gives — every call here runs on it."""
 
     def __init__(self, settings: Settings) -> None:
         self._settings = settings

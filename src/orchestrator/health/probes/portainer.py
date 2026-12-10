@@ -2,7 +2,7 @@
 
     stack missing / stopped, a container not running or unhealthy   ->  FAILED
     a container still starting                                      ->  UNKNOWN (not yet)
-    Portainer unreachable / key refused / not set up                ->  UNKNOWN (we could not ask)
+    Portainer unreachable / key refused / not set up                ->  UNKNOWN (could not ask)
     every container running, none unhealthy or starting             ->  HEALTHY
 
 It needs no SSH or host agent: Portainer already knows. It only says the containers are up; an

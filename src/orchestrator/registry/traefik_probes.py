@@ -61,7 +61,7 @@ from orchestrator.registry.probe_specs import PROBE_SPECS
 log = get_logger(__name__)
 
 # Sits after any hand-written probes by convention; exact value doesn't
-# matter since probe order is just display/run ordering, not a gate.
+# matter since probe order is only display/run ordering, not a gate.
 _AUTO_PROBE_ORDER = 1000
 
 
@@ -266,7 +266,7 @@ def sync_traefik_probe(
     Both pairs defaulting to the same values models "nothing about this
     ProxyHost's identity changed" — the right call for a brand new
     ``ProxyHost`` (nothing existed before) and for an idempotent re-sync /
-    backfill pass (ensure the probe matches what it should be right now).
+    backfill pass (ensure the probe matches what it should be at that moment).
 
     Covers the full lifecycle:
 

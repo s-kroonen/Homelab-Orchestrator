@@ -49,7 +49,7 @@ class RegistryEditor:
         """``fresh=True`` starts from an empty registry and ignores the file on disk.
 
         That is what ``init`` needs: it replaces the file wholesale, and merging into
-        the old one would quietly keep services the operator just chose to leave out.
+        the old one would quietly keep services the operator chose to leave out.
         """
         self.path = path
         self.doc: CommentedMap = self._empty() if fresh else self._load()
@@ -355,7 +355,7 @@ def _seq_delete(parent: Any, key: str, index: int) -> None:
     emits the comment above a column-0 ``[]``:
 
         services:
-          # a comment about the service you just removed
+          # a comment about the removed service
         []
 
     which is not valid YAML, so the file fails to reload. Clear both the

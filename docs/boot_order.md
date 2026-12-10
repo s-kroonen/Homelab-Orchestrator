@@ -34,7 +34,7 @@ yet*. A guest's menu has **Boot settings…**, which changes them in Proxmox
 on.
 
 **A service's page**: the Overview says whether its guest starts with its node (and where in
-the order), and how long waking it takes now and from off. The *Backups* tab's backup plan lists
+the order), and how long waking it takes from its current state and from off. The *Backups* tab's backup plan lists
 the same per step, with the boot order of every node the backup would power on (the guests it
 needs in bold).
 

@@ -4,13 +4,13 @@ Adapter: the Traefik Manager toggle request (``POST /api/routes/<id>/toggle``,
 ``{"enable": bool}``, API key + ``X-Requested-With: fetch``), the companion
 ``-redirect`` router, rollback when the second toggle fails, and the dry-run
 adapter. API: Traefik Manager first (a failure leaves the DB alone), local-only
-hosts just store, editing a disabled live host is refused, and the list /
+hosts only store, editing a disabled live host is refused, and the list /
 Resync show "disabled" instead of an error or drift.
 
 ``ToggleTM`` extends the simulated Traefik Manager of
 ``test_proxy_entrypoints_api`` with the toggle endpoint, storing a disabled
 route the way Traefik Manager does: out of the config (so Traefik's runtime
-routers no longer list it) and listed by ``/api/routes`` with
+routers do not list it) and listed by ``/api/routes`` with
 ``"enabled": false``.
 """
 
@@ -330,7 +330,7 @@ def test_resync_does_not_flag_a_disabled_host(
     r = client.post("/api/proxy-hosts/resync")
     assert r.status_code == 200, r.text
     body = r.json()
-    assert body["discovered"] == []  # its parked route is still recognised as ours
+    assert body["discovered"] == []  # its parked route is still recognised as the orchestrator's
     (updated,) = body["updated"]
     assert updated["traefik"]["state"] == "disabled"
     assert _row(ph["id"]).enabled is False
@@ -366,7 +366,7 @@ def test_toggle_reaches_tm_for_a_host_without_a_stored_route_reference(
     service: Service, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Regression: the switch only changed the local flag for adopted hosts, so
-    Traefik Manager never saw the disable. Now the push switches every route
+    Traefik Manager never saw the disable. The push switches every route
     serving the hostname - and leaves their content alone."""
     fake = ToggleTM()
     fake.seed("hand-made", "pbs.example.com", ["websecure"])
@@ -584,7 +584,7 @@ def test_route_disabled_on_tm_but_enabled_here_is_detached(
     assert "Traefik Manager has this route disabled" in row["traefik"]["message"]
     assert row["sync_state"] == "detached"
     assert any("enabled state differs" in c for c in row["sync_changes"])
-    # Push re-applies our state (and verifies it).
+    # Push re-applies the orchestrator's state (and verifies it).
     assert actions(push(client)) == [("app.example.com", "enable")]
     assert tm.toggles[-1] == (ref, True)
     assert sync_state(client, ph["id"]) == "in_sync"

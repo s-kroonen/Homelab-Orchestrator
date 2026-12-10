@@ -172,7 +172,7 @@ async def test_pin_moves_forward_and_unpins_only_what_we_pinned(
     session: Session, service: Service
 ) -> None:
     old = _snap(T0, verified=True, protected=True)
-    manual_pin = _snap(T0 - 30 * DAY, verified=True, protected=True)  # operator's, not ours
+    manual_pin = _snap(T0 - 30 * DAY, verified=True, protected=True)  # the operator's pin
     new = _snap(T0 + DAY, verified=True)
     session.add(BackupRecord(service_slug="thing", pbs_snapshot_id=old.snapshot_id, protected=True))
     session.add(BackupRecord(service_slug="thing", pbs_snapshot_id=new.snapshot_id))
@@ -431,8 +431,8 @@ async def test_run_policy_for_vanished_policy_is_a_no_op(session: Session) -> No
 
 
 async def test_a_due_job_actually_fires_through_apscheduler(session: Session) -> None:
-    """Not just run_policy called by hand: the registered cron job, made due
-    now, runs on the event loop via APScheduler's asyncio executor."""
+    """Not only run_policy called by hand: the registered cron job, made due
+    at once, runs on the event loop via APScheduler's asyncio executor."""
     _two_services(session)
     _policy(session, schedule_cron="0 3 * * *", targets={"services": ["alpha"]})
     pbs = RecordingPbs([])

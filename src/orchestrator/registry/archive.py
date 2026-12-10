@@ -471,7 +471,7 @@ def purge_expired(session: Session, now: datetime | None = None) -> int:
 
 
 def purge_now(session: Session, archive_id: int, actor: str) -> str:
-    """Delete one entry for good ("empty it now")."""
+    """Delete one entry for good ("empty it")."""
     row = session.get(ArchivedService, archive_id)
     if row is None:
         raise ArchiveError("that archive entry is gone")

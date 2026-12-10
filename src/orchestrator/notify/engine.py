@@ -8,14 +8,14 @@ scan; it announces CHANGES, and only the useful ones:
 * **Grouped under the root cause.** An observation can name the incident that
   explains it (``cause_key``: ``node:pve1``, ``guest:pve1/101``). While that cause
   is itself failed/down, the effect is recorded in the feed as suppressed instead
-  of paging you once per container on a dead host.
+  of paging once per container on a dead host.
 * **Flap-damped.** ``notify_flap_threshold`` changes inside ``notify_flap_window_s``
   = one "flapping" alert, then silence until it settles.
 * **Rule-driven.** Rules (level / scope / event / severity / channel) decide who
   hears about it; with no rules at all, failed / down / recovered go to every
   channel.
 
-UNKNOWN ("we could not look") is a state like the others: a change to it is debounced
+UNKNOWN ("could not look") is a state like the others: a change to it is debounced
 and announced (a warning), grouped under its cause like the rest. It is rare by design: a
 check that cannot connect while the orchestrator's own network is fine is DOWN, not
 UNKNOWN (health/engine.py ``judge_unreachable``). A rule with ``first_check`` sends on the

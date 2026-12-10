@@ -38,7 +38,7 @@ def _header_text(value: str) -> str:
 
 
 class NtfyNotifier(Notifier):
-    """POST to an ntfy topic URL (https://ntfy.sh/mytopic or your own server)."""
+    """POST to an ntfy topic URL (https://ntfy.sh/mytopic or a self-hosted server)."""
 
     def __init__(self, url: str, token: str = "", *, timeout_s: float = 10.0) -> None:
         self._url = url

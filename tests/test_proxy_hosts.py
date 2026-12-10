@@ -1011,7 +1011,7 @@ def test_resync_via_traefik_manager_updates_matched_host(
         monkeypatch, TRAEFIK_MANAGER_URL="http://tm.test:8080", TRAEFIK_MANAGER_API_KEY="key"
     )
 
-    # The create below now write-throughs to a real route (router_provider
+    # The create below write-throughs to a real route (router_provider
     # defaults to "traefik") — mock its /save call up front.
     _patch_tm_transport(monkeypatch, lambda request: httpx.Response(200, json={"ok": True}))
     created = client.post(
@@ -1120,7 +1120,7 @@ def test_a_hand_written_route_never_gets_the_maintenance_middleware(
     )
     assert r.status_code == 201, r.text
     assert writes == []  # creating only touches the DB
-    # A hand-written route (not ours) is left exactly as it is: Traefik Manager's per-route
+    # A hand-written route (not the orchestrator's) is left exactly as it is: Traefik Manager's per-route
     # save would reorder its file and move its comments.
     assert r.json()["sync_state"] == "local" and r.json()["sync_pending"] is False
 

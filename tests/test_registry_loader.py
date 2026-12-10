@@ -51,7 +51,7 @@ def test_reconcile_loads_all_entities(session: Session) -> None:
     assert media.depends_on == ["example-gateway"]
 
     # The example demonstrates the circular-backup guard; confirm it loads as a
-    # real exclusion rather than just a comment.
+    # real exclusion rather than only a comment.
     storage = next(s for s in services if s.slug == "example-storage")
     assert storage.enabled is True  # managed...
     assert storage.backup_excluded is True  # ...but never backed up
@@ -179,7 +179,7 @@ def test_replacing_the_entire_node_set_does_not_violate_fk(session: Session) -> 
         {"name": "eve1", "always_on": True, "power_mgr_target": "eve1", "notes": ""},
         {"name": "evepve", "always_on": False, "power_mgr_target": "evepve", "notes": ""},
     ]
-    # The example's policies now require its storage VM; that service is being
+    # The example's policies require its storage VM; that service is being
     # replaced too, so the requirement has to go with it (an unknown slug is refused).
     for policy in doc["backup_policies"]:
         policy["requires"] = []
@@ -263,7 +263,7 @@ def test_backup_excluded_round_trips_through_yaml(session: Session) -> None:
 
 def test_group_round_trips_through_yaml(session: Session) -> None:
     """``group`` is purely organisational, but a Save that silently dropped it
-    would still be a bug — the operator just re-tagged everything for nothing."""
+    would still be a bug — the operator re-tagged everything for nothing."""
     yaml_path = _copy_example(get_settings().services_yaml_path)
     reconcile_yaml_into_db(session, yaml_path)
     session.commit()

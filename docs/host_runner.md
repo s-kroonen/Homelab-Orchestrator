@@ -6,7 +6,7 @@ container means a container compromise hands over the keys to every guest.
 
 The host runner separates them:
 
-```
+```text
    container                    host
   ┌───────────────┐            ┌──────────────────────────┐
   │ orchestrator  │            │ orchestrator-host-runner │
@@ -20,18 +20,18 @@ The host runner separates them:
 
 The container asks for a check **by name**. The runner decides whether that is
 allowed, and performs it. A socket is a *capability*, not a file tree: the
-container can request the checks you approved and can read none of the material
+container can request the approved checks and can read none of the material
 behind them.
 
-## What this actually buys you
+## What this actually buys
 
 If the container is compromised, the attacker gets:
 
-* the ability to request checks **on your allowlist**, against hosts **in your
-  allowlist** — no more
+* the ability to request checks **on the allowlist**, against hosts **in the
+  allowlist**, nothing more
 * **no** private key, **no** inventory, **no** playbook contents
-* **no** arbitrary remote execution, unless you explicitly turned on ad-hoc
-  commands (off by default, and the CLI warns when it sees it enabled)
+* **no** arbitrary remote execution, unless ad-hoc commands are
+  explicitly turned on (off by default, and the CLI warns when it sees it enabled)
 
 Without it — mounting the inventory, playbooks and key into the container — the
 attacker gets all of those immediately.
@@ -69,7 +69,7 @@ sudo systemctl status orchestrator-host-runner
 ```
 
 The runner is **stdlib-only** — no venv, no pip, nothing to keep patched. It is
-also short enough to read end to end before you trust it, which is the point of
+also short enough to read end to end before trusting it, which is the point of
 a component whose whole job is holding a privilege boundary.
 
 ### The runner's own access
@@ -77,7 +77,7 @@ a component whose whole job is holding a privilege boundary.
 Grant `orchestrator-runner` only what these checks need:
 
 * read on the inventory and playbook directory
-* an SSH key whose authorized use on the guests is as narrow as you can make it
+* an SSH key whose authorized use on the guests is as narrow as possible
   (a `command=` restriction in `authorized_keys` is worth the effort)
 
 It deliberately does **not** run as root. The systemd unit adds
@@ -164,8 +164,8 @@ And a playbook, **by name** — the runner resolves it against its own
             action: playbook
 ```
 
-`type: ansible` is accepted as an alias for `host_agent`, since that is how you
-probably think about it — but execution is always on the host.
+`type: ansible` is accepted as an alias for `host_agent`, since that is how it is
+usually thought of — but execution is always on the host.
 
 ## Multiple hosts on one playbook
 
@@ -199,7 +199,7 @@ that through:
 |---|---|---|
 | `0` | succeeded | **HEALTHY** |
 | `2` | task failed — the command returned non-zero | **FAILED** (a real answer) |
-| `4` | host unreachable | **UNKNOWN** (we could not look) |
+| `4` | host unreachable | **UNKNOWN** (the runner could not look) |
 
 The runner also reads the command's *own* rc from Ansible's JSON callback, so a
 probe that needs to know it got 3 rather than 1 gets the real number.
@@ -210,7 +210,7 @@ on the orchestrator's side, not evidence about the service. It surfaces as
 UNKNOWN with the refusal quoted — never FAILED, because a too-narrow allowlist
 must not mark healthy services as corrupt.
 
-## If you would rather not run it
+## Running without it
 
 The runner is optional. Without it:
 
@@ -219,5 +219,5 @@ The runner is optional. Without it:
   container and brings back the exposure this exists to avoid
 
 For a lab where the container is not reachable from anywhere interesting, that
-tradeoff may be fine. For anything serving a listener you care about, the runner
+tradeoff may be fine. For anything serving an important listener, the runner
 is the better shape.

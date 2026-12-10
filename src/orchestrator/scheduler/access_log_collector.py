@@ -28,7 +28,7 @@ status (``unmatched_routers``) and otherwise skipped.
 **No native "since" parameter — dedup is this collector's job.** Traefik
 Manager always returns the last N lines of the CURRENT file. A persisted
 cursor (``Setting`` row :data:`CURSOR_SETTING_KEY`) holds the latest
-timestamp seen plus the hashes of lines sharing it; a line is new only if
+timestamp seen plus the hashes of lines sharing it; a line counts only if
 strictly after the cursor, or equal to it with an unseen hash. The cursor
 advances over the whole fetched tail, and survives restarts. If more than
 ``ACCESS_LOG_LINES`` lines land between two polls the oldest are missed —
@@ -154,7 +154,7 @@ def _load_cursor(session: Session) -> _Cursor:
 
 def _advance_cursor(entries: list[AccessLogEntry], previous: _Cursor) -> _Cursor:
     """The new cursor, derived from EVERY parsed entry in this poll's
-    fetched tail (not just the new ones). Never moves backwards."""
+    fetched tail (not only the unseen ones). Never moves backwards."""
     if not entries:
         return previous
     max_ts = max(e.timestamp for e in entries)

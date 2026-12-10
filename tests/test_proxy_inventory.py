@@ -287,7 +287,7 @@ def test_routers_carry_provider_file_maker_and_host():
     assert by["portainer@docker"].made_by == "docker"
     assert by["dashboard@internal"].made_by == "internal"
     assert by["orchestrator-cloud-example-lan-redirect@file"].redirect is True
-    # A route switched off in Traefik Manager is listed although Traefik no longer runs it.
+    # A route switched off in Traefik Manager is listed although Traefik does not run it.
     off = by["wiki-old@file"]
     assert (off.status, off.proxy_host) == ("off", "")
     assert pi.goes_to(inv, by["panel-example-lan@file"]) == (
@@ -437,7 +437,7 @@ def test_review_errors_and_what_is_not_read_yet():
     assert "does not exist" in found["error:router:web-old"].detail
     assert found["unread:tcp:mqtt-tls@file"].target == "mqtt-tls"
     assert "highestRandomWeight" in found["unread:hrw:api-hrw"].detail
-    assert "unread:rule:docs" not in found  # a HostRegexp is read and matched now
+    assert "unread:rule:docs" not in found  # a HostRegexp is read and matched
     assert found["unread:tls_options"].target == "TLS options: modern"
 
 

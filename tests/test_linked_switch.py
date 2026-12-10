@@ -97,7 +97,7 @@ def _host(client: TestClient, slug: str, hostname: str = "dev.xymbols.example") 
         json={"hostname": hostname, "upstream": "http://10.0.0.9:8081", "service_id": sid},
     )
     assert r.status_code == 201, r.text
-    assert client.post("/api/push", json={}).status_code == 200  # the route now exists
+    assert client.post("/api/push", json={}).status_code == 200  # the route exists after the push
     out: dict[str, Any] = r.json()
     return out
 

@@ -191,7 +191,7 @@ def service_rows(session: Session) -> list[dict[str, Any]]:
             wake = "no"
             wake_why = blocked
         elif node is not None and not node.always_on and not node.wake_on_hit_enabled:
-            # On now, so a hit starts the guest; once the node is off, traffic will not wake it.
+            # On at this moment, so a hit starts the guest; once the node is off, traffic will not wake it.
             wake = "while on"
             wake_why = f"its node {node.name} has wake on hit off: traffic does not turn it on"
         else:
@@ -404,7 +404,7 @@ async def nodes_api(session: SessionDep, source: str | None = None) -> dict[str,
 async def admins_page(
     request: Request, session: SessionDep, settings: SettingsDep
 ) -> HTMLResponse | RedirectResponse:
-    """Your passkeys and the invite links (the Admins wireframe)."""
+    """The admin's own passkeys and the invite links (the Admins wireframe)."""
     admin = get_current_admin(request, session)
     if admin is None:
         return login_redirect(request)
@@ -533,7 +533,7 @@ def service_view(session: Session, settings: Any, svc: Service) -> dict[str, Any
 
 def guest_link(session: Session, tree: TreeIndex, svc: Service) -> dict[str, Any] | None:
     """Where the guest this service runs on is shown (its Proxmox Guests tab, that guest's
-    drawer open), and the alerts about that guest that are open now. A sub-service runs on its
+    drawer open), and the alerts about that guest that are open. A sub-service runs on its
     root's guest. None when it runs on no guest."""
     from orchestrator.connectors.ownership import node_href
     from orchestrator.guests.checks import open_alerts
@@ -727,7 +727,7 @@ async def edit_policy_page(
 
 @pages.get("/infra/snapshots", response_model=None)
 async def snapshots_page(request: Request, session: SessionDep) -> HTMLResponse | RedirectResponse:
-    """PBS snapshots are a tab of Backups now."""
+    """PBS snapshots are a tab of Backups."""
     if get_current_admin(request, session) is None:
         return login_redirect(request)
     return RedirectResponse("/backup-policies?tab=snapshots", status_code=303)

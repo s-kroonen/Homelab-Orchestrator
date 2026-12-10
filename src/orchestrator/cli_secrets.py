@@ -1,7 +1,7 @@
 """``orchestrator-cli secrets``: the master key and the credentials it encrypts (OR-70).
 
     secrets status        key id and where it is, how many secrets are encrypted, any still plain
-    secrets encrypt       encrypt every stored secret now (the orchestrator also does this at start)
+    secrets encrypt       encrypt every stored secret at once (the orchestrator also does this at start)
     secrets decrypt       write them back as plain text, before downgrading to an older version
     secrets rotate        a new master key, everything re-encrypted with it
     secrets export-key    print the master key once, to keep in a password manager
@@ -58,7 +58,7 @@ def status() -> None:
 
 @secrets.command("encrypt")
 def encrypt() -> None:
-    """Encrypt every stored secret now (connections.yaml and its backups, the database)."""
+    """Encrypt every stored secret at once (connections.yaml and its backups, the database)."""
     _open()
     with Session(get_engine()) as session:
         report = vault.encrypt_everything(get_settings(), session)
@@ -109,8 +109,8 @@ def decrypt(yes: bool) -> None:
 def rotate(yes: bool) -> None:
     """Make a new master key and re-encrypt every secret with it.
 
-    Afterwards the old key no longer opens anything: export the new one (secrets export-key)
-    and replace the copy in your password manager. Sessions signed with a key derived from the
+    Afterwards the old key opens nothing: export the new one (secrets export-key)
+    and replace the copy in the password manager. Sessions signed with a key derived from the
     master key end, so everyone signs in again.
     """
     _open()

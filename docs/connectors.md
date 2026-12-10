@@ -25,6 +25,7 @@ Every connector is a subclass of `Connector` (`orchestrator/connectors/base.py`)
 | `links(ctx)` | What its things are in another source | "Used by", "Runs on" |
 
 `ctx` is a `SourceCtx`. It carries:
+
 * the connection;
 * the orchestrator's settings with this source's values;
 * this source's adapter;
@@ -32,6 +33,7 @@ Every connector is a subclass of `Connector` (`orchestrator/connectors/base.py`)
 
 **A resource** is a list such as nodes, guests, stacks or proxy hosts. Its `fetch` returns plain
 dicts, each with:
+
 * `id` and the column keys;
 * `chips`: keys of the filter chips the row matches;
 * `links`: `[{label, href}]` to related things;
@@ -56,6 +58,7 @@ own table (Portainer's stacks, Proxmox's guests, the proxy hosts).
 ## HTTP
 
 New connectors talk HTTP through `connectors/http.py` (`ApiClient`):
+
 * the same timeout and TLS rules for every connector;
 * the credential in one header, never logged;
 * the same errors as the adapters (`adapters/errors.py`): unreachable, TLS, auth (401/403),

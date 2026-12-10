@@ -35,11 +35,11 @@ OriginStatus OriginContentSize "Referer" "User-Agent" RequestCount
 "RouterName" "ServiceURL" Duration`), e.g.::
 
     10.0.0.1 - - [10/Jun/2026:08:42:00 +0000] "GET / HTTP/1.1" 200 1337 \
-"-" "-" 1 "my-router@docker" "http://10.0.0.2:80" 1ms
+"-" "-" 1 "app-router@docker" "http://10.0.0.2:80" 1ms
 
 The JSON format carries the same information under Go field names, e.g.
 ``{"ClientHost":"10.0.0.1","StartUTC":"2026-06-10T08:42:00Z",
-"RouterName":"my-router@docker","RequestHost":"app.example.com",
+"RouterName":"app-router@docker","RequestHost":"app.example.com",
 "RequestPath":"/","DownstreamStatus":200,"Duration":1234567,...}``
 (``Duration`` in nanoseconds).
 """
@@ -60,7 +60,7 @@ log = get_logger(__name__)
 class AccessLogEntry:
     """One parsed access-log line, backend/format-neutral.
 
-    ``router`` is Traefik's router name (e.g. ``my-router@docker``) — the
+    ``router`` is Traefik's router name (e.g. ``app-router@docker``) — the
     name Traefik Manager's ``/api/traefik/routers`` reports, which is one
     way :class:`~orchestrator.scheduler.access_log_collector
     .AccessLogCollector` attributes a hit to a ``ProxyHost``/``Service``.
@@ -83,7 +83,7 @@ class AccessLogEntry:
 
 
 def normalize_router_name(name: str) -> str:
-    """``my-router@docker`` -> ``my-router``. Traefik's access log and its
+    """``app-router@docker`` -> ``app-router``. Traefik's access log and its
     runtime API name routers ``<name>@<provider>``; Traefik Manager's own
     ``/api/routes`` lists file-provider routes by the bare name. Comparing
     the stripped form on both sides is what lets the two meet."""
@@ -186,7 +186,7 @@ def _parse_json(line: str) -> AccessLogEntry | None:
     host = obj.get("ClientHost")
     if not isinstance(host, str) or not host:
         # ClientAddr is "ip:port" — fall back to it, same as Traefik's own
-        # JSON logger (ClientHost is normally just the split-out form of it).
+        # JSON logger (ClientHost is normally the split-out form of it).
         addr = obj.get("ClientAddr")
         host = addr.rsplit(":", 1)[0] if isinstance(addr, str) and ":" in addr else None
     if not isinstance(host, str) or not host:

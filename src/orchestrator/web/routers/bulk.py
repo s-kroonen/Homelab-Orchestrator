@@ -170,13 +170,13 @@ async def bulk_services(
     settings: SettingsDep,
 ) -> dict[str, Any]:
     """Services by slug: ``enable`` / ``disable`` / ``wake`` (fires the wake
-    pipeline, returns once it is recorded) / ``backup`` (runs the backup now,
+    pipeline, returns once it is recorded) / ``backup`` (runs the backup at once,
     one after another - this request returns when the last has finished) /
     ``probes_required`` / ``probes_optional`` / ``wake_on_hit_on`` /
     ``wake_on_hit_off`` / ``update`` with
     ``params: {"group": "...", "backup_policy_id": 3 | null,
     "wake_trigger": "call" | "button"}`` /
-    ``discover_ip`` (IP discovery now; a stopped guest is reported, not failed)."""
+    ``discover_ip`` (IP discovery at once; a stopped guest is reported, not failed)."""
     from orchestrator.web.routers.backup import start_backup
     from orchestrator.web.routers.dashboard import (
         ServiceUpdate,

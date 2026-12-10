@@ -10,10 +10,7 @@ assumes that — a future NPM or Pangolin adapter has a completely different
 data model (no YAML, no "errors middleware" concept) and must still be able
 to implement this ABC.
 
-This formalizes what used to be a standalone pair of modules
-(``orchestrator.registry.traefik_manager_client`` /
-``traefik_manager_sync``), built when there was only one backend to support.
-Now that the actual need is named — room for Traefik Manager today, bare
+The need it serves: room for Traefik Manager today, bare
 Traefik, NPM, Pangolin, or something else later, without rewriting every
 caller — see ``docs/roadmap.md``'s "generalize the adapter pattern" entry.
 """
@@ -102,7 +99,7 @@ def find_route(
 ) -> RouteInfo | None:
     """Resolve a stored or bare route reference to the route the backend lists.
 
-    ``ref`` may be the backend's full id (``file.yml::name``) or just the bare
+    ``ref`` may be the backend's full id (``file.yml::name``) or only the bare
     name. An exact id match wins; several routes sharing a bare name (the same
     router in two config files) are told apart by ``hostname`` - the one whose
     rule matches it. ``None`` when nothing matches.
@@ -274,7 +271,7 @@ class SyncEvent:
 
 
 class ProxyRouteNotFound(Exception):
-    """Backend-neutral "this route reference no longer exists" signal.
+    """Backend-neutral "this route reference is gone" signal.
 
     :meth:`ProxyAdapter.update_route`/:meth:`ProxyAdapter.delete_route`
     implementations raise this (instead of, or wrapping, whatever
@@ -397,8 +394,8 @@ class ProxyAdapter(ABC):
         configured or could not be reached, mirroring
         ``orchestrator.registry.traefik_status``'s existing
         degrade-to-"unknown" convention for drift detection (see
-        ``docs/proxy_hosts.md``): this is the same read path, just behind
-        the adapter now. A caller that needs a hard failure instead of a
+        ``docs/proxy_hosts.md``): this is the same read path, behind
+        the adapter. A caller that needs a hard failure instead of a
         silent degrade (e.g. the admin-triggered Resync action) turns a
         ``None`` result into its own error.
         """
@@ -442,7 +439,7 @@ class ProxyAdapter(ABC):
     #
     # Unlike the maintenance-fallback pair above (a quiet side effect of an
     # unrelated edit, fail-open by design), these three ARE the explicit
-    # action the admin just took — creating, editing or deleting a
+    # action the admin took — creating, editing or deleting a
     # ``ProxyHost`` whose ``router_provider`` is this backend's. A failure
     # here must be visible to the caller, not swallowed: it RAISES on
     # failure rather than degrading to ``None``/``[]``. See
@@ -496,7 +493,7 @@ class ProxyAdapter(ABC):
         ``hostname``/``upstream``/``entry_points``/``cert_resolver`` (all of
         them, every time - an edit that omitted entry points would reset
         them on backends that default). Raises on failure, including
-        :class:`ProxyRouteNotFound` if the backend no longer has a route
+        :class:`ProxyRouteNotFound` if the backend has no route
         for that reference (the caller decides what to do about that; see
         :meth:`delete_route`'s note on the same case)."""
 
@@ -508,7 +505,7 @@ class ProxyAdapter(ABC):
         the right one when a backend holds the same name twice).
 
         Raises on failure — EXCEPT raises :class:`ProxyRouteNotFound`
-        specifically (not a generic failure) when the backend no longer has
+        specifically (not a generic failure) when the backend does not have
         a route for that reference, so a caller deleting its own local
         record can choose to treat "already gone on the backend" as
         success rather than blocking the local delete on it.
@@ -528,7 +525,7 @@ class ProxyAdapter(ABC):
     ) -> str:
         """Re-save the route ``route_ref`` identifies into ``config_file`` (and
         take it out of the file it was in), together with its companion
-        redirect route, then READ IT BACK. Returns the file it now lives in.
+        redirect route, then READ IT BACK. Returns the file it lives in afterwards.
         An explicit, opt-in action: raises on any failure, including a route
         that is not where it was expected afterwards. Default: the backend has
         no config files to move between."""

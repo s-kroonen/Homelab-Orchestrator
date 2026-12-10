@@ -2,7 +2,7 @@
 
 The dashboard's **System** page (Settings → System, `/system`), the **Orchestrator backups**
 tab on Backups (`/backup-policies?tab=orchestrator`) and `orchestrator-cli system` cover what
-used to be shell commands on the Docker host: what is running, backups and restores, the
+otherwise takes shell commands on the Docker host: what is running, backups and restores, the
 database schema, updating, and restarting.
 
 The System page shows, from the top: a banner when the database needs upgrading or a restore
@@ -23,15 +23,15 @@ workflow); the image tag from `ORCHESTRATOR_IMAGE`, which `docker-compose.yml` p
 One file, `orchestrator-<time>-<why>.tar.gz` in `STATE_DIR/backups`, holding a
 consistent copy of the SQLite database (taken with SQLite's online backup, safe while
 it runs), `services.yaml`, and a manifest (version, commit, schema revision, checksum).
-`.env` is **not** included: it lives on the host and holds secrets. Keep that
-somewhere safe yourself.
+`.env` is **not** included: it lives on the host and holds secrets. Keep a copy of it
+somewhere safe.
 
 Backups are taken:
 
 | When | Why tag | Pruned automatically |
 |---|---|---|
 | every `SELF_BACKUP_INTERVAL_HOURS` (24) | `scheduled` | yes, beyond `SELF_BACKUP_KEEP` (14) |
-| you press **Back up now** / `system backup` | `manual` | never |
+| an admin presses **Back up now** / `system backup` | `manual` | never |
 | before a database schema upgrade (at start, or the **Upgrade** button) | `pre-migration` | never |
 | before an update | `pre-update` | never |
 | before a restore is applied | `pre-restore` | never |
@@ -40,13 +40,13 @@ The pre-migration backup is the safety net for a bad upgrade: if a new version c
 read the data, restore the `pre-migration` file. `SELF_BACKUP_ENABLED=false` turns off
 only the schedule; the others always happen.
 
-Mount `STATE_DIR` (the `orchestrator_state` volume at `/data`) on storage you trust, and
-download backups you care about: they sit next to the database they protect.
+Mount `STATE_DIR` (the `orchestrator_state` volume at `/data`) on trusted storage, and
+download the important backups: they sit next to the database they protect.
 
 ## Restoring
 
 **Restore** on a backup *stages* it; nothing live changes. The next start (press
-**Restart and restore**, or restart the container yourself) takes a `pre-restore`
+**Restart and restore**, or restart the container by hand) takes a `pre-restore`
 backup of what is there, then replaces the database and `services.yaml` before the
 database opens, and the usual schema upgrade runs on top. A backup from a newer
 schema than the running version is refused. **Cancel** drops a staged restore.
@@ -75,23 +75,23 @@ set up):
 
 A small sidecar container, [`scripts/updater.sh`](../scripts/updater.sh), that owns the
 Docker side. One command installs it - and everything else - in the project directory
-(the one with your `docker-compose.yml` and `.env`; no git checkout needed):
+(the one with `docker-compose.yml` and `.env`; no git checkout needed):
 
 ```bash
 cd ~/orchestrator          # your project directory
 curl -fsSL https://raw.githubusercontent.com/s-kroonen/homelab-orchestrator/main/scripts/install.sh | sh
 ```
 
-(Use `.../dev/scripts/install.sh` instead of `.../main/...` if you follow the `:dev` image.
+(Use `.../dev/scripts/install.sh` instead of `.../main/...` to follow the `:dev` image.
 Prefer to read it first - it can start something that drives Docker - download it, `less`
 it, then `sh install.sh`.) It puts four files in place, next to each other:
 `docker-compose.yml`, `docker-compose.updater.yml` (the updater add-on),
 `scripts/updater.sh` and `scripts/install.sh` itself; **never touches `.env` or `config/`**;
 then starts the updater and the orchestrator. Its rules for files:
 
-* a file you changed yourself is left alone: the new version is written beside it as
-  `<file>.new` and you are told to `diff` them;
-* a file it wrote and you did not touch is updated in place, the old one kept as `<file>.bak`;
+* a file changed by hand is left alone: the new version is written beside it as
+  `<file>.new` and the script says to `diff` them;
+* a file it wrote and nobody touched is updated in place, the old one kept as `<file>.bak`;
 * `--ref dev|main|vX.Y.Z|<commit>` picks which version of the files (default: whatever the
   running image follows), `--no-updater` skips the add-on, `--no-start` only places files.
 
@@ -108,7 +108,7 @@ Then **Update now** on the System page (or `orchestrator-cli system update`):
 2. the updater keeps the running image under a name that survives the tag moving
    (`orchestrator-rollback:<time>` and `:previous`), pulls the newest build of the **same
    image and tag** the container already runs, and recreates the orchestrator with
-   `docker compose up -d` - exactly as you would;
+   `docker compose up -d` - exactly as a person would;
 3. it waits for the new container to report **healthy** (`UPDATE_HEALTH_TIMEOUT_S`, 180 s)
    and then to **stay** healthy without restarting (`UPDATE_SETTLE_S`, 45 s), so a crash
    loop that happens to be up for a moment does not pass;
@@ -116,9 +116,9 @@ Then **Update now** on the System page (or `orchestrator-cli system update`):
    backup (the new version may have upgraded the database to a shape the old one cannot
    read), and starts the previous image again, then verifies *that* the same way. The
    outcome is `rolled_back` with the reason, and the page shows each step. If the old
-   version will not come up either, it says so and tells you what to run on the host.
+   version will not come up either, it says so and names what to run on the host.
 
-You get a notification either way: `update_succeeded`, or `update_rolled_back` /
+A notification goes out either way: `update_succeeded`, or `update_rolled_back` /
 `update_failed` (errors, sent to every channel by default). A run that was already up to
 date does nothing and says nothing.
 
@@ -133,12 +133,12 @@ between the update and the rollback (health history, traffic samples, notificati
 lost. That is the price of the old version being able to read its own database.
 
 **The privilege.** The updater can drive the host's Docker (it mounts the socket), which is
-root on the host in practice. That is why it is opt-in, runs from a short script you can
-read, has no network (`network_mode: none`), no ports and a read-only filesystem, and only
+root on the host in practice. That is why it is opt-in, runs from a short, readable
+script, has no network (`network_mode: none`), no ports and a read-only filesystem, and only
 ever acts on the `orchestrator` container: the request can pick a *tag of the image it
 already runs* and a *backup file name*, nothing else (both are validated, and the script
 never evaluates what it reads). The orchestrator container itself still has no Docker
-access. If that is more than you want, use one of the options below.
+access. If that is too much, use one of the options below.
 
 Notes:
 
@@ -147,7 +147,7 @@ Notes:
   is not restarted by its own updates.
 * Run compose from the project directory (or set `ORCHESTRATOR_PROJECT_DIR` in `.env` to its
   absolute path): the updater mounts that directory at the same path so `./config`, `.env`
-  and friends resolve the way they do for you.
+  and friends resolve the way they do in a shell on the host.
 * A container pinned to a digest (`image@sha256:...`) is refused: there is nothing newer.
 * One-shot from a shell on the host (the state lives in a Docker volume, so the script runs
   inside the updater container):
@@ -174,7 +174,7 @@ SELF_UPDATE_COMMAND=sh -c '(sleep 3; cd /opt/orchestrator && docker compose pull
   container, and the request would otherwise be cut off mid-flight. The page then waits
   for the new version to answer and reloads.
 * Nothing checks the new version: if it does not start, restore the `pre-update` backup and
-  start the old image yourself. The updater above does that for you.
+  start the old image by hand. The updater above does that by itself.
 
 ### 3. By hand
 
@@ -191,7 +191,7 @@ docker compose up -d orchestrator
 The compose file publishes `"${ORCHESTRATOR_BIND_ADDR:-127.0.0.1}:8080:8080"`: without
 `ORCHESTRATOR_BIND_ADDR` in `.env` the dashboard is reachable from this host only, and a Traefik on
 another machine (or `http://<host>:8080` from another machine) gets a 502 / nothing. A compose file
-that does not carry your own edit brings that default back, and the container still reports healthy.
+that does not carry the local edit brings that default back, and the container still reports healthy.
 So `scripts/install.sh` says so when the orchestrator ends up published on loopback - loudly ("THE
 PORT MOVED") when it was on the LAN before the update - and the updater records a `published_port`
 warning step (shown on this page and in `update-status`) when an update moves the port from the LAN
@@ -202,7 +202,7 @@ and `docker compose up -d --force-recreate orchestrator`.
 ## Restart
 
 **Restart…** (System page header) stops the process (SIGTERM); the Compose policy
-`restart: unless-stopped` starts it again. Outside Docker it just stops.
+`restart: unless-stopped` starts it again. Outside Docker it stops.
 
 ## Settings
 

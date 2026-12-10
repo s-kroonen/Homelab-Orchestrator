@@ -1,4 +1,4 @@
-"""MQTT heartbeat probe — has this service published recently?
+"""MQTT heartbeat probe — has this service published within its window?
 
 State mapping, and the distinction matters as much as everywhere else:
 
@@ -7,11 +7,11 @@ State mapping, and the distinction matters as much as everywhere else:
     could not reach or authenticate to the broker -> UNKNOWN
 
 Silence is a real signal: a service that is supposed to publish every N seconds
-and does not is telling us something. A broker we cannot reach is not.
+and does not is a signal. An unreachable broker is not.
 
 Worth noting for this homelab specifically: the broker lives inside the stack
 being managed, so a broker outage makes every MQTT probe UNKNOWN at once. That
-is the correct answer — the services may be perfectly fine and we simply cannot
+is the correct answer — the services may be perfectly fine and the probe cannot
 see them — but it means MQTT should rarely be a service's *only* required probe.
 """
 
@@ -94,7 +94,7 @@ class MqttHeartbeatProbe(Probe):
                         details={**details, "silent": True},
                     )
         except Exception as exc:
-            # Broker unreachable / auth rejected / TLS. We learned nothing about
+            # Broker unreachable / auth rejected / TLS. Nothing is learned about
             # the service itself.
             return self._result(
                 row,

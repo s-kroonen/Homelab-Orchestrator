@@ -2,7 +2,7 @@
 
 If either is false the probes are pointless, so the scan short-circuits to
 DOWN — which is not FAILED (a stopped VM is not evidence of corrupt data) and
-not UNKNOWN (we know exactly why). The backup gate always requires it.
+not UNKNOWN (the reason is known exactly). The backup gate always requires it.
 """
 
 from __future__ import annotations

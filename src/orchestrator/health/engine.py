@@ -34,7 +34,7 @@ Order of a scan (each stage short-circuits the ones after it):
 The guest gate (``health/guest_gate.py``) only runs when the engine was given a
 Proxmox adapter and the service maps to a guest. DOWN is not FAILED: a stopped
 VM says nothing about the integrity of its data, so it is never a restore
-candidate — and it is not UNKNOWN either, because we know exactly why the
+candidate — and it is not UNKNOWN either, because the orchestrator knows exactly why the
 service is not answering. If Proxmox cannot be read, the gate steps aside and
 the probes run as before, with "guest state unknown" noted in the reason.
 """
@@ -127,7 +127,7 @@ class TransportFactory:
                     extra.get("verify_host_key", self._settings.ssh_verify_host_key)
                 ),
                 # "" in a probe's block explicitly means "no jump", which is how
-                # you reach a host that IS directly routable.
+                # a host that IS directly routable is reached.
                 jump_host=(
                     str(extra["jump_host"])
                     if "jump_host" in extra
@@ -168,7 +168,7 @@ def judge_unreachable(
 ) -> ServiceVerdict:
     """What an UNKNOWN made of checks that could not connect really is.
 
-    A check that never got through is not "we could not tell" when the orchestrator's own
+    A check that never got through is not "could not tell" when the orchestrator's own
     network is fine: then the service is not reachable, and that is an outage.
 
         own network down          -> UNKNOWN (cause network:lan): nothing can be concluded
@@ -177,7 +177,7 @@ def judge_unreachable(
         otherwise                 -> DOWN: not reachable (cause network:proxy when the
                                      checks go through a proxy that does not answer)
 
-    UNKNOWN stays only for what really cannot be determined: no network of our own, no
+    UNKNOWN stays only for what really cannot be determined: no network of the orchestrator's own, no
     required check, a check that could not be run (bad config, a transport refusing).
     """
     if verdict.state is not HealthState.UNKNOWN or network is None:
@@ -298,7 +298,7 @@ class HealthEngine:
         ``_guest_cache`` shares one Proxmox read across several scans (the
         HealthScanner's cycle). Without it this call makes its own, fresh one
         and shares that with the dependencies it scans — so the backup gate and
-        the wake pipeline always judge the guest as it is right now.
+        the wake pipeline always judge the guest as it is at that moment.
         """
         cache = {} if _cache is None else _cache
         visiting = frozenset() if _visiting is None else _visiting
@@ -453,7 +453,7 @@ class HealthEngine:
 
         The blocking verdict is always UNKNOWN, never FAILED — even when the
         dependency itself is FAILED. A broken gateway is definitive information
-        about the *gateway*; about the service behind it we have learned nothing,
+        about the *gateway*; about the service behind it nothing is learned,
         and marking it FAILED would make it a restore candidate on the strength
         of someone else's outage.
         """
@@ -527,10 +527,10 @@ class HealthEngine:
         """Run exactly one probe and return its raw :class:`ProbeResult`.
 
         Public on purpose: this is what :meth:`scan` calls per-probe
-        internally, and also the primitive behind "test this probe now" in
+        internally, and also the primitive behind "test this probe" in
         the CLI (``orchestrator-cli probe-test``) and the dashboard's
         service page — both bypass aggregation/persistence entirely and
-        just want to see exactly what one probe does, right now, for
+        want to see exactly what one probe does, at once, for
         debugging a probe that's reporting UNKNOWN or FAILED.
         """
         probe_cls = get_probe_class(row.kind)
@@ -560,7 +560,7 @@ class HealthEngine:
         try:
             return await probe.run(row, transport=transport)
         except Exception as exc:
-            # A probe implementation blowing up is our bug, not a service verdict.
+            # A probe implementation blowing up is an orchestrator bug, not a service verdict.
             # UNKNOWN keeps the gate closed without libelling the service.
             log.error(
                 "health.probe.crashed",

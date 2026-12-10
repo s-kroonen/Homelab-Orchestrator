@@ -2,7 +2,7 @@
 
     lock           (switched off? something else running? a guest backup running?)
     pre-guards     probes healthy?  a verified backup newer than N hours, or take one
-    snapshot       what is deployed now (Git hash, image ids) - recorded, never secret
+    snapshot       what is deployed at that moment (Git hash, image ids) - recorded, never secret
     keep previous  (when set) a database dump and a ``pre-deploy-<time>`` tag on each image,
                    keeping the last N
     redeploy       Portainer pulls the Git repository and rebuilds / pulls / recreates
@@ -81,7 +81,7 @@ def image_repo(image: str) -> str:
 
 
 class DeployBlocked(Exception):
-    """A guard said no before anything was changed."""
+    """A guard said no before anything changed."""
 
 
 class DeployFailed(Exception):
@@ -490,7 +490,7 @@ class DeployPipeline:
         keep: dict[str, Any],
         trigger: Trigger,
     ) -> None:
-        """Keep what is deployed now, so a bad version can be rolled back: a database dump (the
+        """Keep what is deployed at that moment, so a bad version can be rolled back: a database dump (the
         dump's own ``keep`` decides how many stay) and a ``pre-deploy-<time>`` tag on each image
         the stack runs, removing the oldest such tags beyond ``keep``. A dump that fails blocks
         the deploy; an image that cannot be tagged is noted and the deploy goes on."""

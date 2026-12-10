@@ -8,7 +8,7 @@ this request.
 **Admins only** (OR-5): it ignores the "wake on hit" switches and the wake button, so a
 public one let anyone power on any node. Visitors go through ``/maintenance/<slug>``.
 
-JSON for now, not HTML: the self-refreshing status page these responses back
+JSON, not HTML: the self-refreshing status page these responses back
 is the maintenance responder (``web/routers/maintenance.py``), which calls
 the same pipeline through :func:`orchestrator.web.wake_support`.
 """

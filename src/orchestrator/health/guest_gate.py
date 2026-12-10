@@ -8,12 +8,12 @@ it makes any sense at all:
 
 If either is false the probes are pointless (they would only time out, and the
 resulting failures would describe the wrong problem) and so is the service's
-traffic data (every request to it is failing for a reason we already know). The
+traffic data (every request to it is failing for a reason already known). The
 engine short-circuits to :attr:`HealthState.DOWN` without running a single
 probe.
 
 DOWN is deliberately not FAILED: a stopped VM is not evidence of corrupt data,
-and it must never look like a restore candidate. It is not UNKNOWN either — we
+and it must never look like a restore candidate. It is not UNKNOWN either — the gate
 know exactly what is wrong. The backup gate refuses it like any other
 non-HEALTHY verdict (see ``pipelines/backup.py``), and ``Wake before backup`` is
 what brings the guest up first.
@@ -30,7 +30,7 @@ Fetching is shared: :class:`GuestStateCache` reads ``cluster_status`` and
 :class:`~orchestrator.scheduler.health_scanner.HealthScanner` cycle — a cycle
 over N services costs two Proxmox calls, not 2N. A one-off ``scan`` gets a
 fresh cache of its own, so the backup gate and the wake pipeline's health poll
-always see the state as it is right now, never a previous cycle's.
+always see the state as it is at that moment, never a previous cycle's.
 """
 
 from __future__ import annotations
@@ -93,7 +93,7 @@ class GuestStateCache:
 
     async def _by_reachability(self) -> ClusterStatus | None:
         """No Proxmox API answered: judge each node by whether its address answers. None
-        when there is nothing to go by (no addresses, or our own network is down)."""
+        when there is nothing to go by (no addresses, or the orchestrator's own network is down)."""
         if not self._nodes or self._own_network_ok is not True:
             return None
         from orchestrator.health.network import reach

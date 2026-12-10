@@ -61,7 +61,7 @@ def test_live_proxy_selects_the_traefik_manager_adapter(monkeypatch) -> None:
 
 def test_live_proxy_falls_back_to_dry_run_when_url_unset(monkeypatch) -> None:
     """A live PROXY_ADAPTER with TRAEFIK_MANAGER_URL left blank is a footgun
-    (every call would just degrade to "unconfigured" anyway) — the factory
+    (every call would degrade to "unconfigured" anyway) — the factory
     substitutes DryRunProxyAdapter and logs loudly, same "substitute + warn"
     convention MqttPowerAdapter.IMPLEMENTED uses for a not-yet-landed power
     adapter. ORCHESTRATOR_PUBLIC_URL being unset does NOT trigger this —

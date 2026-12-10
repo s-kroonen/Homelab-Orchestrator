@@ -199,7 +199,7 @@ def deny(request_id: str) -> None:
 @mcp.command("approve")
 @click.argument("request_id")
 def approve(request_id: str) -> None:
-    """Say yes to a waiting request and run it now."""
+    """Say yes to a waiting request and run it at once."""
     _bootstrap()
     settings = get_settings()
     adapters = build_adapters(settings)

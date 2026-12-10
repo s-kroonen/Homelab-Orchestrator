@@ -2,7 +2,7 @@
 
 A *connection* is one instance of a thing the orchestrator talks to: a Proxmox cluster, a PBS, a
 Traefik Manager, an MQTT broker, a Portainer, a Home Assistant, a notification channel, the SSH
-settings. They used to be ``.env`` keys, one of each; they now live in ``connections.yaml``
+settings. They live in ``connections.yaml``
 (edited from the dashboard, applied without a restart) and can exist several times.
 
 Every field names the legacy :class:`~orchestrator.config.Settings` attribute it fills for the
@@ -88,7 +88,7 @@ class KindSpec:
     #: The field whose value says "this is set up" (blank = not configured).
     marker: str
     #: Settings attribute that picks live vs dry-run for this kind, if it has one, and the value
-    #: that means live. Having an enabled connection is what chooses live now.
+    #: that means live. Having an enabled connection is what chooses live.
     selector: tuple[str, str] | None = None
     #: May several be enabled at once? Each one is a source with its own adapter (OR-77): the
     #: default one stands in for code that names none.
@@ -375,7 +375,7 @@ def kind_spec(kind: str) -> KindSpec:
         ) from None
 
 
-#: Every Settings attribute a connection fills - those are no longer ``.env`` business.
+#: Every Settings attribute a connection fills - those are not ``.env`` business.
 MANAGED_SETTINGS: frozenset[str] = frozenset(f.setting for k in KINDS for f in k.fields) | {
     sel[0] for k in KINDS if (sel := k.selector) is not None
 }

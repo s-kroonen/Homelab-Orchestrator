@@ -278,7 +278,7 @@ async def deny_request(
 async def assistants_page(
     request: Request, session: SessionDep, settings: SettingsDep
 ) -> HTMLResponse | RedirectResponse:
-    """What waits for you, the connections, how to connect, recent calls (the Assistants
+    """What waits for approval, the connections, how to connect, recent calls (the Assistants
     wireframe)."""
     admin = get_current_admin(request, session)
     if admin is None:

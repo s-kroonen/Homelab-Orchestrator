@@ -45,7 +45,7 @@ class LocalTransport(CommandTransport):
                 env=env,
             )
         except FileNotFoundError as exc:
-            # The executable does not exist. We learned nothing about the
+            # The executable does not exist. Nothing is learned about the
             # service, so this is indeterminate rather than a failing check.
             raise TransportUnreachable(f"local: executable not found: {argv[0]!r} ({exc})") from exc
         except PermissionError as exc:

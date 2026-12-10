@@ -28,7 +28,7 @@ class DryRunTransport(CommandTransport):
         default_result: CommandResult | None = None,
         unreachable: bool = False,
     ) -> None:
-        # In real DRY_RUN we return success: the point is to exercise the
+        # In real DRY_RUN this returns success: the point is to exercise the
         # pipeline's shape, and a fabricated failure would make the whole run
         # look broken for no reason. Tests override per-command.
         self.default_result = default_result or CommandResult(exit_code=0, stdout="dry-run")

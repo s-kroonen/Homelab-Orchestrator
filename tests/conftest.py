@@ -1,6 +1,6 @@
 """Pytest fixtures.
 
-We do NOT run migrations in tests — ``SQLModel.metadata.create_all`` is faster
+Tests do NOT run migrations — ``SQLModel.metadata.create_all`` is faster
 and independent of alembic. Alembic itself is exercised in
 ``tests/test_db_migrations.py``.
 """
@@ -31,7 +31,7 @@ def _isolated_settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Itera
     """Give every test a fresh Settings + a fresh on-disk SQLite database.
 
     ``monkeypatch`` sets env vars BEFORE Settings is instantiated in the test,
-    and we reset the singleton cache so each test picks up its own values.
+    and the singleton cache is reset so each test picks up its own values.
     """
     db_path = tmp_path / "test.db"
     yaml_path = tmp_path / "services.yaml"

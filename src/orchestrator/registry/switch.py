@@ -79,7 +79,7 @@ class SwitchResult:
 def busy_reason(
     session: Session, ids: list[int | None], ignore_run: int | None = None
 ) -> str | None:
-    """Why the services must not be touched right now (a switch or a deploy is running
+    """Why the services must not be touched at this moment (a switch or a deploy is running
     for one of them), or None."""
     live = [i for i in ids if i is not None]
     if live:
@@ -438,7 +438,7 @@ async def _switch_on(
         if not await sw.act(svc, part, "start", wait=True):
             return
 
-    # 2. what was asked for is now true
+    # 2. what was asked for holds
     svc.enabled = True
     svc.updated_at = datetime.now(UTC)
     session.add(svc)
@@ -450,7 +450,7 @@ async def _switch_on(
     # 3. children come back only if asked; otherwise they are watched, not started
     revived = [svc]
     if restore_children:
-        # The guest may just have been started: read the children against what is true now.
+        # The guest may have started a moment ago: read the children against what is true.
         ctx = await gather_context(session, sw.adapters)
         for child in tree.descendants(svc):
             if not child.enabled:

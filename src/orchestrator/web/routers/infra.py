@@ -1,8 +1,8 @@
 """Infrastructure inspection — connectivity checks, guests, snapshots — plus
 one manual mutating action: node power.
 
-Deliberately separate from ``/healthz``: those report on *us*, these report on
-what we can see of Proxmox and PBS. An unreachable Proxmox is not an
+Deliberately separate from ``/healthz``: those report on *the orchestrator*, these report on
+what it can see of Proxmox and PBS. An unreachable Proxmox is not an
 orchestrator health problem.
 
 ``POST /nodes/{name}/power`` is the one write in this module: a manual,
@@ -39,7 +39,7 @@ async def _probe(label: str, coro: Any) -> dict[str, Any]:
     except AdapterUnreachable as exc:
         return {"target": label, "reachable": False, "error": str(exc), "kind": "unreachable"}
     except AdapterError as exc:
-        # We got a response — it just wasn't a good one. Reachable but refusing.
+        # A response came back — not a good one. Reachable but refusing.
         return {
             "target": label,
             "reachable": True,
@@ -210,7 +210,7 @@ async def node_checks(session: Session, adapters: Any) -> list[dict[str, Any]]:
 async def infra_status(
     adapters: AdaptersDep, settings: SettingsDep, session: SessionDep
 ) -> dict[str, Any]:
-    """One call that answers 'can I reach everything?' — what you run first."""
+    """One call that answers 'can I reach everything?' — what to run first."""
     pve = await _probe("proxmox", adapters.proxmox.version())
     if pve.get("ok"):
         pve["result"] = {"version": pve["result"].version, "release": pve["result"].release}
@@ -300,7 +300,7 @@ def combined_node_state(
 ) -> str:
     """One word for the dashboard: ``on`` / ``off`` / ``booting`` /
     ``stopping`` / ``unknown``. Proxmox seeing the node online wins (it is
-    serving the API right now); otherwise the power manager's own view; a
+    serving the API at this moment); otherwise the power manager's own view; a
     node Proxmox reports offline with no power-manager answer counts as off.
     ``reachable`` is the node's own API answering, which also proves it is on."""
     if proxmox_online or reachable:
@@ -631,7 +631,7 @@ async def guest_agent_read(
     settings: SettingsDep,
     admin: CurrentAdmin,
 ) -> dict[str, Any]:
-    """Read one guest's agent now (*Read now*): read-only, like every agent call, and at most
+    """Read one guest's agent at once (*Read now*): read-only, like every agent call, and at most
     once per 30 s per guest. Its service's address follows from the new reading."""
     import time
 
@@ -696,7 +696,7 @@ def _disk_listing(snapshot: dict[str, Any], node: str | None) -> dict[str, Any]:
 async def check_disks_now(
     session: SessionDep, adapters: AdaptersDep, settings: SettingsDep, node: str | None = None
 ) -> dict[str, Any]:
-    """Read every running guest's disks now and keep the result. It is announced on the next
+    """Read every running guest's disks at once and keep the result. It is announced on the next
     health cycle, like any other change."""
     from orchestrator.health import disks as disks_mod
 
@@ -1017,7 +1017,7 @@ class ResyncIn(BaseModel):
 
     #: Only services on this node ...
     node: str | None = None
-    #: ... or just this one. Neither = every enabled service.
+    #: ... or only this one. Neither = every enabled service.
     slug: str | None = None
 
 
@@ -1043,10 +1043,10 @@ async def do_resync(
     node: str | None = None,
     slug: str | None = None,
 ) -> dict[str, Any]:
-    """Re-read the guests from Proxmox now: scan the selected services (the
+    """Re-read the guests from Proxmox at once: scan the selected services (the
     guest gate first, then their probes) so the dashboard shows current state
     instead of waiting for the next scheduled scan. Reports each service's
-    guest state, any whose guest is no longer in Proxmox, and Proxmox guests no
+    guest state, any whose guest is gone from Proxmox, and Proxmox guests no
     service points at."""
     from orchestrator.health.engine import HealthEngine
     from orchestrator.web.routers.ui import guest_gate_view

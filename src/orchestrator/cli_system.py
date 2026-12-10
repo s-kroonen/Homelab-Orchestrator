@@ -50,7 +50,7 @@ def system_info() -> None:
 @system.command("backup")
 @click.option("--note", default="", help="A note stored with the backup.")
 def system_backup(note: str) -> None:
-    """Back up the database and services.yaml now."""
+    """Back up the database and services.yaml at once."""
     try:
         info = bk.create_backup(get_settings(), reason="manual", note=note)
     except bk.BackupError as exc:

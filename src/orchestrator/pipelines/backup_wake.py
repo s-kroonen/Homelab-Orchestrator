@@ -1,7 +1,6 @@
 """The "wake prerequisites" phase of a backup.
 
-A backup used to check PBS and dump; nothing woke anything, so a burst node that
-was off just failed the run. This module is the new first phase: walk the
+Without a wake, a burst node that is off fails the backup run. This module is the first phase: walk the
 resolved plan (:func:`orchestrator.registry.backup_plan.resolve_backup_plan`),
 and for each service
 
@@ -146,7 +145,7 @@ class WakeContext:
     results: dict[str, tuple[str, dict[str, Any]]] = field(default_factory=dict)
     error: str | None = None
     failed_slug: str | None = None
-    #: node name -> what it was before we woke anything on it.
+    #: node name -> what it was before the backup woke anything on it.
     prior: dict[str, NodePrior] = field(default_factory=dict)
     #: ids of the wake runs this context started (so "someone else woke it" can be told apart).
     wake_run_ids: set[int] = field(default_factory=set)
@@ -213,7 +212,7 @@ class BackupWaker:
 
         # Fail fast: a service that can never be woken must not be discovered
         # after earlier entries already powered nodes on. Only matters when it
-        # actually needs waking — a blocked node that is up right now is just up.
+        # actually needs waking — a blocked node that is up at that moment is up.
         for entry in pending:
             if entry.blocker and not up[entry.slug]:
                 self._fail(ctx, sink, entry, self._blocker_message(entry), kind="failed")
@@ -295,7 +294,7 @@ class BackupWaker:
 
     async def _remember_prior(self, session: Session, slug: str, ctx: WakeContext) -> None:
         """Note what the node and guest were doing before this wake, once per node
-        (a node already recorded as 'we powered it on' stays that way)."""
+        (a node already recorded as 'powered on by the backup' stays that way)."""
         prior = await self._wake.prior_state(session, slug)
         if prior is None:
             return
@@ -320,9 +319,9 @@ class BackupWaker:
     ) -> None:
         """Return nodes and guests to the state they were in before the backup:
         stop the guests it started, and power off a node it powered on - unless
-        something else now needs them (another hold, or a wake somebody else
+        something else needs them in the meantime (another hold, or a wake somebody else
         started since). Never raises; a failure is recorded, announced, and the
-        node simply stays on. ``defer_to``: a scheduled batch is still running, so
+        node stays on. ``defer_to``: a scheduled batch is still running, so
         a node it powered on is handed to the batch to power off at the very end
         rather than between two services."""
         sink: Recorder = steps or _BatchSteps(session)
@@ -429,7 +428,7 @@ class BackupWaker:
         reason: str,
     ) -> None:
         """Something else needs the node: leave it as it is, and say so. A node the backup
-        powered on and now leaves on is announced, so it is not found days later."""
+        powered on and leaves on is announced, so it is not found days later."""
         sink.record(step, "skipped", detail={"reason": reason})
         if prior.was_online:
             return  # it was on before the backup; leaving it on changes nothing

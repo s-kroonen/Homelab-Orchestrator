@@ -128,7 +128,7 @@ class RecoveryEngine:
             return None
 
         if verdict.state is not HealthState.FAILED:
-            return None  # DOWN / UNKNOWN are not ours to fix
+            return None  # DOWN / UNKNOWN are not recovery's to fix
 
         state.failing_scans += 1
         session.add(state)

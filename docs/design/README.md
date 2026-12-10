@@ -5,7 +5,7 @@ are in [plan_ui_overhaul.md](../plan_ui_overhaul.md)). The wireframes below are 
 target**: build every page to match them, and follow the rules on this page for anything they do
 not show.
 
-## How we work
+## How the design works
 
 1. **A page that has a wireframe is built to it.** Layout, navigation, which actions exist and
    where they sit, how editing works. Small deviations (a field the wireframe did not know about)
@@ -22,7 +22,7 @@ not show.
 
 ## The five rules
 
-1. **Navigate by what you manage.** Every object (service, node, proxy host, backup, connection)
+1. **Navigate by what is managed.** Every object (service, node, proxy host, backup, connection)
    has one home with a list and a detail view. Other pages link to it instead of repeating it.
 2. **One way to edit.** Things are shown read-only. *Edit* (or *+ New*) opens the same side drawer
    everywhere: fields, inline errors under the field, *Cancel* and *Save* at the bottom. No inline
@@ -38,7 +38,7 @@ not show.
 
 ## Navigation
 
-```
+```text
 Overview   Dashboard · Map · Inventory
 Services   Services (list) → service detail · Backups
 Sources +  All sources
@@ -144,7 +144,7 @@ Something that is off on purpose (a node asleep, its services) is **off**, never
 | Proxy host: create / edit drawer | [PNG](wireframes/ProxyEdit.png) · [HTML](wireframes/ProxyEdit.html) |
 | Confirm a destructive action | [PNG](wireframes/ConfirmPowerOff.png) · [HTML](wireframes/ConfirmPowerOff.html) |
 | Backups: policies, snapshots, dumps, orchestrator backups | [PNG](wireframes/Backups.png) · [HTML](wireframes/Backups.html) |
-| Backups: prune now (what a policy would remove) | [PNG](wireframes/BackupsPrune.png) · [HTML](wireframes/BackupsPrune.html) |
+| Backups: prune at once (what a policy would remove) | [PNG](wireframes/BackupsPrune.png) · [HTML](wireframes/BackupsPrune.html) |
 | Backups: delete a snapshot by hand | [PNG](wireframes/BackupsDelete.png) · [HTML](wireframes/BackupsDelete.html) |
 | Backups: Cleanup tab (cleanup policies, wake queue, datastore) | [PNG](wireframes/BackupsCleanup.png) · [HTML](wireframes/BackupsCleanup.html) |
 | Backups: edit a cleanup policy | [PNG](wireframes/BackupsCleanupEdit.png) · [HTML](wireframes/BackupsCleanupEdit.html) |
@@ -194,7 +194,7 @@ Something that is off on purpose (a node asleep, its services) is **off**, never
 one `.dc.html` per screen). Change them on the canvas or in the files, then regenerate the HTML and
 PNG and commit all three together:
 
-```
+```bash
 node docs/design/render_wireframes.js docs/design/wireframes/source docs/design/wireframes
 ```
 

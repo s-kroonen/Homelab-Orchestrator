@@ -304,7 +304,7 @@ def set_default(session: Session, settings: Settings, ident: str) -> Change:
 
 def import_env(settings: Settings) -> tuple[list[Connection], list[str]]:
     """Write every connection that only exists in ``.env`` into the file. Returns them and the
-    environment keys that can now be deleted from ``.env``."""
+    environment keys that can be deleted from ``.env``."""
     path, conns = _load(settings)
     in_file = {c.kind for c in conns}
     moved = [c for c in env_connections(_pristine_env()) if c.kind not in in_file]
@@ -321,7 +321,7 @@ def import_env(settings: Settings) -> tuple[list[Connection], list[str]]:
 
 
 def env_keys_in_use(settings: Settings) -> list[str]:
-    """``.env`` keys that are set but no longer used because the file owns their kind."""
+    """``.env`` keys that are set but unused because the file owns their kind."""
     from orchestrator.connections import runtime
 
     in_file = {c.kind for c in runtime.current().file}

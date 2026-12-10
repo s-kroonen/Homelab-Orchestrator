@@ -2,12 +2,12 @@
 
 The power manager is a separate service that already exists — it accepts
 commands over MQTT / HTTP / IPMI and reports node power state on MQTT topics.
-This orchestrator does NOT reimplement it; we speak to it.
+This orchestrator does NOT reimplement it; it speaks to it.
 
 Every long-running pipeline (wake, backup) asserts a HOLD to inhibit the
 manager's usage-based shutdown while work is in flight, then RELEASES the
-hold when done.  Holds are refcounted server-side by the manager — we still
-track our own count in ``NodeState.hold_count`` for diagnostics.
+hold when done.  Holds are refcounted server-side by the manager — the orchestrator still
+tracks its own count in ``NodeState.hold_count`` for diagnostics.
 
 **Not every manager implements every seam.** The real device in this deployment
 (a Home Assistant MQTT integration over IPMI/iLO) exposes power actions but no
@@ -119,7 +119,7 @@ class PowerAdapter(ABC):
 
     @abstractmethod
     async def release(self, node_name: str, *, handle: str) -> None:
-        """Release a previously-asserted hold."""
+        """Release a hold asserted earlier."""
 
     @abstractmethod
     async def get_status(self, node_name: str) -> NodeReport:

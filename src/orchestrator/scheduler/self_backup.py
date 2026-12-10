@@ -32,7 +32,7 @@ class SelfBackupScheduler:
             hours=hours,
             id=_JOB_ID,
             name="orchestrator self-backup",
-            # Default first run = one interval from now, so a crash loop cannot
+            # Default first run = one interval after start-up, so a crash loop cannot
             # fill the disk with backups.
             max_instances=1,
             coalesce=True,

@@ -39,7 +39,7 @@ a wake trigger directly into Traefik is future work, out of scope here.
 Needs ``adapters`` (an :class:`AdapterBundle`) at construction time to build
 its own :class:`WakePipeline`; when omitted (as every pre-existing test
 here that doesn't care about wake-on-hit does), this half of the feature is
-simply inert — samples are still collected and pruned as before.
+inert — samples are still collected and pruned as before.
 """
 
 from __future__ import annotations

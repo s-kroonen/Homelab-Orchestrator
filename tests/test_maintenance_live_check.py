@@ -2,7 +2,7 @@
 
 Regression: two hosts were "in sync" although their route in Traefik Manager had
 no ``maintenance-<service>`` middleware at all - the sync state trusted its own
-"applied" record, and the push swallowed Traefik Manager's refusal. Now:
+"applied" record, and the push swallowed Traefik Manager's refusal. The fix:
 Traefik Manager's reported middlewares decide, a refusal carries Traefik
 Manager's own message, and a write is read back.
 """
@@ -100,7 +100,7 @@ def _host(ref: str | None = None, **kw: Any) -> ProxyHost:
 def test_a_hand_written_route_is_left_alone() -> None:
     """Traefik Manager's per-route save would reorder its file and move its comments,
     so a route the orchestrator did not create never gets the rule put on it."""
-    ph = _host()  # adopted: no route reference of ours
+    ph = _host()  # adopted: no route reference of the orchestrator's
     from orchestrator.registry.proxy_push import fallback_signature
 
     ph.pushed_sig = fallback_signature(ph, SLUG)
@@ -157,7 +157,7 @@ RAW = "http:\n  routers:\n    cloud:\n      rule: Host(`cloud.example.com`)\n   
 
 
 class RawTM:
-    """Just enough Traefik Manager for the raw read-modify-write pair."""
+    """Only enough Traefik Manager for the raw read-modify-write pair."""
 
     def __init__(self, *, save_status: int = 200, forget: bool = False) -> None:
         self.raw = RAW

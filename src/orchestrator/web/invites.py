@@ -4,7 +4,7 @@
   by ``orchestrator-cli admin invite``.
 * **An invite for an existing account** (``orchestrator-cli admin invite --for NAME``) adds a
   passkey to that admin, for when they lost every device.
-* **The setup link** is the invite that lets the first admin register. It is no longer open to
+* **The setup link** is the invite that lets the first admin register. It is not open to
   whoever loads ``/login`` first while no admin exists: the dashboard is on the internet. The
   orchestrator prints it in its log at start (while no admin exists), and ``admin reset`` /
   ``admin invite`` print one on the host.

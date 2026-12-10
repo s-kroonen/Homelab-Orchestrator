@@ -2,7 +2,7 @@
 
 * ``GET  /api/pending``        what is saved but not written to services.yaml or pushed yet
                                (registry/autosave.py). Answers from memory, contacts nothing.
-* ``POST /api/pending/retry``  write and push now (the pill's Retry; also "Save" when autosave is
+* ``POST /api/pending/retry``  write and push at once (the pill's Retry; also "Save" when autosave is
                                off).
 * ``GET  /api/search``         everything the header search can jump to: services, nodes, proxy
                                hosts and pages. The browser filters; the list is small.

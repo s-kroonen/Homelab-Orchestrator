@@ -2,11 +2,11 @@
 
 The distinction that matters most is **unreachable vs refused**:
 
-* :class:`AdapterUnreachable` — we could not talk to the thing at all (DNS,
+* :class:`AdapterUnreachable` — the orchestrator could not talk to the thing at all (DNS,
   TCP, TLS, timeout).  This is *indeterminate* and must map to
   ``HealthState.UNKNOWN`` at the gate — never to FAILED, because a network
   blip must not look like corruption.
-* :class:`AdapterRequestError` — we talked to it and it said no.  This is a
+* :class:`AdapterRequestError` — the orchestrator talked to it and it said no.  This is a
   definitive negative.
 
 Everything else is a subtype of one of those two ideas.

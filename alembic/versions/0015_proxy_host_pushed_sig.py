@@ -4,7 +4,7 @@ Revision ID: 0015_proxy_host_pushed_sig
 Revises: 0014_service_ip
 Create Date: 2026-10-21 12:00:00
 
-Proxy-host edits now change the database only; Traefik Manager is written on
+Proxy-host edits change the database only; Traefik Manager is written on
 "Save to YAML" or "Push now". To know what is still pending, each host
 remembers a fingerprint of everything last pushed for it (hostname, upstream,
 entry points, cert resolver, route options, enabled). Empty = unknown (never

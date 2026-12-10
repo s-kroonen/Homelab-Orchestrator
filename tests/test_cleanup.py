@@ -103,7 +103,7 @@ class CleanPbs(WorldPbs):
         self.stopped.append(upid)
 
     async def list_snapshots(self, datastore: str, **kw: Any) -> list[Snapshot]:
-        if kw.get("backup_id"):  # the backup locating what it just dumped
+        if kw.get("backup_id"):  # the backup locating what it dumped
             return await super().list_snapshots(datastore, **kw)
         return list(self.snaps)
 
@@ -174,7 +174,7 @@ async def test_a_cleanup_prunes_by_policy_then_waits_for_the_gc(
     assert s["prune"]["detail"]["unowned"] == ["vm/120"]
     assert s["prune"]["detail"]["unowned_action"] == "left alone"
     assert {g for g, _ in pbs.pruned} == {"vm/101", "vm/102", "vm/103"}  # each service, by policy
-    # the GC step was updated in place while it ran, then finished with PBS's numbers
+    # the GC step changed in place while it ran, then finished with PBS's numbers
     assert [x["name"] for x in run.steps].count("gc") == 1
     assert s["gc"]["status"] == "ok"
     assert s["gc"]["detail"]["removed"] == "41.2 GiB"

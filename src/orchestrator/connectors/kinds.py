@@ -725,7 +725,7 @@ def _pt_links(ctx: SourceCtx) -> dict[tuple[str, int, str], list[str]]:
 
 
 async def _pt_up_envs(ctx: SourceCtx) -> list[Any]:
-    """The environments that can be read now (down ones are left out, not shown as empty)."""
+    """The environments that can be read at this moment (down ones are left out, not shown as empty)."""
     return [e for e in await ctx.adapter.list_environments() if e.status != "down"]
 
 

@@ -150,7 +150,7 @@ class PbsAdapter(ABC):
         keep_last: int | None = None,
         dry_run: bool = False,
     ) -> list[Snapshot]:
-        """Return the snapshots that would be / were removed."""
+        """Return the snapshots that the prune would remove / removed."""
 
     # -- garbage collection and tasks (docs/cleanup.md) ---------------------------------
 

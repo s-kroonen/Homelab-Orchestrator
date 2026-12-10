@@ -5,7 +5,7 @@ the VM's own addresses, who is signed in, how full its disks are, whether a back
 frozen. The orchestrator **only reads** from it, every health cycle, and shows the result in the
 existing **Guests** tab of each Proxmox source. There is no new page and nothing new to operate.
 
-## What you see
+## What shows
 
 **Proxmox source → Guests.** Next to state, start with node, disk and service:
 
@@ -36,7 +36,7 @@ When the agent cannot be read, the drawer shows only the steps still missing (se
 of the readings. The drawer is read-only: start, stop and boot settings stay in the row's ⋯ menu.
 
 **A service** shows none of this, only a link: where it says what it runs on (`VM 102 on eve1`),
-the guest is a link to its drawer, with a ⚠ while that guest has open alerts (agent, disk, guest
+the guest is a link to its drawer, with a warning mark while that guest has open alerts (agent, disk, guest
 down). A sub-service links to its parent's guest.
 
 **Assistants** get the same per-guest fields in `list_guests` (read scope).
@@ -47,7 +47,7 @@ Seven read-only commands, and nothing else:
 
 | Command | Gives |
 |---|---|
-| `ping` | does the agent answer (the operating system is up, not just the VM process) |
+| `ping` | does the agent answer (the operating system is up, not only the VM process) |
 | `info` | agent version, and which commands are switched on: the lock-down check |
 | `network-get-interfaces` | addresses, MACs, traffic counters |
 | `get-users` | who is signed in, since when |
@@ -83,7 +83,7 @@ Never sent: exec, file read or write, password changes, freeze, thaw, trim, shut
 Once, on a Proxmox node: let the orchestrator's token read agents (the role is the one its
 token uses; see [api_tokens.md](api_tokens.md)):
 
-```
+```bash
 pveum role modify OrchestratorBackup --append 1 --privs "VM.GuestAgent.Audit"
 ```
 
@@ -92,11 +92,13 @@ Per VM (the drawer shows these, fitted to the VM's OS, and only the ones still m
 1. Install it in the guest: `apt install qemu-guest-agent` (Fedora/RHEL `dnf`, Alpine `apk`;
    Windows: the VirtIO guest tools).
 2. Lock it down:
-   ```
+
+   ```bash
    printf '[general]\nblock-rpcs=guest-exec,guest-exec-status,guest-file-open,guest-file-close,guest-file-read,guest-file-write,guest-file-seek,guest-file-flush,guest-set-user-password,guest-ssh-add-authorized-keys,guest-ssh-remove-authorized-keys,guest-ssh-get-authorized-keys\n' > /etc/qemu/qemu-ga.conf
    systemctl restart qemu-guest-agent
    ```
-   Check the names on your version with `qemu-ga --block-rpcs=help`.
+
+   Check the names on the installed version with `qemu-ga --block-rpcs=help`.
 3. Proxmox: VM → Options → QEMU Guest Agent → *Use QEMU Guest Agent* and *Freeze/thaw guest
    filesystems on backup*.
 4. Stop and start the VM once (the option adds a device), then **Read now**.
@@ -121,7 +123,7 @@ clear:
 
 | Event | When | Severity |
 |---|---|---|
-| `agent_unresponsive` | the guest runs, its agent answered before, and now it does not | warning |
+| `agent_unresponsive` | the guest runs, its agent answered before, and the latest call got no answer | warning |
 | `lockdown_weakened` | the agent accepts exec, file or password commands | warning |
 | `network_down` | the agent answers, but the guest's own network card (the MAC Proxmox knows) is gone or has no address | error |
 | `guest_frozen` | its filesystems are frozen: writes are paused, usually by a backup that did not thaw them. The alert says how to thaw them | error |

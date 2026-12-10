@@ -29,7 +29,7 @@ container), or in the registry:
 
 | key | |
 |-----|---|
-| `type` | which tool runs: `pg_dump` / `pg_dumpall`, `mysqldump` (or `mariadb-dump`), `mongodump --archive`, `sqlite3 .dump`, or your own `command` |
+| `type` | which tool runs: `pg_dump` / `pg_dumpall`, `mysqldump` (or `mariadb-dump`), `mongodump --archive`, `sqlite3 .dump`, or a custom `command` |
 | `database` | one database; blank dumps them all |
 | `user` | database user; default is the container's own (`POSTGRES_USER`, root for MySQL) |
 | `path` | sqlite only: the database file inside the container |
@@ -56,12 +56,14 @@ From a shell: `orchestrator-cli dump set SLUG ...`, `dump run SLUG`, `dump list`
 
 ## What a dump does
 
-    check     Portainer set up and writable, the node and guest up (a node that is off is
-              reported as that, not as a failed command), the container running, no other dump running
-    dump      the tool runs in the container; its output is gzip-compressed as it arrives
-    verify    the file reads back whole, is not tiny, and ends the way that tool's output ends
-    record    renamed into place; a DumpRecord (size, SHA-256) is written
-    prune     the newest `keep` stay; nothing older than `keep_days`
+```text
+check     Portainer set up and writable, the node and guest up (a node that is off is
+          reported as that, not as a failed command), the container running, no other dump running
+dump      the tool runs in the container; its output is gzip-compressed as it arrives
+verify    the file reads back whole, is not tiny, and ends the way that tool's output ends
+record    renamed into place; a DumpRecord (size, SHA-256) is written
+prune     the newest `keep` stay; nothing older than `keep_days`
+```
 
 * **Credentials never pass through the orchestrator.** The command is a shell script that uses the
   environment the container already has (`POSTGRES_PASSWORD`, `MYSQL_ROOT_PASSWORD`, ...). Names
@@ -81,7 +83,7 @@ From a shell: `orchestrator-cli dump set SLUG ...`, `dump run SLUG`, `dump list`
 also downloadable from the page (admins only) and listed by `orchestrator-cli dump list`.
 
 **These files are not copied anywhere else.** The orchestrator's own state backup (System page)
-covers its database and registry, not `DUMP_DIR`; back that folder up the way you back up
+covers its database and registry, not `DUMP_DIR`; back that folder up the way other files are backed up
 everything else.
 
 ## Putting one back

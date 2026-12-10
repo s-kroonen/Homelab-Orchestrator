@@ -21,7 +21,7 @@ re-fetches `GET /api/traffic/geo` and redraws them in place. With
 
 > **Since the access-log pipeline was unified**, GeoIP samples come from the
 > same `AccessLogCollector` that feeds `/traffic` — one tail, one cursor —
-> and `TRAEFIK_API_URL` is no longer needed for host attribution. The
+> and `TRAEFIK_API_URL` is not needed for host attribution. The
 > sections below describe the GeoIP-specific parts; the shared ingestion
 > (gateway requirements, attribution, status) is documented once in
 > [traffic_metrics.md](traffic_metrics.md#primary-source-traefiks-access-log-through-traefik-manager).
@@ -68,7 +68,7 @@ touching the database at all.
 
 ## Ingestion path
 
-```
+```text
 Traefik's access log file
         │  (tailed internally by Traefik Manager for its own Logs tab)
         ▼
@@ -146,7 +146,7 @@ markers) holding:
 A line counts as "new" this poll if its timestamp is strictly after
 `last_ts`, or exactly equal to it and its hash isn't in `last_hashes`. The
 cursor is then advanced using **every** line in the current poll's fetched
-tail (not just the newly-counted ones), so a poll that sees nothing new
+tail (not only the ones counted in this poll), so a poll that sees nothing new
 still keeps the cursor correct for the next one.
 
 Persisting it (rather than keeping it only in the collector's own memory)
@@ -174,7 +174,7 @@ and that is expected, not a lookup failure. `orchestrator.registry.geoip`
 buckets these explicitly as `"local"` (via Python's own `ipaddress`
 module: `is_private`/`is_loopback`/`is_link_local`/`is_multicast`/
 `is_reserved`/`is_unspecified`), distinct from `"unknown"` (a genuinely
-public IP the configured database just doesn't cover). This check runs
+public IP the configured database doesn't cover). This check runs
 **before** any database lookup, so it works even with GeoIP otherwise
 unavailable.
 
@@ -209,7 +209,7 @@ seen in a poll cycle, with `hit_count` holding how many *new* access-log
 lines (since the cursor) matched it, plus the resolved `bucket` /
 `country_code` / `country_name` / `city` and the most recent `status_code`
 observed for that pair this cycle. This is a monitoring trend view
-("which countries/IPs hit us, how often, against which service"), not a
+("which countries/IPs hit the homelab, how often, against which service"), not a
 forensic per-request log — the raw lines already live in Traefik's own
 access-log file; this does not duplicate them.
 
@@ -287,7 +287,7 @@ poll:
 - An unparsable line -> `None` from `parse_line`, counted, skipped.
 - GeoIP database missing/unavailable -> every non-local IP resolves as
   `"unknown"`, never a raised exception.
-- A router with no matching `ProxyHost` -> that line's hit is simply not
+- A router with no matching `ProxyHost` -> that line's hit is not
   stored (nothing to attribute it to).
 
 Same fail-open philosophy as every other optional integration in this app.

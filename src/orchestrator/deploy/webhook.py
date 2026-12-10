@@ -1,4 +1,4 @@
-"""The deploy webhook: a Git host (or a script) tells the orchestrator "deploy this now".
+"""The deploy webhook: a Git host (or a script) tells the orchestrator "deploy this at once".
 
 The orchestrator is one place that can receive it; Portainer's own webhook keeps working and
 is noticed from outside (see ``watch.py``). Coming through here, the deploy is *guarded*: the

@@ -18,7 +18,7 @@ Steps, in order, each on the run:
    percent while it runs, what it removed and left pending after. Bounded by
    ``max_wait_h``: past it the GC is stopped in PBS (it starts over next time).
 5. ``space_after`` - size, used and free again, with what GC removed and left pending.
-6. ``sync_records`` - backup records whose snapshot PBS no longer has are dropped.
+6. ``sync_records`` - backup records whose snapshot is gone from PBS are dropped.
 """
 
 from __future__ import annotations
@@ -125,7 +125,7 @@ class CleanupPipeline:
         """Run one cleanup. Returns the finished run (SUCCEEDED or FAILED); never raises
         for a failed cleanup, only for an error it has no branch for.
 
-        ``only_policy``: prune just that backup policy's services ("Prune now" on a backup
+        ``only_policy``: prune only that backup policy's services ("Prune now" on a backup
         policy); groups no policy keeps are then neither listed nor touched."""
         datastore = self.datastore(policy)
         run = PipelineRun(
@@ -337,7 +337,7 @@ class CleanupPipeline:
     def _gc_due(
         self, session: Session, policy: CleanupPolicy, before: DatastoreStatus
     ) -> str | None:
-        """None when a GC should run now, else why not."""
+        """None when a GC should run at once, else why not."""
         if policy.gc_mode is CleanupGcMode.OFF:
             return "the policy does not run garbage collection"
         if policy.gc_mode is CleanupGcMode.ABOVE:
@@ -431,7 +431,7 @@ class CleanupPipeline:
         return f"garbage collection {why}"
 
     async def _sync_records(self, session: Session, steps: StepRecorder, datastore: str) -> None:
-        """Drop backup records whose snapshot PBS no longer has (pruned here, or by hand)."""
+        """Drop backup records whose snapshot is gone from PBS (pruned here, or by hand)."""
         if datastore != self._settings.pbs_datastore:
             steps.record("sync_records", "skipped", detail={"reason": "no records kept for it"})
             return

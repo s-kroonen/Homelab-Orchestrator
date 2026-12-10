@@ -29,7 +29,7 @@ def app() -> Any:
     ("power", "online", "expected"),
     [
         (None, True, "on"),
-        (PowerState.OFF, True, "on"),  # Proxmox serving it right now wins
+        (PowerState.OFF, True, "on"),  # Proxmox serving it at that moment wins
         (PowerState.OFF, None, "off"),
         (PowerState.BOOTING, False, "booting"),
         (None, False, "off"),

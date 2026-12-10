@@ -2,8 +2,8 @@
 
 The orchestrator talks to Proxmox through **one** `PROXMOX_HOST`. On a normal
 cluster that is fine — Proxmox proxies API requests between nodes, so a call to
-`/nodes/burst-a/vzdump` sent to *any* node is forwarded to `burst-a`. You do not
-need one endpoint per node to *address* every node.
+`/nodes/burst-a/vzdump` sent to *any* node is forwarded to `burst-a`. One endpoint per node is not
+needed to *address* every node.
 
 What that single endpoint does create is a single point of failure, and on a
 cluster where most nodes are deliberately powered off it creates a second, less
@@ -38,13 +38,13 @@ normally off*. With only the always-on node running, the cluster has 1 of 3
 votes, loses quorum, and refuses to start guests — so the wake pipeline in
 phase 3 would fail at the last step even though every other piece worked.
 
-If you have already solved this, nothing to do. If not, the options are:
+If this is already solved, nothing to do. If not, the options are:
 
 | Option | How it works | Trade-off |
 |--------|--------------|-----------|
 | **QDevice** (recommended) | Run `corosync-qnetd` on the always-on Pi. It casts a tiebreaker vote, so always-on + QDevice = 2 votes = quorum with a single node up. | One extra package on the Pi; the Pi becomes quorum-relevant. This is the intended Proxmox answer for exactly this shape of cluster. |
 | **Lower expected votes** | `pvecm expected 1` lets a single node operate alone. | Not persistent across reboots, and it removes split-brain protection. Fine as a manual break-glass, wrong as a standing configuration. |
-| **Don't cluster** | Run the three nodes standalone, each with its own API endpoint. | No quorum concerns at all, and burst nodes genuinely independent. Costs you the single-pane cluster view and cross-node migration. The orchestrator would then need the multi-endpoint work in §3 as a *requirement*, not an enhancement. |
+| **Don't cluster** | Run the three nodes standalone, each with its own API endpoint. | No quorum concerns at all, and burst nodes genuinely independent. Costs the single-pane cluster view and cross-node migration. The orchestrator would then need the multi-endpoint work in §3 as a *requirement*, not an enhancement. |
 
 Worth confirming with `pvecm status` on the always-on node while the burst nodes
 are down. If it reports `Quorate: No`, this needs resolving before the wake
@@ -88,7 +88,7 @@ A `MultiEndpointProxmoxAdapter` wrapping N `ProxmoxFamilyClient`s:
    the existing error hierarchy already encodes it:
    * `AdapterUnreachable` — that node is down or unroutable. Try the next one.
    * `AdapterAuthError` — the token is wrong. It will be wrong on *every* node,
-     because PVE tokens are cluster-wide. Retrying elsewhere just multiplies the
+     because PVE tokens are cluster-wide. Retrying elsewhere only multiplies the
      failed auth attempts and hides the real cause. **Fail immediately.**
    * `AdapterRequestError` — the cluster answered and said no. A different
      endpoint would give the same answer. **Fail immediately.**
@@ -97,7 +97,7 @@ A `MultiEndpointProxmoxAdapter` wrapping N `ProxmoxFamilyClient`s:
 
 ### What it does not solve
 
-Failover buys you *reachability*, not *capability*. If the cluster lacks quorum,
+Failover buys *reachability*, not *capability*. If the cluster lacks quorum,
 every endpoint returns the same refusal — reaching a second node does not help.
 That is why §2 comes first: multi-endpoint failover on a non-quorate cluster is
 redundancy that cannot actually do anything.

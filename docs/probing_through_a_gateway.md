@@ -12,7 +12,7 @@ That makes the gateway two things at once, and both need modelling:
 
 Getting the second one wrong is the expensive mistake. Without it, a single
 gateway outage looks identical to every service breaking at once, and the
-distinction between "my network has a problem" and "my data may be corrupt" —
+distinction between "the network has a problem" and "the data may be corrupt" —
 the thing the whole three-state model exists to preserve — is lost.
 
 ---
@@ -48,9 +48,9 @@ orchestrator-cli service update haos --depends-on gateway-vm
       - gateway-vm
 ```
 
-Now, when the gateway is not HEALTHY:
+When the gateway is not HEALTHY:
 
-```
+```text
 gateway-vm               FAILED
     1 required probe(s) failed: proxy-listening (connection refused)
 
@@ -64,7 +64,7 @@ Three things to notice:
 * downstream is **UNKNOWN, not FAILED** — FAILED marks a service as a restore
   candidate, and inheriting that from the gateway would propose restoring
   services whose data was never inspected;
-* the reason **names the gateway**, so one glance tells you where to look;
+* the reason **names the gateway**, so one glance shows where to look;
 * the downstream probes **do not run at all**. With 27 services behind one
   gateway that saves 27 timeouts, and avoids 27 error messages describing the
   wrong problem.
@@ -92,7 +92,7 @@ This is exactly `curl --resolve`. TLS SNI defaults to `host_header`, so a real
 certificate still validates — without that, TLS would be negotiated against a
 bare IP and fail. Override with `sni_hostname` in the rare case they differ.
 
-**Why not just use the public DNS name?** Because that resolves outward, so the
+**Why not use the public DNS name?** Because that resolves outward, so the
 probe would also be testing hairpin NAT, external DNS, and the public
 certificate chain. Those are worth monitoring — but not from a probe whose job
 is to answer "is this service healthy enough to back up?". A public-DNS failure
@@ -124,7 +124,7 @@ per-probe. `jump_host: ""` means an explicit direct connection, for a host that
 The jump connection is opened as a distinct step so the failure modes stay
 distinguishable:
 
-```
+```text
 ssh: could not reach the JUMP HOST root@10.0.0.2:22 (...). The target
 10.0.0.10 was never contacted, so this says nothing about it.
 ```
@@ -137,7 +137,7 @@ value.
 
 ## Putting it together
 
-```
+```text
 gateway-vm        tcp 10.0.0.2:443              (no dependencies)
   └── haos        http 10.0.0.2 + Host header   depends_on: [gateway-vm]
   └── media       http 10.0.0.2 + Host header   depends_on: [gateway-vm]

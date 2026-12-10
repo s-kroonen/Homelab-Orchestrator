@@ -628,7 +628,7 @@ async def apply_plan(
     allow_unverified: bool = False,
     only: list[str] | None = None,
 ) -> list[ItemResult]:
-    """Run every ready item of the plan (or just ``only``), in order."""
+    """Run every ready item of the plan (or only ``only``), in order."""
     folder = snapshot_dir(settings, datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ"))
     chosen = {h.lower() for h in only} if only else None
     results: list[ItemResult] = []

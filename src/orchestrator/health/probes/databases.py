@@ -72,8 +72,8 @@ class RedisIntegrityProbe(_CommandProbe):
 class MongoIntegrityProbe(_CommandProbe):
     """mongodump to /dev/null — exercises a full read of every collection.
 
-    A dump that completes means WiredTiger walked all its structures. We discard
-    the output because we only want the read path exercised; PBS holds the real
+    A dump that completes means WiredTiger walked all its structures. The probe discards
+    the output because only the read path needs exercising; PBS holds the real
     backup.
     """
 

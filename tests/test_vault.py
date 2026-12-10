@@ -252,6 +252,6 @@ def test_plain_text_from_before_waits_until_an_update_cannot_roll_back(db: Sessi
         # SECRETS_ENCRYPT_DELAY_S (300 s): an update that fails its health check is rolled back
         # to a version that reads plain text only, so nothing old is rewritten yet...
         assert KEY in path.read_text()
-        # ...but the key is recorded at once, so losing it is noticed from now on.
+        # ...but the key is recorded at once, so losing it is noticed from that point.
         with Session(get_engine()) as s:
             assert vault.recorded_key_id(s) == vault.current().key.id

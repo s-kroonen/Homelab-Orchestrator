@@ -95,7 +95,7 @@ def parse_qemu_net_macs(config: Mapping[str, Any]) -> list[str]:
 
 def qemu_agent_enabled(config: Mapping[str, Any]) -> bool:
     """``agent: 1`` / ``agent: enabled=1,fstrim_cloned_disks=1`` -> True.
-    Missing or ``0`` -> False: asking a VM whose agent is not configured just
+    Missing or ``0`` -> False: asking a VM whose agent is not configured only
     burns a request on a guaranteed error."""
     raw = str(config.get("agent", "")).strip()
     if not raw:

@@ -13,7 +13,7 @@ Exit 0 passes. Ansible's own exit codes distinguish the cases that matter:
 
     0  ok
     2  a task failed          -> FAILED   (the check ran and said no)
-    4  unreachable host       -> UNKNOWN  (we learned nothing)
+    4  unreachable host       -> UNKNOWN  (nothing learned)
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ from orchestrator.logging_setup import get_logger
 
 log = get_logger(__name__)
 
-# ansible-playbook exit codes we treat specially.
+# ansible-playbook exit codes with special handling.
 _ANSIBLE_UNREACHABLE = 4
 _ANSIBLE_TASK_FAILED = 2
 

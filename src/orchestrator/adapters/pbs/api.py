@@ -26,7 +26,7 @@ class LivePbsAdapter(PbsAdapter):
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
         # PBS runs tasks under a node name; on a standalone PBS this is
-        # "localhost" unless the install was renamed.
+        # "localhost" unless the install has another name.
         self._node = settings.pbs_node_name
         self._client = ProxmoxFamilyClient(
             flavor="pbs",
@@ -143,7 +143,7 @@ class LivePbsAdapter(PbsAdapter):
                 "dry-run": 1 if dry_run else 0,
             },
         )
-        # PBS returns every considered snapshot with a "keep" boolean; we only
+        # PBS returns every considered snapshot with a "keep" boolean; the adapter only
         # care about the ones it removed (or would remove).
         removed = [
             _snapshot_from_row(datastore, row) for row in rows or [] if not row.get("keep", True)

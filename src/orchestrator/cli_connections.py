@@ -23,7 +23,7 @@ def _settings() -> Any:
 
     configure_logging()
     get_settings()
-    return reload_settings()  # what the file says now, not what an earlier call in this process saw
+    return reload_settings()  # what the file says, not what an earlier call in this process saw
 
 
 def _session() -> Any:

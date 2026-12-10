@@ -1,11 +1,11 @@
-"""Where a notification takes you.
+"""Where a notification leads.
 
 Every alert is about one thing (a node, a guest, a service, a route) and what happened to
 it: :func:`link_for` turns ``(level, target, event)`` into the dashboard page, and the spot
-on it, where you can deal with that: the nearest page under the source it belongs to (a
+on it, where the admin can deal with that: the nearest page under the source it belongs to (a
 node or guest on its Proxmox, a route on its proxy, a deploy on its stack's Portainer). The
 feed, the activity page and the channels all use it, so tapping a push or an ntfy alert
-opens the problem and not just the dashboard.
+opens the problem and not only the dashboard.
 
 Paths are relative; :func:`absolute` adds the address the dashboard is reached on, for
 the channels that live outside the browser (ntfy, e-mail, webhook).

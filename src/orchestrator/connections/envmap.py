@@ -1,7 +1,7 @@
 """Between ``.env``-style values and connections.
 
 The setup wizard and ``config edit`` think in ``KEY=value`` pairs (one set per install). The
-adapter-related pairs no longer belong in ``.env``: they are connections. These functions turn
+adapter-related pairs do not belong in ``.env``: they are connections. These functions turn
 the pairs into connections when the wizard saves, and connections back into pairs when it loads,
 so the questions it asks stay the same while the answers land in ``connections.yaml``.
 """
@@ -14,7 +14,7 @@ from orchestrator.connections.kinds import KINDS, MANAGED_SETTINGS
 from orchestrator.connections.model import Connection, ConnectionError, coerce
 from orchestrator.connections.store import primary
 
-#: ``.env`` keys that live in connections.yaml now.
+#: ``.env`` keys that live in connections.yaml.
 MANAGED_ENV: frozenset[str] = frozenset(name.upper() for name in MANAGED_SETTINGS)
 
 

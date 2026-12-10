@@ -203,7 +203,7 @@ async def test_a_failed_redirect_takes_the_main_route_back(monkeypatch: pytest.M
             cert_resolver="letsencrypt",
             options=RouteOptions(http_redirect=True),
         )
-    # Never a half-made pair: the main route that was just written is deleted.
+    # Never a half-made pair: the main route written a moment ago is deleted.
     assert rec.deletes == ["a-example-com"]
 
 
@@ -452,7 +452,7 @@ def test_create_stores_the_options_and_sends_them(
         ),
     )
     assert r.status_code == 201, r.text
-    assert fake.saves == []  # stored now, sent on the push
+    assert fake.saves == []  # stored at once, sent on the push
     stored = _rows()[0].route_options
     assert stored["http_redirect"] is True and stored["tls_main"] == "example.com"
     assert r.json()["route_options"]["pass_host_header"] is True
@@ -535,7 +535,7 @@ def test_editing_a_legacy_host_fixes_the_host_header(
     service: Service, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The reported incident: a route created before this change has no stored
-    options. Re-saving it must now write passHostHeader=true."""
+    options. Re-saving it must write passHostHeader=true."""
     from tests.push_helpers import push
 
     fake = FakeTMWithOptions()
@@ -695,7 +695,7 @@ def test_a_missing_hsts_middleware_is_created_when_the_host_is_pushed(
         "/api/proxy-hosts",
         json=_body(service, entry_points=["websecure"], route_options={"hsts": True}),
     )
-    assert r.status_code == 201, r.text  # no longer refused: the push makes the middleware
+    assert r.status_code == 201, r.text  # not refused: the push makes the middleware
     assert fake.created_middlewares == {}
     push(client)
     assert list(fake.created_middlewares) == ["hsts-headers"]

@@ -1,7 +1,7 @@
 """Ansible ping probe — is this host reachable and answering?
 
 The cheapest useful check when every guest already has an inventory entry. It
-needs no hop configuration, no URL and no credentials in our config: the
+needs no hop configuration, no URL and no credentials in the orchestrator's config: the
 inventory knows how to reach the host, so this probe only has to ask.
 
 Executed by the **host runner**, not in this container: the inventory and keys

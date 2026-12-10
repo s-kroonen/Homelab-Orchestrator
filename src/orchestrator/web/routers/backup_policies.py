@@ -517,7 +517,7 @@ _RUNS: set[asyncio.Task[Any]] = set()
 async def run_policy_now(
     name: str, request: Request, session: SessionDep, admin: CurrentAdmin
 ) -> dict[str, Any]:
-    """Run a policy now, the same way its schedule does (one run per service, the policy's
+    """Run a policy at once, the same way its schedule does (one run per service, the policy's
     prerequisites woken once for the batch, retries, putting things back). Answers at once; the
     runs show up in Activity and on the Backups page as they happen."""
     policy = _get_or_404(session, name)
@@ -543,7 +543,7 @@ async def run_policy_now(
 
 @router.post("/{name}/prune-preview")
 async def prune_preview(name: str, request: Request, session: SessionDep) -> dict[str, Any]:
-    """What pruning this policy's services by its keep rules would remove now: PBS's own
+    """What pruning this policy's services by its keep rules would remove at this moment: PBS's own
     prune as a dry run, per service, or PBS's reason when it refuses. Changes nothing. Needs
     the datastore online; when it is not, every service says so and Prune still queues."""
     from orchestrator.scheduler.retention import enforce_retention
@@ -587,7 +587,7 @@ class PruneIn(BaseModel):
 async def prune_now(
     name: str, body: PruneIn, request: Request, session: SessionDep, admin: CurrentAdmin
 ) -> dict[str, Any]:
-    """Prune this policy's services by its keep rules now, then (``gc``) run PBS's garbage
+    """Prune this policy's services by its keep rules at once, then (``gc``) run PBS's garbage
     collection: queued like a cleanup, waking the policy's storage."""
     _get_or_404(session, name)
     scheduler = _scheduler(request)

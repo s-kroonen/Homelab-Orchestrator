@@ -27,7 +27,7 @@ class SwitchIn(BaseModel):
     state: Literal["on", "off"]
     #: Off only: also stop the Proxmox guest (a root service). Asked every time.
     include_guest: bool = False
-    #: On only: also start the children that were on before, instead of just watching them.
+    #: On only: also start the children that were on before, instead of only watching them.
     restore_children: bool = False
 
 
@@ -43,7 +43,7 @@ async def linked_state(
     slug: str, session: SessionDep, adapters: AdaptersDep, settings: SettingsDep
 ) -> dict[str, Any]:
     """The service's linked parts (proxy hosts, stack / container, guest), each as it is
-    right now, and whether they agree."""
+    at this moment, and whether they agree."""
     svc = _service(session, slug)
     return (await read_linked(session, adapters, settings, svc)).as_dict()
 

@@ -1,9 +1,9 @@
-"""Did Traefik actually accept the router we just wrote?
+"""Did Traefik actually accept the router the orchestrator wrote?
 
 Traefik Manager's ``/save`` happily writes a router that Traefik then refuses
 (the incident that motivated this: ``entryPoint "https" doesn't exist · no
 valid entryPoint for this router``). The refusal is only visible on the
-*runtime* router list, so after a write we poll that list - Traefik needs a
+*runtime* router list, so after a write the adapter polls that list - Traefik needs a
 moment to reload the file provider - and report what it says.
 
 :func:`verify_route` is backend-neutral (it only uses
@@ -26,7 +26,7 @@ VERIFY_INTERVAL_S = 0.5
 # RouteVerification.state values.
 OK = "ok"
 ERROR = "error"
-#: Runtime routers were readable but ours is not among them (yet).
+#: Runtime routers were readable but the written one is not among them (yet).
 NOT_LOADED = "not_loaded"
 #: The runtime list could not be read at all.
 UNVERIFIED = "unverified"
@@ -133,7 +133,7 @@ async def verify_route(
     """Poll the runtime router until it is healthy or ``timeout_s`` passes.
 
     * ``ok`` - router found, enabled, no error (and bound to the entry points
-      we wrote, when it reports them).
+      the adapter wrote, when it reports them).
     * ``error`` - still erroring/disabled at the deadline; ``message`` is
       Traefik's own text.
     * ``not_loaded`` - runtime list readable but the router never appeared.

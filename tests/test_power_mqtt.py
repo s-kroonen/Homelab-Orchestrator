@@ -166,7 +166,7 @@ async def test_command_refuses_a_target_reporting_offline(
 async def test_command_still_sends_for_an_unconfirmed_target(
     wired: tuple[MqttPowerAdapter, FakeMqttClient],
 ) -> None:
-    """A target we have never heard from is a likely config mistake (wrong
+    """A target never heard from is a likely config mistake (wrong
     power_mgr_target) but must not silently block the only command that could
     reveal it — it logs a warning and still publishes."""
     adapter, fake = wired

@@ -740,7 +740,7 @@ def _choose_power_targets(w: Wizard) -> None:
     These are frequently different strings — a manager built on IPMI/iLO names
     devices by hardware (hp-ilo2, supermicro), not by what Proxmox calls the
     node — and getting it wrong is silent: publishing a command to a topic
-    nobody subscribes to does not raise an error, it just does nothing.
+    nobody subscribes to does not raise an error, it does nothing.
     """
     if not w.known_node_names:
         return
@@ -1095,8 +1095,8 @@ def init(
 ) -> None:
     """Clean install: write .env and services.yaml from scratch.
 
-    Every value is checked against the live cluster as you enter it, and nothing
-    is written until you confirm at the end. Existing files are REPLACED — their
+    Every value is checked against the live cluster as it is entered, and nothing
+    is written before the confirmation at the end. Existing files are REPLACED — their
     current versions are copied aside first.
 
     Afterwards, change one part with `config edit <section>` and pull in new

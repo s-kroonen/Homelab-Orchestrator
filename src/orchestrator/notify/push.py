@@ -145,7 +145,7 @@ async def deliver(
     endpoint: str | None = None,
     severity: NotifySeverity | None = None,
 ) -> dict[str, str]:
-    """Send ``payload`` to every device that wants it (or just ``endpoint``, whatever its
+    """Send ``payload`` to every device that wants it (or only ``endpoint``, whatever its
     settings: a test). A paused device, or one whose least severity is above ``severity``,
     is left out. Returns ``{device label: "ok" | "error: ..."}``. Devices the push service
     says are gone are forgotten; every outcome is remembered on the subscription."""

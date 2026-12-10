@@ -41,12 +41,12 @@ new host and this orchestrator creates by default, so nothing mismatches:
 * a companion **HTTP → HTTPS redirect router** on the plain entry point, using the
   `redirect-to-https` middleware - the new way. Old redirect-like middlewares
   (`*redirect*`, `*https*`, `*ssl*`, `*force*`) are dropped because the redirect router replaces
-  them; every other middleware (auth, headers, HSTS...) is **kept**, and you can untick any of them
+  them; every other middleware (auth, headers, HSTS...) is **kept**, and any of them can be unticked
   per host before running;
-* the record is updated to match (new route reference, entry points, resolver, redirect on), so the
+* the record changes to match (new route reference, entry points, resolver, redirect on), so the
   push engine sees it as in sync.
 
-The same standard is now the default for a **new** proxy host created through the API or the form
+The same standard is the default for a **new** proxy host created through the API or the form
 (redirect on when Traefik has the redirect middleware), so a new host and a formatted old one are the
 same.
 
@@ -65,8 +65,8 @@ Per host:
 3. the standard route is **created beside the old one** (`create_route`: it removes itself again if its
    own redirect router or file placement fails);
 4. Traefik's runtime list must show it **loaded without error** (entry points as written); if the
-   runtime list cannot be read at all the host fails unless you ticked *accept a route Traefik could
-   not confirm*;
+   runtime list cannot be read at all the host fails unless *accept a route Traefik could
+   not confirm* is ticked;
 5. only then the old route and its redirect router are removed, and everything is read back;
 6. the record is updated and the maintenance-page fallback is re-applied.
 
@@ -113,7 +113,7 @@ headers:
   forceSTSHeader: false
 ```
 
-Edit it in Traefik Manager if you want something else (e.g. `includeSubdomains`); an existing
+Edit it in Traefik Manager for something else (e.g. `includeSubdomains`); an existing
 middleware of that name is never touched.
 
 CLI: `orchestrator-cli proxy format --hsts` / `--no-hsts`. New hosts get it from the **HSTS** checkbox
@@ -123,7 +123,7 @@ HTTPS works for sure).
 ### Not verified against a real Traefik Manager yet
 
 The whole flow runs against a simulated Traefik Manager in the tests (create, runtime errors, failed
-deletes, stale plans, restore). It has **not** been run against yours. Before formatting everything:
+deletes, stale plans, restore). It has **not** been run against a real one. Before formatting everything:
 run the plan, format **one** low-stakes host with *stop at the first failure*, look at it in Traefik
 Manager (its file, the redirect router, the middlewares) and at the snapshot, then do the rest. A
 brief overlap of the old and the new router for the same host is expected and harmless (same upstream,

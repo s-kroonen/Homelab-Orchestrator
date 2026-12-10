@@ -306,7 +306,7 @@ async def test_asking_for_hsts_adds_the_middleware_to_the_new_route(
     session.refresh(ph)
     assert ph.route_options["hsts"] is True
 
-    # the route now has it: planning "keep" finds nothing to do, "off" takes it away
+    # the route has it: planning "keep" finds nothing to do, "off" takes it away
     assert (await _plan(session, adapters, settings)).items[0].status == rf.STANDARD
     off = (await _plan(session, adapters, settings, hsts=False)).items[0]
     assert off.status == rf.READY and any("removes HSTS" in c for c in off.changes)

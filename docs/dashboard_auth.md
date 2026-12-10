@@ -59,11 +59,11 @@ invite link"), or via `POST /api/auth/invites`. On the host,
 `orchestrator-cli admin invite [--label X] [--minutes N]` does the same. It returns a
 one-time URL:
 
-```
+```text
 {WEBAUTHN_ORIGIN}/login?invite=<token>
 ```
 
-Send that to the person you're inviting. They open it, pick a username, and
+Send that to the person being invited. They open it, pick a username, and
 register a passkey — no CLI access needed on their end. The link:
 
 * **works once.** The invite's `PendingApproval` row (`kind=admin_invite`)
@@ -78,14 +78,14 @@ register a passkey — no CLI access needed on their end. The link:
   revert/greenlight approvals will use) rather than a dedicated table — see
   the `ApprovalKind.ADMIN_INVITE` member in `domain/enums.py`.
 
-## Adding a second device to your own account
+## Adding a second device to an existing account
 
 Passkeys are per-device. To register a second one (a phone, a second laptop,
-a hardware key) for an account you're *already* logged in as, use "Add this
+a hardware key) for the account *already* logged in, use "Add this
 device" on Settings → Admins & devices, or `POST /api/auth/credentials/add/begin` /
-`/complete` directly — this does not consume or need an invite, since you're
-already proving who you are via your current session. The list marks the
-passkey this browser signed in (or was added) with as "this device".
+`/complete` directly — this does not consume or need an invite, since the current
+session already proves who the admin is. The list marks the
+passkey this browser signed in or registered with as "this device".
 
 **Lost every device, but the host is reachable?** `orchestrator-cli admin invite --for NAME`
 prints a link that adds a passkey to the existing account `NAME`: same username, same
@@ -95,16 +95,16 @@ history, nothing removed. The login page shows "Add a passkey to NAME" for it.
 
 On Settings → Admins & devices:
 
-* **Your passkeys:** ⋯ → *Rename…* or *Remove…*.
-  * Removing one ends every session it signed in, and that device can no longer sign in.
-  * Removing the one this browser uses signs you out here.
-  * Your **only** passkey cannot be removed: add another device first.
+* **Own passkeys:** ⋯ → *Rename…* or *Remove…*.
+  * Removing one ends every session it signed in, and that device cannot sign in any more.
+  * Removing the one this browser uses signs this browser out.
+  * The **only** passkey of an account cannot be removed: add another device first.
 * **Invites:** ⋯ → *Revoke…* on an open link. It stops working at once and shows as *revoked*.
-* **Admins:** ⋯ on another admin → *Disable…* / *Enable* or *Remove…* (type the name to confirm). Your own row has no ⋯.
+* **Admins:** ⋯ on another admin → *Disable…* / *Enable* or *Remove…* (type the name to confirm). The signed-in admin's own row has no ⋯.
   * `POST /api/auth/admins/{id}/disable` stops them signing in and ends every session they
     have. It raises their `session_version`, so even after `/enable` they sign in afresh.
   * `DELETE /api/auth/admins/{id}` removes them and their passkeys.
-  * You cannot disable or remove yourself. Since you are active, that keeps at least one
+  * An admin cannot disable or remove their own account. The signed-in admin is active, so this keeps at least one
     active admin.
 
 | Action | API |
@@ -144,7 +144,7 @@ network (see [gateway_traefik_migration.md](gateway_traefik_migration.md)).
 Starlette only sees that internal hop, which is never HTTPS from its point of
 view — setting `https_only=True` here would make the cookie refuse to be set
 at all on a correctly configured deployment. The browser-to-Traefik leg is
-still HTTPS; only the Traefik-to-orchestrator leg inside your own network is
+still HTTPS; only the Traefik-to-orchestrator leg inside the homelab network is
 not, same as every other service behind this gateway.
 
 ## Break-glass: from the host

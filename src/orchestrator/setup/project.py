@@ -20,7 +20,7 @@ FILE_NAME = "connections.yaml"
 
 def connections_path(env_path: Path) -> Path:
     """Next to services.yaml, in the config directory the containers mount: the setup container
-    can reach it, and so can you."""
+    can reach it, and so can the operator."""
     return env_path.parent / "config" / FILE_NAME
 
 

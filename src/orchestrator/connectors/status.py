@@ -40,7 +40,7 @@ def as_dict(source_id: str) -> dict[str, Any]:
 
 
 async def refresh(source: Source, settings: Settings, adapters: Any) -> Summary:
-    """Check one source now and remember the result. Never raises."""
+    """Check one source at once and remember the result. Never raises."""
     if not source.enabled:
         summary = Summary(state="off", label="switched off")
     else:

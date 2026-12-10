@@ -4,10 +4,10 @@ Revision ID: 0011_proxy_host_entrypoints
 Revises: 0010_backup_wake_prereqs
 Create Date: 2026-10-19 12:00:00
 
-A live-managed proxy host used to be written to Traefik Manager without any
-entry points, which Traefik Manager turned into its own default (`https`) -
+A live-managed proxy host written to Traefik Manager without any
+entry points gets Traefik Manager's own default (`https`) -
 an entry point most setups do not have, leaving the router flagged as broken.
-The chosen entry points and certificate resolver are now stored per host.
+The chosen entry points and certificate resolver are stored per host.
 
 Additive with server defaults, so safe on a populated database: existing rows
 get an empty list / empty string, meaning "not stored yet" - the edit form

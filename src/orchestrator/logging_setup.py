@@ -56,7 +56,7 @@ def configure_logging(settings: Settings | None = None) -> None:
     )
 
     # At LOG_LEVEL=DEBUG the HTTP stack emits a line per socket operation, which
-    # buries our own events and makes DEBUG effectively unusable for diagnosing
+    # buries the orchestrator's own events and makes DEBUG effectively unusable for diagnosing
     # orchestrator behaviour. Keep these at WARNING unless someone explicitly
     # asks for wire-level detail via HTTP_WIRE_DEBUG=true.
     if os.getenv("HTTP_WIRE_DEBUG", "").lower() not in {"1", "true", "yes"}:

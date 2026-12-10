@@ -12,7 +12,7 @@ included - and backs the file up first. A composite service is marked as managed
 Traefik Manager first (:meth:`ProxyAdapter.adopt_service`; its settings only). Nothing is
 written to a file directly.
 
-Each service carries a ``version`` (a fingerprint of what Traefik runs now): an edit names
+Each service carries a ``version`` (a fingerprint of what Traefik runs): an edit names
 the version it was made against and is refused when the service changed since. After a
 write, Traefik is read again until the change shows (:func:`verify`).
 

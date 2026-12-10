@@ -64,7 +64,7 @@ def _build_transport(settings: Settings) -> Any:
 
 def update_argv(command: str) -> list[str]:
     """The command as argv: split like a shell would (quotes honoured), never
-    handed to a shell by us. Wrap it in ``sh -c '...'`` yourself if you need one."""
+    handed to a shell by the orchestrator. Wrap it in ``sh -c '...'`` when a shell is needed."""
     return shlex.split(command)
 
 

@@ -121,7 +121,7 @@ when nothing in a non-empty tail parses, and when nothing matches.
   range (last 15 m / 1 h / 6 h / 24 h / 7 d / 14 d), auto-refresh
   (off / 10 s / 30 s / 1 m / 5 m), a ↻ button and "updated Xs ago". The state
   lives in the URL (`?range=1h&refresh=30s`) so reloads and shared links keep
-  it; the browser remembers your last choice for bare visits. Refreshing
+  it; the browser remembers the last choice for bare visits. Refreshing
   re-fetches JSON and redraws in place (never a page reload) and pauses
   while the tab is hidden.
 - **Stat tiles**: requests, server errors (5xx), average latency (and max),
@@ -161,9 +161,9 @@ configured to run. Admin-only.
 ## Optional: Prometheus counters (`TRAEFIK_API_URL`)
 
 The original collector, `TrafficCollector`, still runs when
-`TRAEFIK_API_URL` is set. Its samples are no longer what `/traffic` draws
+`TRAEFIK_API_URL` is set. Its samples are not what `/traffic` draws
 (the access-log rollups are), but it can also feed the wake-on-hit stand-in
-below - which no longer needs it: the access-log collector wakes on new lines for a host as well. Traefik Manager does not proxy `/metrics`, so this path needs direct
+below - which does not need it: the access-log collector wakes on new lines for a host as well. Traefik Manager does not proxy `/metrics`, so this path needs direct
 access to Traefik's API.
 
 ### Required on the Traefik side
@@ -230,7 +230,7 @@ On each poll:
    `duration_count`, and a `by_code` JSON map) — **never a precomputed
    delta**. A reader (the wake-on-hit check below) computes a rate as
    `(b.requests_total - a.requests_total) / (b.sampled_at - a.sampled_at)`
-   between any two samples it wants to compare, which is robust to a missed
+   between any two samples it wants to compare, which tolerates a missed
    poll (a longer window, not wrong data) and needs no "first sample ever"
    special case.
 5. A decrease between two consecutive samples means Traefik's own counters
@@ -247,12 +247,13 @@ Samples older than `TRAEFIK_METRICS_RETENTION_DAYS` are pruned as part of
 every poll (no separate schedule). Pruning runs even on a poll that could
 not reach Traefik at all, so a Traefik outage doesn't also stop old samples
 from being cleaned up.
+
 ## Wake-on-hit: a stand-in for a real Traefik-side trigger
 
-`POST /wake/{service_slug}` (`web/routers/wake.py`, now **admins only**: it skips the
+`POST /wake/{service_slug}` (`web/routers/wake.py`, **admins only**: it skips the
 "wake on hit" switches, so a public one let anyone power on any node) was first designed to be
 called by Traefik's own **errors middleware** whenever a visitor hits a
-down backend; visitors now wake a service through `/maintenance/<slug>` instead (see
+down backend; visitors wake a service through `/maintenance/<slug>` instead (see
 `orchestrator.web.wake_support`). Calling it from Traefik would have required pushing config on the
 Traefik side (an `errors` middleware pointed at this app, attached to the
 relevant routers), and the owner currently only has **read-only API
@@ -309,15 +310,15 @@ The decision is one function, `pipelines.wake.traffic_blocker`, shared by both c
 the maintenance page and the Services list's *Wake on hit* column (which says why not, or
 *while on* when only the node switch stops it). It also covers:
 
-* **A sub-service** goes by its root's node (it has none of its own).
-* **A node with no power target** that is off: blocked, decided before a run is made, so a
+- **A sub-service** goes by its root's node (it has none of its own).
+- **A node with no power target** that is off: blocked, decided before a run is made, so a
   background client hitting it all day leaves no failed runs behind (one debug log line each).
-* **A service switched off in the registry** (or under a switched-off parent): blocked.
-* **A stale "on"**: the node switch is checked against the kept power state. If the node was
+- **A service switched off in the registry** (or under a switched-off parent): blocked.
+- **A stale "on"**: the node switch is checked against the kept power state. If the node was
   in fact off, the wake pipeline itself refuses to power it on for a traffic wake
   (`actor` `traefik_hit` or `maintenance-page`) and the run fails with that reason. A wake
   by a person (button, API, CLI) is never stopped by the switch.
-* **After the node boots**, a guest that Proxmox starts at boot is left to Proxmox; see
+- **After the node boots**, a guest that Proxmox starts at boot is left to Proxmox; see
   [boot_order.md](boot_order.md).
 
 **Why these defaults:** `ProxyHost.wake_on_hit` defaults to `False` because
@@ -349,7 +350,7 @@ each `HealthState` means):
 - **No `ServiceState` row at all** (the service has never been scanned) →
   treated as down. There's no evidence it's up, trying a wake is safe (the
   normal `get_or_start` cooldown stops this from being retried on every
-  subsequent hit), and it's the honest "we don't know" case most likely to
+  subsequent hit), and it's the honest "unknown" case most likely to
   appear on a service hasn't had a health check configured yet, or whose
   node was already off since boot.
 - **`UNKNOWN` with an existing verdict** → **not** treated as down. Unlike
@@ -359,7 +360,7 @@ each `HealthState` means):
   powered on. Auto-waking a node on that signal is a much more expensive
   mistake here (an unwanted power-on + guest start) than the backup
   gate accepts when it skips a backup on the same `UNKNOWN`.
-- **`HEALTHY`** → not down, obviously; traffic to a healthy service is just
+- **`HEALTHY`** → not down; traffic to a healthy service is plain
   traffic.
 
 ### Also required: real, new traffic this poll

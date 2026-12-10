@@ -333,7 +333,7 @@ def test_hostile_request_fields_are_ignored_not_executed(rig: Rig, line: str) ->
 
     st = rig.status()
     assert st["state"] == "succeeded"
-    assert st["tag"] == "" and st["backup"] == ""  # the bad field was dropped
+    assert st["tag"] == "" and st["backup"] == ""  # the bad field is dropped
     pulls = [c for c in (rig.docker / "calls").read_text().splitlines() if c.startswith("pull")]
     assert pulls == [f"pull {REF}"]  # still the container's own image and tag
 

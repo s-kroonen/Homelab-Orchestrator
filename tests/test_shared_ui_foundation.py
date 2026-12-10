@@ -1,6 +1,6 @@
 """Shared base.html/app.css/app.js foundation (see docs/roadmap.md).
 
-Every template now extends ``base.html`` and gets ``app.css`` + ``app.js``
+Every template extends ``base.html`` and gets ``app.css`` + ``app.js``
 from it instead of duplicating its own ``<style>``/nav markup. There is no
 JS test runner in this repo, so this file is the substitute the task called
 for: it renders each page through the real app (not a static grep over the
@@ -185,7 +185,7 @@ def test_versioned_static_files_are_cached_for_good(app: Any) -> None:
 
 def test_unauthenticated_pages_never_show_the_admin_sidebar(app: Any) -> None:
     """setup.html/maintenance.html override {% block header %} with their
-    own plain <header>, not the sidebar — same contract as login.html, just
+    own plain <header>, not the sidebar — same contract as login.html, only
     exercised through the maintenance page instead (setup.html needs no
     extra fixture to reach, but the maintenance "unknown service" page
     needs neither a registered service nor a services.yaml, so it is the
@@ -206,13 +206,13 @@ def test_app_css_and_js_are_served(app: Any) -> None:
         js = client.get("/static/app.js")
         assert js.status_code == 200
         assert "javascript" in js.headers["content-type"]
-        # The pieces every page's failure path now relies on.
+        # The pieces every page's failure path relies on.
         assert "function apiFetch" in js.text
         assert "function toast" in js.text
 
 
 def test_app_js_defines_global_error_surfacing(app: Any) -> None:
-    """apiFetch is the fix for the previously-silent-on-failure call sites
+    """apiFetch is the fix for the call sites that were silent on failure
     (see docs/roadmap.md): it must show a toast for both a non-2xx response
     and a network-level failure, unless a caller opts out."""
     with TestClient(app) as client:

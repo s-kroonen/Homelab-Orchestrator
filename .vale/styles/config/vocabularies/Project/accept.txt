@@ -1,1 +1,19 @@
 # One term per line: project names and words the spelling check should accept.
+# Dashboard button labels that end in "now" (OR-103): the docs quote the UI as it reads.
+Back up now
+Run backup now
+Run now
+Read now
+Redeploy now
+Push now
+Find now
+Discover now
+Check now
+Test now
+Update now
+Wake now
+Prune now
+# Portainer's own menu, quoted in docs/portainer.md.
+My account
+# The page name the UI plan quotes, in docs/plan_ui_overhaul.md.
+My devices

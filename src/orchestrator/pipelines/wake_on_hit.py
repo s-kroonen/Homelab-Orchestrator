@@ -85,7 +85,7 @@ def maybe_wake(
     try:
         run, started_new = pipeline.get_or_start(session, service.slug, actor=WAKE_ON_HIT_ACTOR)
     except WakeError as exc:
-        # Disabled service, no node, ... - the manual wake would hit the same error; this just
+        # Disabled service, no node, ... - the manual wake would hit the same error; this only
         # never surfaces it to anyone.
         log.warning(
             "wake_on_hit.skipped",

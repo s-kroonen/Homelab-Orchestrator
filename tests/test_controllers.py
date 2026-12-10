@@ -459,7 +459,7 @@ async def test_waking_a_sub_service_starts_its_container_after_the_guest(
     with Session(get_engine()) as s:
         run = pipeline.start(s, "nginx")
         # The probes of this tiny registry say nothing, so health never turns HEALTHY;
-        # we only care which steps ran before that.
+        # only which steps ran before that matters.
         with pytest.raises(Exception):  # noqa: B017 - WakeError after the timeout
             await pipeline._run(s, run, "nginx", actor="t", timeout_s=1)
         names = [step["name"] for step in run.steps]

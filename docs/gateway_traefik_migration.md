@@ -52,7 +52,7 @@ Traefik's API/metrics would enable later.
 Copy everything below into the agent session running on (or against) the
 gateway.
 
-~~~
+````text
 You are migrating this gateway VM's reverse proxy from Nginx Proxy Manager
 (NPM) to Traefik, running under Docker Compose. No tunnel software (Pangolin
 or similar) is part of this — plain Traefik, reached directly, same as NPM is
@@ -205,4 +205,4 @@ At the end, produce: the final per-service inventory (domain → the
 `/etc/traefik/dynamic/<slug>.yml` file → verified status), anything from NPM
 that didn't have a clean Traefik equivalent and how you handled it, and the
 location of the NPM backup.
-~~~
+````

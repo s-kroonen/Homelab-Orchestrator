@@ -1,10 +1,10 @@
 # Waking for a backup
 
 A backup used to check that PBS answered and then dump. Nothing woke anything,
-so on a low-power homelab with burst nodes the run simply failed whenever a
-node was off. Now every backup starts with a **wake phase**:
+so on a low-power homelab with burst nodes the run would fail whenever a
+node was off. Every backup therefore starts with a **wake phase**:
 
-```
+```text
 resolve plan -> hold + wake each entry, in order -> PBS preflight -> integrity gate
              -> vzdump -> verify -> release the holds (always)
 ```
@@ -76,10 +76,10 @@ to take, step by step, and the boot order of every node it would power on, with 
 it needs marked (see [boot_order.md](boot_order.md)). A **blocker** means the node has no
 `power_mgr_target` and is not `always_on`, so the orchestrator has no way to turn
 it on. The service page's **Backups** tab shows the same list as the *Backup plan*
-panel, with blockers in red, and the policy form warns before you save.
+panel, with blockers in red, and the policy form warns before saving.
 
 A blocker only matters when a wake is actually needed. A blocked node that is up
-right now is simply up, and the backup proceeds.
+at that moment is up, and the backup proceeds.
 
 ## What the wake phase does
 
@@ -93,7 +93,7 @@ For each plan entry, in order:
    power on, wait for the node, start the guest, wait until its probes are HEALTHY.
    It goes through `get_or_start`, so a backup needing a node that a visitor (or
    another backup) is already waking **joins that wake** instead of firing a second
-   one, and a wake that just finished inside `WAKE_RETRY_COOLDOWN_S` is reused.
+   one, and a wake that finished inside `WAKE_RETRY_COOLDOWN_S` is reused.
    A wake is never joined when nobody can finish it: at start-up the orchestrator
    closes every run the previous process left running ("interrupted"), a pipeline
    that hits an error it did not expect closes its own run, and a wake still marked
@@ -123,7 +123,7 @@ fail up front, before earlier entries power anything on, with:
 
 > … cannot be woken: no power target configured (set the node's power target or mark it always on)
 
-Note that a *target* that needs waking must become HEALTHY as part of the wake. A
+A *target* that needs waking must become HEALTHY as part of the wake. A
 service that is already running and unhealthy is not waked at all; the gate then
 judges it (FAILED vs UNKNOWN) as before.
 
@@ -162,13 +162,13 @@ stopped guest makes the verdict DOWN and the gate refuses:
 > integrity gate refused 'example-media': the guest is not running (DOWN) — guest vm 9001 is stopped. … This is NOT a restore candidate. Turn on 'Wake before backup' in the backup policy (or start the guest) so the backup brings it up first.
 
 The wake phase runs before the gate, and the gate reads the guest state fresh
-from Proxmox (never a scan cycle's cached copy), so a guest the wake just
+from Proxmox (never a scan cycle's cached copy), so a guest the wake
 started is seen running. Only `gate=False` / `--no-gate` bypasses it, as before.
 
 ### Skipping it
 
 `orchestrator-cli backup SLUG --no-wake` and `POST /api/backup/SLUG?wake=false`
-skip the whole phase (prerequisites and target) for the case where you brought
+skip the whole phase (prerequisites and target) for the case where a person brought
 everything up by hand. The skip is recorded as a `wake_prerequisites` step with
 status `skipped` and audited as `backup.wake_skipped`, like `--no-gate`.
 
@@ -214,7 +214,7 @@ and the cleanups ([cleanup.md](cleanup.md#the-queue)):
 
 * the call answers at once: `{"queued": true, "job_id", "run_id" (once it started), "status":
   "running" | "queued", "ahead": jobs before it}`;
-* it runs behind what runs now, in the same wake: a backup by hand while the storage is up for
+* it runs behind what is running, in the same wake: a backup by hand while the storage is up for
   a cleanup does not power it on twice;
 * the service page follows the run (`GET /api/runs?slug=…&limit=1`) and shows its steps live.
 
@@ -302,7 +302,7 @@ picker and the *Wake the services being backed up first* toggle; the service pag
 ## What it does not do (yet)
 
 Nothing about wake-on-hit: a node woken by a *visitor* is still switched off by whatever
-manages idle shutdown on your side (the orchestrator only puts back what a *backup* changed).
+manages idle shutdown on the homelab's side (the orchestrator only puts back what a *backup* changed).
 
 ## Wake mode, retries and putting things back
 
@@ -310,14 +310,14 @@ Set per backup policy (Backup policies -> Edit, or `orchestrator-cli policy upda
 
 * **Wake switches** (`wake_mode`): `follow` (default) - a backup does not wake a *node* whose
   *wake on hit* switch is off, and says so in the plan and the run; `always` - wake it anyway,
-  the backup is your own request; `never` - wake nothing and use whatever is up.
+  the backup is the person's own request; `never` - wake nothing and use whatever is up.
   A *service's* wake-on-hit switch never stops a backup: it is there so a background client (a
   phone syncing, a crawler) does not wake that service, and a backup is not a visitor. So a
   storage VM with wake on hit off is still woken as a policy prerequisite, on a node that may
   be woken. An always-on node is never woken, so its switch never blocks anything either.
 * **Tries** (`max_attempts`, default 3): a scheduled run that is *blocked* (a prerequisite
   could not be woken) or whose target is *not healthy after boot* is tried again after
-  `BACKUP_RETRY_DELAY_S` (default 5 min), up to this many times. You get a `backup_retry`
+  `BACKUP_RETRY_DELAY_S` (default 5 min), up to this many times. A `backup_retry`
   notification for each failed try that will be repeated and one `backup_failed` ("after 3
   tries") when it gives up - then it waits for the next scheduled run. A health check that
   could not run (UNKNOWN) is a skip that is tried again: logged on each try, one
@@ -333,12 +333,12 @@ Set per backup policy (Backup policies -> Edit, or `orchestrator-cli policy upda
   else woke a service on it during the backup, or when it is always-on / has no power target.
   A scheduled batch powers the node off once, after its last service; the batch has no run
   of its own, so that step is in the activity feed as `backup.restore_state`. This holds
-  whether the backups worked or failed. If powering off fails you get a
+  whether the backups worked or failed. If powering off fails, a
   `power_restore_failed` notification; a node the backup powered on and leaves on because
   something else still needs it gives a `power_restore_skipped` warning ("was left on after
   the backup") with the reason.
 * **Holds that outlive their run**: every hold the orchestrator counts on a node carries an
-  expiry (its TTL). One past it no longer counts as "something else still holds it", and at
+  expiry (its TTL). One past it does not count as "something else still holds it", and at
   start-up every hold is dropped (`node.holds_cleared` in the activity feed): the runs that
   took them did not survive the restart. Before this (OR-95), a wake cut off by a restart left
   its hold counted for good, and from then on no backup powered that node off again.
@@ -348,7 +348,7 @@ Set per backup policy (Backup policies -> Edit, or `orchestrator-cli policy upda
 The PBS preflight reads the datastore's free space. With less than `PBS_MIN_FREE_BYTES`
 (default 1 GiB; 0 turns the check off) the backup stops there, before the integrity gate and
 the dump, with an error that says how full it is. Its node is put back as after any failure.
-Before, the dump ran and failed part-way with Proxmox's "job errors"; a failed dump now
+Before, the dump ran and failed part-way with Proxmox's "job errors"; a failed dump
 carries the error lines of Proxmox's task log ("Proxmox: ERROR: ... no space left on device").
 
 Pruning old snapshots marks them removed; the space only comes back after PBS's garbage

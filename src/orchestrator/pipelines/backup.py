@@ -94,11 +94,11 @@ _ACTIVE: dict[str, int] = {}
 
 
 def active_backup(slug: str) -> int | None:
-    """The run id of the backup of ``slug`` running now, if one is."""
+    """The run id of the backup of ``slug`` running at the moment, if one is."""
     return _ACTIVE.get(slug)
 
 
-# PBS backup-type strings, keyed by our guest kind.
+# PBS backup-type strings, keyed by the orchestrator's guest kind.
 _KIND_TO_PBS_TYPE: dict[GuestKind, str] = {
     GuestKind.VM: "vm",
     GuestKind.CT: "ct",
@@ -333,7 +333,7 @@ class BackupPipeline:
         except (BackupError, AdapterError) as exc:
             # AdapterUnreachable / TaskTimeout are *indeterminate*, not proof of
             # a bad backup — label them so phase 4's gate logic and the operator
-            # can tell "we don't know" from "it failed".
+            # can tell "not known" from "it failed".
             indeterminate = isinstance(exc, AdapterUnreachable | TaskTimeout)
             retryable = indeterminate or bool(getattr(exc, "retryable", False))
             will_retry = retryable and attempt < attempts
@@ -698,7 +698,7 @@ class BackupPipeline:
     # -- steps ---------------------------------------------------------------
 
     async def _preflight(self, steps: StepRecorder) -> None:
-        """Confirm PBS is actually reachable before we make PVE do work.
+        """Confirm PBS is actually reachable before making PVE do work.
 
         A real check, not a ping: an authenticated datastore-status call, so a
         bad token or a wrong datastore name fails here rather than halfway
@@ -739,11 +739,11 @@ class BackupPipeline:
         FAILED and UNKNOWN both abort, and they abort for different reasons that
         the caller downstream needs to distinguish:
 
-        * FAILED  — the service is definitively broken. Backing it up now would
+        * FAILED  — the service is definitively broken. Backing it up at this point would
           capture that broken state over a known-good backup. It is also a
           restore candidate.
-        * UNKNOWN — we could not establish that it is healthy. Fail closed. A
-          network blip must not be allowed to produce a backup we would later
+        * UNKNOWN — the gate could not establish that it is healthy. Fail closed. A
+          network blip must not be allowed to produce a backup that would later
           trust, but it must equally not be treated as corruption.
 
         * DOWN    — the guest gate: the node is offline or the guest is not
@@ -872,7 +872,7 @@ class BackupPipeline:
         self, session: Session, steps: StepRecorder, service: Service, *, start: bool
     ) -> None:
         """Bring up the sub-services a backup waits for that have a controller and are not
-        running (the guest is up by now), then give them time to turn HEALTHY."""
+        running (the guest is up at that point), then give them time to turn HEALTHY."""
         gated = self._gated_subs(session, service)
         if not gated:
             return
@@ -1089,7 +1089,7 @@ class BackupPipeline:
             detail={"upid": handle.upid, "exit_status": status.exit_status},
         )
 
-        # Locate the snapshot the dump just produced: newest in the group.
+        # Locate the snapshot the dump produced: newest in the group.
         started = datetime.now(UTC)
         snapshots = await self._pbs.list_snapshots(
             self._settings.pbs_datastore,
@@ -1104,7 +1104,7 @@ class BackupPipeline:
                 f"{self._settings.pve_backup_storage!r} really targets that datastore"
             )
         snapshot = snapshots[0]
-        # PBS knows how earlier verifies of this guest ended (one we stopped waiting for, one
+        # PBS knows how earlier verifies of this guest ended (one the pipeline stopped waiting for, one
         # run by PBS's own job): bring the records in line.
         sync_verified(session, snapshots)
         steps.record(

@@ -251,11 +251,11 @@ class BackupScheduler:
         if self._scheduler.running:
             # wait=False: don't hold container shutdown hostage to a multi-hour
             # vzdump. PVE/PBS keep running the task; the PipelineRun stays
-            # RUNNING, which is the honest state for "we stopped watching".
+            # RUNNING, which is the honest state for "stopped watching".
             self._scheduler.shutdown(wait=False)
             # APScheduler >=3.11 schedules the actual shutdown onto the loop
             # (call_soon_threadsafe); yield once so it has happened by the
-            # time we return, rather than racing the loop's own teardown.
+            # time this returns, rather than racing the loop's own teardown.
             await asyncio.sleep(0)
         log.info("scheduler.stopped")
 
@@ -665,7 +665,7 @@ class BackupScheduler:
     def queue_backup(
         self, slug: str, *, actor: str, verify: bool = True, wake: bool = True
     ) -> QueuedJob:
-        """Back up one service in the queue, behind what runs now and in the same wake as the
+        """Back up one service in the queue, behind what is running and in the same wake as the
         jobs around it. Returns at once; ``job.run_id`` is set when its run starts. The caller
         checks :meth:`backup_busy` first; the pipeline refuses a second one anyway."""
         with session_scope() as session:

@@ -227,7 +227,7 @@ def test_the_watcher_applies_an_edit_made_outside(client: TestClient) -> None:
 
     _add(client, "home", "https://a.example:9443")
     watcher = ConnectionsWatcher(client.app.state.adapters)  # type: ignore[attr-defined]
-    assert asyncio.run(watcher.check_once()) is False  # our own write is already applied
+    assert asyncio.run(watcher.check_once()) is False  # the watcher's own write is already applied
     path = path_for(get_settings())
     path.write_text(path.read_text().replace("a.example", "b.example"))
     assert asyncio.run(watcher.check_once()) is True

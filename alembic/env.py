@@ -21,7 +21,7 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# Prefer the URL the app was configured with so we never migrate the wrong DB.
+# Prefer the URL the app was configured with so a migration never touches the wrong DB.
 try:
     from orchestrator.config import get_settings
 

@@ -203,7 +203,7 @@ def deny(session: Session, row: PendingApproval, admin: str) -> PendingApproval:
 async def approve(
     session: Session, adapters: Any, settings: Settings, row: PendingApproval, admin: str
 ) -> PendingApproval:
-    """Run the stored request, now that ``admin`` said yes."""
+    """Run the stored request once ``admin`` said yes."""
     if not is_open(row):
         raise ToolError(f"this request is {status_of(row)}")
     grant = session.get(McpGrant, row.payload.get("grant_id"))

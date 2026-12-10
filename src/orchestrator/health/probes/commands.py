@@ -130,7 +130,7 @@ class DockerProjectProbe(_CommandProbe):
 
     def _argv(self, row: ProbeRow) -> Sequence[str]:
         project = str(row.config["project"])
-        # Format gives us "name<TAB>state<TAB>status" per container.
+        # Format gives "name<TAB>state<TAB>status" per container.
         return [
             "docker",
             "ps",
@@ -155,7 +155,7 @@ class DockerProjectProbe(_CommandProbe):
         lines = [ln for ln in result.stdout.splitlines() if ln.strip()]
         if not lines:
             # Docker answered and the project has no containers at all. For a
-            # project we were told to expect, that is a real negative.
+            # project the probe was told to expect, that is a real negative.
             return self._result(
                 row,
                 HealthState.FAILED,

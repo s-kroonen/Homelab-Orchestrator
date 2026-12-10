@@ -401,7 +401,7 @@ def _vacuum_pending(session: Any) -> bool:
 
 
 def _vacuum(session: Any, attempts: int = 5) -> None:
-    """Rewrite the SQLite file so the plain-text values just replaced leave no trace in a free
+    """Rewrite the SQLite file so the replaced plain-text values leave no trace in a free
     page. A busy database is retried; if it stays busy, a flag makes the next start do it."""
     import time
 
@@ -445,7 +445,7 @@ def boot(settings: Settings) -> Vault:
             expected = recorded_key_id(session)
     vault = open_vault(settings, expected_id=expected)
     use(vault)
-    if expected is None:  # from now on a missing key is noticed, even before anything is migrated
+    if expected is None:  # a missing key is noticed from here on, even before any migration
         with contextlib.suppress(Exception), session_scope() as session:
             record_key_id(session, vault.key.id)
     return vault

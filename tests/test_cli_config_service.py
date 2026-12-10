@@ -1,6 +1,6 @@
 """``orchestrator-cli service update`` — the CLI path for per-service fields,
 ``--group`` included. The YAML-editing behaviour itself (comment preservation,
-validation-before-save) is covered by ``test_registry_editor.py``; this just
+validation-before-save) is covered by ``test_registry_editor.py``; this only
 proves the CLI wires its flags into ``RegistryEditor.upsert_service`` the way
 the existing fields (``--policy``, ``--depends-on``) already do.
 """

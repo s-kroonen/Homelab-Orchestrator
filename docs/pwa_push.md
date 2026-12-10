@@ -4,9 +4,9 @@ The dashboard is an installable web app. Install it on a phone or computer, turn
 notifications on **Notifications -> This device**, and alerts arrive as native
 notifications even when the dashboard is closed.
 
-## What you need
+## What it needs
 
-* The dashboard reached over **https** (your Traefik address). Browsers only allow push
+* The dashboard reached over **https** (the Traefik address). Browsers only allow push
   from a secure origin; `http://192.168.x.x:8080` cannot do it. `http://localhost` works
   for trying it out on the same machine.
 * **iPhone / iPad (iOS 16.4+):** Share -> *Add to Home Screen*, open the app from there,

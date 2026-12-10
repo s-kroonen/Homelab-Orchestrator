@@ -111,7 +111,7 @@ class GuestNetwork:
     ``ips`` is ordered best-first (the address on a NIC whose MAC matches the
     guest's config comes first). ``source`` names who answered: ``guest_agent``
     or ``lxc``; None when there are no IPs. ``error`` explains a failed read
-    (e.g. a 403 naming the missing privilege) — an agent that simply is not
+    (e.g. a 403 naming the missing privilege) — an agent that is not
     installed or not running is a normal miss and leaves it None. Read-only;
     see docs/service_ips.md.
     """

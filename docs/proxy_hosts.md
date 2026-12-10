@@ -9,8 +9,8 @@ under each service's `proxy_hosts:` list.
 
 A `ProxyHost` whose `router_provider` is `traefik` and has an `upstream` is
 **live-managed**: the orchestrator owns a route for it on Traefik Manager. But
-**the database is the working copy and Traefik Manager is written only when
-you push**. With `REGISTRY_AUTOSAVE=true` (the default) that happens by itself a moment
+**the database is the working copy and Traefik Manager is written only on a
+push**. With `REGISTRY_AUTOSAVE=true` (the default) that happens by itself a moment
 after every change (`registry/autosave.py`, see ["One save model"](#one-save-model));
 otherwise on **Save to YAML**, on **Push now** (`POST /api/push`) or with
 `orchestrator-cli proxy push`. Adding, editing, enabling/disabling or deleting
@@ -69,8 +69,8 @@ everywhere (docs/design/README.md, rule 2): hostname, service, where it points (
 service's discovered address one click away), entry points and certificate from the live
 catalog (`/api/proxy/entrypoints`; free text when Traefik cannot be read), redirect, Host
 header, HSTS, wake on hit and, under Advanced, the config file. Field errors from the API
-land under their field. It replaced the dedicated `/proxy-hosts/new` and `/edit` pages,
-which now redirect to it.
+land under their field. The `/proxy-hosts/new` and `/edit` addresses
+redirect to it.
 
 ### One save model
 
@@ -80,11 +80,11 @@ moment later the autosaver writes `services.yaml` (keeping the previous file in
 Manager. A push that fails is not retried by itself; it shows in the **pending pill** in
 the header of every page (`GET /api/pending`), whose **Retry** writes and pushes again
 (`POST /api/pending/retry`). With `REGISTRY_AUTOSAVE=false`, the pill offers **Save and
-push** instead, and Save to YAML / Push now work as before.
+push** instead, and Save to YAML / Push now work as usual.
 
 `proxy_host` is YAML-owned ([architecture.md](architecture.md)), so web edits
 behave like any other dashboard registry edit: the "unsaved changes" badge
-appears until you Save or Reset. Every web mutation is audited
+shows until Save or Reset. Every web mutation is audited
 (`proxy_host.created` / `updated` / `deleted`, target `proxy_host:<hostname>`).
 
 **Every proxy host must link to a service.** The YAML nests proxy hosts under
@@ -96,11 +96,11 @@ which always takes one too.
 One residual case this doesn't close: deleting the linked *service* sets
 `service_id` to `NULL` at the DB level (`ON DELETE SET NULL`, the same FK
 policy `docs/architecture.md`'s cascade table documents for this column) —
-there was never a safe alternative, since the service genuinely no longer
-exists. Such an orphaned row goes back to being DB-only (Save skips it)
-until you either delete it or edit it to link a different service. The
-dashboard page doesn't currently call this case out specially; if you hit
-it, the row will look like any other and simply vanish from the next YAML
+there was never a safe alternative, since the service is genuinely
+gone. Such an orphaned row goes back to being DB-only (Save skips it)
+until it is deleted or edited to link a different service. The
+dashboard page doesn't call this case out specially: the row looks like any
+other and vanishes from the next YAML
 save unless re-linked.
 
 Validation: hostname is required and must be a bare DNS name (optionally
@@ -112,36 +112,36 @@ service; `router_provider` must be one of the enum values above.
 
 A host is live-managed when **both** hold:
 
-* `router_provider` is `traefik` - the only backend with a real adapter today
+- `router_provider` is `traefik` - the only backend with a real adapter today
   (`TraefikManagerProxyAdapter`); `pangolin`/`npm`/`other` rows stay plain
   reference records;
-* `upstream` is non-empty - a route cannot be created on Traefik Manager with
+- `upstream` is non-empty - a route cannot be created on Traefik Manager with
   no backend target.
 
-What the endpoints do now (`web/routers/proxy_hosts.py`):
+What the endpoints do (`web/routers/proxy_hosts.py`):
 
-* **Create** validates everything read-only (see below), stores the row and the
+- **Create** validates everything read-only (see below), stores the row and the
   *planned* route reference in `extra["traefik_manager_route_id"]`
   (`ProxyAdapter.route_ref_for`; for Traefik Manager the deterministic name
   `app-example-com` - the hostname with dashes, the name a route typed into Traefik
   Manager's own form would get - so the saved YAML already carries it and a later push
   does not make the registry dirty). The host is `pending_create`.
-  Re-creating a hostname that was just deleted (its route not yet removed)
+  Re-creating a hostname deleted before the last push (its route not yet removed)
   takes that route over instead of conflicting with it.
-* **Update** validates, stores, keeps the stored reference and leaves the host
+- **Update** validates, stores, keeps the stored reference and leaves the host
   `pending_update`. A hostname change rewrites the route's rule; its name stays (a name
   is only a label). A host that stops being live-managed (provider changed, upstream
   cleared) gets a pending deletion for its route when that route is editable (see
-  ["Which routes are edited here"](#which-routes-are-edited-here)). There is no longer
-  an "enable it first" refusal for a disabled host: the push orders the
+  ["Which routes are edited here"](#which-routes-are-edited-here)). There is no
+  "enable it first" refusal for a disabled host: the push orders the
   operations safely.
-* **Delete** removes the row and, for an editable route that Traefik Manager
+- **Delete** removes the row and, for an editable route that Traefik Manager
   really has, records a **pending deletion** (`{hostname, route_ref, with_redirect}`
   in the `Setting` row `proxy.pending_deletes`). A read-only route is never deleted,
   whoever made it; the push checks the route again before it deletes it and drops the
   pending deletion when it is not editable (*left … alone: …*). **Reset to saved** clears the pending deletions (the YAML reconcile
   recreates the hosts).
-* **Enable / disable** and the bulk actions only flip `ProxyHost.enabled`.
+- **Enable / disable** and the bulk actions only flip `ProxyHost.enabled`.
 
 ## Pushing to Traefik Manager
 
@@ -171,7 +171,7 @@ in `services.yaml`) and survives Reset/boot reconcile by hostname.
 | `in_sync` | the route exists; nothing readable differs | nothing |
 | `pending_create` | live-managed, Traefik Manager has no route (never pushed, or removed there) | creates it |
 | `pending_update` | edited here since the last push (fingerprint differs); for a host never pushed from here: readable fields differ from Traefik Manager | updates it |
-| `detached` | **our fingerprint is unchanged but Traefik Manager's live state differs** - someone changed it there | puts our state back |
+| `detached` | **the orchestrator's fingerprint is unchanged but Traefik Manager's live state differs** - someone changed it there | puts the orchestrator's state back |
 | `external` | read only: the linked route cannot be rewritten from the record (`read_only` says why: a failover, a path or pattern rule, another provider, a service the form did not write), or no route reference | only its on/off state (routes in Traefik Manager's files); **content is never overwritten or deleted**, the maintenance page included |
 | `local` | not live-managed | nothing |
 
@@ -192,11 +192,11 @@ has http://a, we have http://b`. Pending deletions are listed separately.
 1. **create** the route if missing (the conflict refusal is repeated; if
    Traefik rejects the new router after verification it is deleted again and
    the host reports the error);
-2. **enable** it first when we want it on and Traefik Manager has it parked;
+2. **enable** it first when the host should be on and Traefik Manager has it parked;
 3. **update** the content (`update_route`) when pending/detached;
 4. ensure the **maintenance-page fallback** for the service (a route rewrite
    drops the middleware);
-5. **disable** LAST (route + redirect companion) when we want it off - and only
+5. **disable** LAST (route + redirect companion) when the host should be off - and only
    if something is still on;
 6. **verify** enabled routes with `verify_route` (skipped for disabled ones);
 7. record `pushed_sig`.
@@ -207,19 +207,19 @@ The result is a per-item list `{target, hostname, action, ok, message}`.
 
 ### API and CLI
 
-* `GET /api/push/status` -> `{"targets": [{"name": "proxy", "reachable": bool,
+- `GET /api/push/status` -> `{"targets": [{"name": "proxy", "reachable": bool,
   "in_sync": n, "pending": [{"hostname", "state", "changes"}], "detached":
   [...], "pending_deletes": [...]}]}`.
-* `POST /api/push` `{"targets": ["proxy"], "hostnames": [...], "dry_run": false}`
+- `POST /api/push` `{"targets": ["proxy"], "hostnames": [...], "dry_run": false}`
   -> `{"results": [...], "summary": {"attempted", "ok", "failed"}}`.
   `dry_run: true` returns what would be done without writing (the UI confirm).
-* `POST /api/push` also takes `"move_config_files": ["host", ...]`: after the
+- `POST /api/push` also takes `"move_config_files": ["host", ...]`: after the
   normal push, those hosts' existing routes are **moved** into the config file
   they resolve to (see [Config files](#config-files-where-a-route-lives)). It is
   the only way a push ever moves a route.
-* `POST /api/registry/save` -> the original keys plus `push_results` and
+- `POST /api/registry/save` -> the original keys plus `push_results` and
   `push` (`{"attempted","ok","failed"}`).
-* `orchestrator-cli proxy status` (exit 1 unless in sync) and
+- `orchestrator-cli proxy status` (exit 1 unless in sync) and
   `orchestrator-cli proxy push [--yes] [--hostname H] [--move-config-file H]`
   (exit 1 if an item failed). Under `DRY_RUN=true` / `PROXY_ADAPTER=dry_run` the push goes through
   the dry-run adapter, which only records what it was given.
@@ -241,14 +241,14 @@ Its toggle only acts on the listed id - a bare name is a **silent no-op that
 still answers 200**, and enabling only finds a route whose disabled-routes
 record is keyed by that id. The adapter therefore:
 
-* keeps `RouteInfo.route_id` / `config_file` and resolves a stored or bare
+- keeps `RouteInfo.route_id` / `config_file` and resolves a stored or bare
   reference against `GET /api/routes` (`id == ref` or `name == ref`; if several
   files hold the same name, the one whose rule matches the host);
-* toggles by the real id and **reads the route back**: if `enabled` is not what
+- toggles by the real id and **reads the route back**: if `enabled` is not what
   was asked it raises `Traefik Manager accepted the request but the route is
   still enabled/disabled` (also for the redirect companion, undoing the first
   toggle);
-* edits (`/save`) with `originalId` = the id and `configFile` = the route's own
+- edits (`/save`) with `originalId` = the id and `configFile` = the route's own
   file (otherwise it would write a second copy into the default file) and
   deletes (`/delete/<id>`) with `configFile` set, so a same-named router in
   another file survives.
@@ -256,10 +256,10 @@ record is keyed by that id. The adapter therefore:
 ### Config files: where a route lives
 
 Traefik Manager (TM) writes every route into one of its dynamic-config files.
-Until now every route this orchestrator created was posted with no `configFile`,
-so it landed in TM's **default** file - the one you see as `_shared`. The
+A route posted with no `configFile` lands in TM's **default** file - the one TM
+shows as `_shared`. The
 convention here is one file per service (`<service-slug>.yml`) with `_shared.yml`
-kept for shared middlewares, so a **new** route is now created in the file named
+kept for shared middlewares, so a **new** route is created in the file named
 by:
 
 1. the host's own **Config file** (form field, `route_options.config_file`), else
@@ -280,10 +280,10 @@ endpoint the `configFile` values of `GET /api/routes` are used instead.
 **What TM does with a file it does not know** (read from its `/save` and
 `resolve_config_path`):
 
-* a name in its `CONFIG_PATHS` / config directory -> that file;
-* a bare name while TM runs with **`CONFIG_DIR`** (`configDirSet: true`) -> TM
+- a name in its `CONFIG_PATHS` / config directory -> that file;
+- a bare name while TM runs with **`CONFIG_DIR`** (`configDirSet: true`) -> TM
   **creates** `<name>.yml` in that directory (and registers it);
-* anything else - a fixed `CONFIG_PATHS` list without that file, or a name with a
+- anything else - a fixed `CONFIG_PATHS` list without that file, or a name with a
   slash - -> TM quietly falls back to its **default file** and answers 200. The
   route would land somewhere nobody asked for.
 
@@ -291,15 +291,15 @@ So the orchestrator checks the name itself and never posts one TM would replace:
 with a fixed `CONFIG_PATHS` it fails with *"Traefik Manager has no config file
 `X` and cannot create it: it can only write to the files in its CONFIG_PATHS
 (`a.yml, b.yml`). Add X to CONFIG_PATHS (or switch to CONFIG_DIR) or pick one of
-the existing files."* - in the form (`422`, field `config_file`, when you typed it
+the existing files."* - in the form (`422`, field `config_file`, when it was typed
 there) and at push time (the item fails, nothing is written, **never a silent
-fall-back to `_shared`**). With `CONFIG_DIR` the file is simply created. A file you
-just added to TM is picked up without waiting for the 30 s catalog cache. After a
+fall-back to `_shared`**). With `CONFIG_DIR` the file is created. A file
+added to TM in the meantime is picked up without waiting for the 30 s catalog cache. After a
 create into a named file the route is read back; if TM put it elsewhere it is
 removed again and the push reports it.
 
 A TM with **one fixed config file** has nothing to choose, so the *template* is not
-applied there (the route goes into that file); a name you typed yourself is still
+applied there (the route goes into that file); a name typed by hand is still
 checked.
 
 The HTTP -> HTTPS companion router (`<route>-redirect`) is always created in the
@@ -324,7 +324,7 @@ another router shares it, from the old file) - the redirect companion **first**
 (it references the main route's service, which would otherwise count as shared and
 stay behind), then the main route. The result is **read back**: exactly one copy of
 each router, in the new file, or the move fails and says where it found them.
-Notes: the route is rewritten from our record like any update; the middlewares on it are
+Notes: the route is rewritten from the orchestrator's record like any update; the middlewares on it are
 kept (the maintenance-page fallback is put back);
 a route that is switched off (parked by TM outside any file), a disabled host and a
 read-only route are refused with a message.
@@ -335,9 +335,9 @@ Every live-managed host carries two stored fields, chosen by the operator and
 **always sent explicitly** to Traefik Manager's `/save` — on create *and* on
 every edit:
 
-* `entry_points` — the Traefik entry points the router listens on
+- `entry_points` — the Traefik entry points the router listens on
   (`web`, `websecure`, ...). Sent as the comma-joined `entryPoints` field.
-* `cert_resolver` — the certificate resolver that issues the route's TLS
+- `cert_resolver` — the certificate resolver that issues the route's TLS
   cert (empty = none). Sent as Traefik Manager's `certResolver` field: the
   resolver's name, or `__none__` (TLS block without a resolver), or
   `__disabled__` (no `tls` block at all — what a route on plain `web` /
@@ -350,7 +350,7 @@ created on a Traefik with entry points `web` / `websecure` / `traefik` was
 accepted and then shown by Traefik Manager as broken —
 `entryPoint "https" doesn't exist · no valid entryPoint for this router` —
 and every *edit* reset a working route's entry points to `https` again. The
-orchestrator now never posts a blank value; an empty selection is refused
+orchestrator never posts a blank value; an empty selection is refused
 before anything is written, in the adapter as well as the API.
 
 **Where the choices come from.** `GET /api/proxy/entrypoints` (admin) returns
@@ -369,12 +369,12 @@ what the live proxy reports, cached for ~30 s (the form's
 
 `source` is `"unavailable"` when Traefik Manager is not configured or Traefik
 behind it cannot be reached; the form then shows a clear warning and a
-free-text comma field (still sent explicitly — nothing is defaulted for you).
+free-text comma field (still sent explicitly — nothing is defaulted silently).
 
-* Entry points: `GET /api/traefik/entrypoints` on Traefik Manager, which proxies
+- Entry points: `GET /api/traefik/entrypoints` on Traefik Manager, which proxies
   Traefik's own `/api/entrypoints` (or answers `502 Traefik API unreachable`,
   which reads as unavailable).
-* Certificate resolvers: the **union** (de-duplicated, stable order) of every
+- Certificate resolvers: the **union** (de-duplicated, stable order) of every
   place one can be seen, each name tagged with the sources that report it
   (`cert_resolver_sources`; the form shows the first as a suffix - `letsencrypt-dns
   (static config)` - and all of them in a tooltip):
@@ -385,8 +385,8 @@ free-text comma field (still sent explicitly — nothing is defaulted for you).
      (`STATIC_CONFIG_PATH` / Settings -> static config path) and that file is
      mounted into **its** container; otherwise `404 {"error": ...}` (`500` when the
      file is not valid YAML). Same API key as every other read, no extra
-     permission. "Not available" is never an error - that source just adds
-     nothing. If your newly added resolver is missing, this is almost certainly
+     permission. "Not available" is never an error - that source adds
+     nothing. If a resolver added to the static config is missing, this is almost certainly
      why: give TM the static config path;
   3. `runtime_router` - `tls.certResolver` of the routers Traefik actually serves
      (`GET /api/traefik/routers`, the same read the access-log collector uses);
@@ -430,7 +430,7 @@ defaults) and set in the form's **Certificate** and **Behaviour** sections:
 | `http_redirect` | off (new hosts: on when the middleware exists and the entry point does not redirect already) | Adds a companion router `<route>-redirect` on the plain-HTTP entry point (`web`, never `traefik`), with the redirect middleware, sharing the main route's service — the same pair a hand-written `proxmox-redirect` / `proxmox` setup has. Needs an HTTPS entry point selected and the middleware to exist in Traefik. **Not made when every plain-HTTP entry point already redirects** (Traefik Manager's way: `entryPoints.web.http.redirections` in the static config, read from `GET /api/traefik/entrypoints`): then a missing companion is no difference, the form says the option is not needed and defaults it off, and Format routes removes an existing companion (shown in its plan). A companion that is there already is left alone until the option is turned off. |
 
 The redirect middleware is **not created by the orchestrator** (a duplicate of
-one defined in your shared config would clash). Define it once, e.g.
+one defined in the shared config would clash). Define it once, e.g.
 
 ```yaml
 http:
@@ -440,7 +440,7 @@ http:
         scheme: https
 ```
 
-or set `TRAEFIK_REDIRECT_MIDDLEWARE` to the name you already use. The form warns
+or set `TRAEFIK_REDIRECT_MIDDLEWARE` to the name already in use. The form warns
 when Traefik does not have it, and the API refuses the option (`422`,
 `http_redirect`).
 
@@ -450,11 +450,11 @@ options) and the route carries the headers middleware named by `TRAEFIK_HSTS_MID
 otherwise). If Traefik has no such middleware it is created when the host is pushed (one year, this host
 only; never overwritten when it exists). Off by default. See docs/pull.md.
 
-Two more things the adapter now gets right on every write:
+Two more things the adapter gets right on every write:
 
-* **The upstream scheme is sent.** An `https://` upstream used to reach Traefik
+- **The upstream scheme is sent.** An `https://` upstream used to reach Traefik
   Manager without a `scheme` and was written as plain `http://`.
-* **`passHostHeader` is always sent explicitly.** Traefik Manager writes
+- **`passHostHeader` is always sent explicitly.** Traefik Manager writes
   `passHostHeader: false` whenever the form field is absent — which was every
   route this orchestrator created. Re-saving an older host (Edit → Save) fixes
   it. The maintenance-page backend service deliberately keeps `false`.
@@ -468,16 +468,16 @@ half-made pair.
 
 Traefik Manager is where a route is really on or off, so:
 
-* **Resync adopts Traefik Manager's state** (enabled/disabled, upstream) for
+- **Resync adopts Traefik Manager's state** (enabled/disabled, upstream) for
   hosts it matches - only when Traefik Manager itself was read; a `partial`
   state is left alone - and a host whose last push still matched is re-stamped,
   so adopted state counts as `in_sync`.
-* The list and the edit page show `tm_state` (`enabled` / `disabled` /
-  `partial`) next to the push status. A difference between that and our flag is
+- The list and the edit page show `tm_state` (`enabled` / `disabled` /
+  `partial`) next to the push status. A difference between that and the orchestrator's flag is
   a `detached` (or, for an external route, pending) host.
-* The push switches every route that serves the hostname for an `external`
+- The push switches every route that serves the hostname for an `external`
   host (its separate `…-redirect` router included) and the route plus its
-  `-redirect` companion for one of ours - using the real ids and verifying each
+  `-redirect` companion for one the orchestrator owns - using the real ids and verifying each
   toggle.
 
 ### Validation — at edit time, before anything is stored
@@ -496,27 +496,27 @@ renders each message next to its field *and* as a toast, the CLI prints
 | `entry_points` | non-empty; each must exist on the live Traefik when it can be read (`Entry point "https" does not exist on this Traefik. Available: web, websecure, traefik`); the internal `traefik` entry point (API/dashboard) is refused |
 | `cert_resolver` | when given and the known list is available, must be in it |
 | `route_options` | `skip_upstream_tls_verify` needs an `https://` upstream; `tls_sans` needs `tls_main`; certificate names must be valid hostnames (`*.` allowed) and need a cert resolver and a TLS entry point; `http_redirect` needs an HTTPS entry point selected and the redirect middleware to exist in Traefik |
-| conflict (create, or a hostname change) | refused if Traefik Manager (or any other Traefik provider) already has a router for that hostname, or a route with the name we would create — it names the existing router and suggests Resync to adopt it. A route this orchestrator did not create is never silently overwritten |
+| conflict (create, or a hostname change) | refused if Traefik Manager (or any other Traefik provider) already has a router for that hostname, or a route with the name the orchestrator would create — it names the existing router and suggests Resync to adopt it. A route this orchestrator did not create is never silently overwritten |
 
 When the live entry-point list cannot be read only the *shape* is checked and
-what you typed is trusted.
+the typed value is trusted.
 
 ### Verification and rollback (at push time)
 
 Traefik Manager accepts a router that Traefik then refuses, so after a push
 writes a route the runtime router is polled (`GET /api/traefik/routers`, every
 ~0.5 s for up to ~5 s) until it is `enabled` with no `error` and bound to the
-entry points just written (`orchestrator.adapters.proxy.verify.verify_route`,
+entry points written (`orchestrator.adapters.proxy.verify.verify_route`,
 also what the list's **Router** status and Resync use):
 
-* **Create, router rejected** - the route just created is deleted again on
+- **Create, router rejected** - the route created by the push is deleted again on
   Traefik Manager (best effort), the item reports Traefik's own text, the host
   keeps its DB row and stays `pending_create`.
-* **Update, router rejected** - the new configuration is kept (the previous one
+- **Update, router rejected** - the new configuration is kept (the previous one
   cannot be safely guessed); the item is a failed `verify` with Traefik's
   message, the fingerprint is **not** recorded (the host stays pending) and the
   list shows the router red until fixed.
-* **Cannot verify** - the runtime list is unreadable or Traefik has not loaded
+- **Cannot verify** - the runtime list is unreadable or Traefik has not loaded
   the router within the window: the item succeeds with a "could not verify ..."
   note.
 
@@ -528,7 +528,7 @@ loaded` or `router unverified`.
 
 *Redirects to the raw LAN IP* (`passHostHeader: false`, written by routes created
 before route options existed): **Edit** the host and **Save** — `Pass the visitor's
-Host header` is on by default and is now written explicitly.
+Host header` is on by default and is written explicitly.
 
 A route that already shows `entryPoint "https" doesn't exist` (created before
 this change) is fixed from the dashboard: **Edit** the host, tick the entry point
@@ -560,14 +560,14 @@ Whether a host's route is **rewritten from its record** is decided by the route'
 it or how it is named. A route is editable when Traefik Manager's route form can write it
 without losing anything:
 
-* it is in Traefik Manager's files (another provider's router is read only, not even
+- it is in Traefik Manager's files (another provider's router is read only, not even
   switched off from here);
-* its rule is one plain `Host(...)` (a path, method or pattern rule would be lost);
-* it points at a service the form wrote: its own `<router>-service`, or the one Traefik
+- its rule is one plain `Host(...)` (a path, method or pattern rule would be lost);
+- it points at a service the form wrote: its own `<router>-service`, or the one Traefik
   Manager shares from another route of the same file with the same backend (the form
   writes and edits `<router>-service`; a route pointing at another service would have it
   replaced);
-* that service has one server (several are edited as its backends, *Edit backends*).
+- that service has one server (several are edited as its backends, *Edit backends*).
 
 A `<name>-redirect` router is editable with the route it redirects for. Anything else is
 **read only** (`external`, with the reason in the host's `read_only`): read, shown,
@@ -580,7 +580,7 @@ Names are used in one place only, where there is nothing to read: when the linke
 has vanished, or Traefik Manager cannot be read, a route is created again from the record
 only when it would come back the same - its reference is the name a create gives this
 hostname (or the `orchestrator-` one older versions gave). Otherwise the host reads *the
-linked route … no longer exists*.
+linked route … is gone*.
 
 A route the orchestrator makes (create, Format routes, Move to file) is named the way
 Traefik Manager's own form names one: the hostname with dashes, `app-example-com` for
@@ -596,10 +596,9 @@ has no service any more).
 /api/proxy-hosts/{id}/adopt-route`, the assistant's `adopt_route`) points a record at the
 route serving its hostname in two cases:
 
-* the route it is linked to is gone and another route serves the hostname now (a failover that
-  replaced it), shown as *served by the route … now (the route this host was linked to is
-  gone)*;
-* the record names no route at all (`route_ref` empty) while one serves the hostname, shown as
+- the route it is linked to is gone and another route serves the hostname instead (a failover that
+  replaced it), shown as `served by the route … now (the route this host was linked to is gone)`;
+- the record names no route at all (`route_ref` empty) while one serves the hostname, shown as
   *… found by its hostname only*. Such a record is still matched by its hostname everywhere (sync,
   linked state), so it never reads as "gone" while it is served; adopting stores the link so a
   restart keeps it (`services.yaml` is saved with it).
@@ -610,7 +609,7 @@ Only the orchestrator's record changes: nothing is written to Traefik Manager. T
 Switching `router_provider` away from `traefik` (or clearing the upstream) on a
 host with an editable route records a pending deletion for it.
 
-The maintenance-fallback middleware sync (further down) now also runs at push
+The maintenance-fallback middleware sync (further down) also runs at push
 time, per host, instead of on every edit.
 
 ## Enabling and disabling a host
@@ -625,7 +624,7 @@ true) and the YAML field `enabled` on a proxy host (default `true`).
 **All of these change the DB only.** The change is `pending` until a push
 (Save to YAML, Push now, `proxy push`); until then Traefik keeps serving the
 route and the list says "Disabled here - Traefik Manager still serves the route
-until you push."
+until the next push."
 
 **What the push does.** Traefik Manager's
 `POST /api/routes/<route_id>/toggle` with `{"enable": true|false}` (same
@@ -635,12 +634,12 @@ router - and its service, unless another router still uses it - out of the
 config file into Traefik Manager's own `disabled_routes` settings store;
 enabling writes them back unchanged. While disabled:
 
-* Traefik itself has no runtime router for it. The list shows `disabled` in the
+- Traefik itself has no runtime router for it. The list shows `disabled` in the
   Traefik column and `route disabled` as the router verdict, never `missing` /
   `router not loaded`.
-* Traefik Manager's `GET /api/routes` still lists it, with `"enabled": false`
-  (`RouteInfo.enabled`), so Resync still recognises the route as ours.
-* `POST /delete/<id>` also removes a disabled route.
+- Traefik Manager's `GET /api/routes` still lists it, with `"enabled": false`
+  (`RouteInfo.enabled`), so Resync still recognises the route as the orchestrator's.
+- `POST /delete/<id>` also removes a disabled route.
 
 **The redirect companion.** When `route_options.http_redirect` is on, the
 `<route>-redirect` router is toggled with it: on disable the redirect goes first
@@ -659,14 +658,14 @@ that probe would fail for no reason - and it may be `required`.
 
 Allowed. Traefik Manager's `/save` keeps an edited disabled route parked when
 `originalId` is its id, and the push orders the work safely: enable first (when
-we want it on), update, disable **last** - re-reading the routes first and
+the host should be on), update, disable **last** - re-reading the routes first and
 switching off anything an update brought back to life (for example a freshly
 created redirect companion). Wake on hit is a local setting and works on a
 disabled host as before.
 
 ## Drift detection: Traefik Manager preferred, direct Traefik API as fallback
 
-**Traefik Manager** (https://github.com/chr0nzz/traefik-manager) now runs
+**Traefik Manager** (<https://github.com/chr0nzz/traefik-manager>) runs
 on the gateway alongside Traefik and is the stated source of truth for
 proxy routes — it manages the same one-file-per-service
 `/etc/traefik/dynamic/` layout [gateway_traefik_migration.md](gateway_traefik_migration.md)
@@ -678,21 +677,18 @@ talks to it through `orchestrator.adapters.proxy` — a `ProxyAdapter` ABC
 other external system in this app already follows
 (`orchestrator.adapters.{power,proxmox,pbs}` — see `docs/architecture.md`).
 
-This used to be two standalone modules kept deliberately outside
-`orchestrator.adapters` — a thin REST client and the maintenance-middleware
-logic built on top of it — reasoned at the time as "nothing to
-dry-run/start/stop here, just short-lived HTTP calls" (there being only one
-real proxy backend to support). That reasoning no longer holds now that the
+The REST client and the maintenance-middleware logic live in
+`orchestrator.adapters`: "nothing to dry-run/start/stop here, only
+short-lived HTTP calls" is true, but the
 actual requirement is multiple interchangeable proxy backends (today:
 Traefik Manager; someday: bare Traefik, NPM, Pangolin) — formalizing the
 seam as a real adapter means a second backend is additive later, not a
 rewrite of every caller. See `docs/roadmap.md`'s "generalize the adapter
 pattern" entry. `TraefikManagerProxyAdapter.start`/`stop` are still no-ops —
-every call still builds its own short-lived `httpx.AsyncClient`, same
-reasoning as before, it just no longer implies "don't make this an
-adapter."
+every call builds its own short-lived `httpx.AsyncClient`, which does
+not argue against an adapter.
 
-The read path (drift detection below, and Resync further down) now prefers
+The read path (drift detection below, and Resync further down) prefers
 Traefik Manager's `GET /api/routes` — one call, returning routers,
 services *and* middlewares together — over the direct-Traefik-API path
 this section used to describe exclusively:
@@ -704,7 +700,7 @@ this section used to describe exclusively:
 | Neither set | Disabled — `live_status` is always `unknown`; Resync answers `503` |
 
 **Why the direct-API path was kept as a fallback instead of being retired
-outright**, now that Traefik Manager is the stated source of truth: it
+outright**, with Traefik Manager as the stated source of truth: it
 costs nothing to keep working, an operator could still run this
 orchestrator against a gateway that only exposes Traefik's bare API
 without Traefik Manager in front of it (e.g. mid-migration, or a simpler
@@ -742,9 +738,9 @@ it:
 
    or the CLI equivalent `--api=true`. **Do not set `--api.insecure=true` on
    a public-facing entrypoint.** Traefik's API/dashboard has no authentication
-   of its own — anyone who can reach it can read your full router/service
+   of its own — anyone who can reach it can read the full router/service
    topology. Bind it to an internal-only entrypoint, a loopback/LAN-only
-   listener, or front it with a Traefik `BasicAuth` middleware. If you do add
+   listener, or front it with a Traefik `BasicAuth` middleware. When adding
    a `BasicAuth` middleware in front of the API, pair it with
    `TRAEFIK_API_USERNAME` / `TRAEFIK_API_PASSWORD` below.
 
@@ -766,7 +762,7 @@ not on a background schedule, and nothing is cached across requests.
 `GET /api/http/routers` on Traefik's API returns every HTTP router, each with
 a `rule` string such as:
 
-```
+```text
 Host(`app.example.lan`) || Host(`app-alt.example.lan`)
 ```
 
@@ -778,9 +774,9 @@ on the dashboard:
 
 | `live_status` | Meaning |
 |---|---|
-| `matched` | A live Traefik router's rule covers this hostname right now. |
+| `matched` | A live Traefik router's rule covers this hostname at the last poll. |
 | `missing` | Traefik was reachable, but no router covers this hostname — check for a typo, config drift, or a host that was never actually added to Traefik. |
-| `unknown` | Neither `TRAEFIK_MANAGER_URL` nor `TRAEFIK_API_URL` is set, or the configured one's poll failed (network error, timeout, bad response). Deliberately **not** the same as `missing` — this means "we don't know", not "it's not there". |
+| `unknown` | Neither `TRAEFIK_MANAGER_URL` nor `TRAEFIK_API_URL` is set, or the configured one's poll failed (network error, timeout, bad response). Deliberately **not** the same as `missing` — this means "not known", not "it's not there". |
 
 A poll failure (Traefik down, unreachable, wrong credentials, non-JSON
 response, etc.) is logged and degrades to `unknown` for every host — it never
@@ -799,12 +795,12 @@ nothing pushed — whichever of the two sources answers it. It does **not**:
 - reconcile automatically — an operator still edits `ProxyHost` records by
   hand and decides what to do about a `missing` one.
 
-Traffic, request counts and latency now ARE tracked, via Traefik's
+Traffic, request counts and latency ARE tracked, via Traefik's
 Prometheus metrics endpoint — see [traffic_metrics.md](traffic_metrics.md).
 That is a separate, independent read path (`/metrics`, not `/api/http/*`)
 with its own poller; it does not change anything described above.
 
-That "real config push" phase has now arrived, scoped narrowly — see
+That "real config push" phase exists, scoped narrowly — see
 ["Maintenance-page fallback"](#maintenance-page-fallback-never-overwrite-an-existing-traefik-config)
 below. It is not a general Traefik config editor: it manages exactly one
 middleware name on exactly the routes a linked `ProxyHost` identifies, via
@@ -812,7 +808,7 @@ Traefik Manager's API rather than SSH or shared storage.
 
 Other options considered and not built here because Traefik's own API is
 quicker to turn on and sufficient for this (Prometheus metrics, the other
-option originally listed here, now IS built — see
+option originally listed here, IS built — see
 [traffic_metrics.md](traffic_metrics.md)):
 
 - **Access logs** (`accessLog`, JSON format): per-request host, router,
@@ -849,8 +845,8 @@ database.
 Manager (on Save to YAML / Push now); Resync is the opposite direction. It is the
 **bulk/catch-up path**: importing routes that exist on
 Traefik Manager but have no local `ProxyHost` yet (the "Discovered"
-table), and catching real drift — a local record whose `upstream` was
-changed by someone editing Traefik Manager directly, bypassing this app
+table), and catching real drift — a local record whose `upstream`
+someone changed by editing Traefik Manager directly, bypassing this app
 entirely. Nothing about what Resync itself does (below) changed.
 
 ### What it does
@@ -860,7 +856,7 @@ entirely. Nothing about what Resync itself does (below) changed.
    URL, and router name. Via Traefik Manager this is one `GET /api/routes`
    call; via the direct API it is `/api/http/routers` **and**
    `/api/http/services` (the second to resolve each router's Traefik
-   *service* reference — not our own `Service` model, an unfortunate name
+   *service* reference — not the orchestrator's own `Service` model, an unfortunate name
    collision — to the backend URL(s) it is currently load-balancing to).
 2. For every existing `ProxyHost` whose `hostname` matches a live router:
    - `upstream` is **overwritten** with the backend URL Traefik reports.
@@ -876,7 +872,7 @@ entirely. Nothing about what Resync itself does (below) changed.
    - `router_provider` and `extra` are **never** touched by Resync.
 3. For every live router hostname with **no** matching `ProxyHost.hostname`,
    nothing is written to the database. `ProxyHost.service_id` is required
-   (see above) and Traefik has no concept of our `Service` entity, so
+   (see above) and Traefik has no concept of the orchestrator's `Service` entity, so
    Resync can never safely invent one. Instead the hostname, its resolved
    upstream and its Traefik router name are returned in the response's
    `discovered` list — a staging area that exists only for the duration of
@@ -910,17 +906,17 @@ more useful than a fake success.
 concept — it would be invented, not read. `extra` isn't touched because it
 holds operator-authored metadata (e.g. middleware lists) that Traefik's API
 doesn't expose at all. `upstream`, by contrast, is exactly the piece Traefik
-*can* tell us authoritatively — so Resync treats it as the field Traefik
+*can* report authoritatively — so Resync treats it as the field Traefik
 owns once a host is matched, and a manually-typed `upstream` on a matched
 host should be expected to be replaced the next time someone clicks Resync.
 
 ## Feeding Traefik's view into the service's own HEALTH verdict
 
-Everything above is visible on a proxy's Proxy hosts tab, but until now it was
-invisible to a service's own HEALTH page: a route that Traefik had quietly
+Everything above is visible on a proxy's Proxy hosts tab; the auto-managed probe
+brings it to a service's own HEALTH page: a route that Traefik had quietly
 dropped never showed up as a probe result on the service it fronts.
 
-Linking a `ProxyHost` to a `Service` now automatically gives that service a
+Linking a `ProxyHost` to a `Service` automatically gives that service a
 diagnostic `http` probe that checks the public route *through the gateway*,
 named `traefik:<hostname>` — e.g. a `ProxyHost` for `media.example.com`
 linked to the `example-media` service gets a probe named
@@ -937,15 +933,15 @@ config:
 This is exactly the `url` + `host_header` shape every hand-written proxied
 HTTP probe in `services.yaml` already uses (see
 [probing_through_a_gateway.md](probing_through_a_gateway.md)) — no new probe
-kind, just one created for you from data the orchestrator already has.
+kind, only one created from data the orchestrator already has.
 
-`expect_status` accepts any 2xx or 3xx, and 401 / 403, not just `200`. This
+`expect_status` accepts any 2xx or 3xx, and 401 / 403, not only `200`. This
 probe answers "is Traefik routing this host to a live backend at all", not
 "does the app's homepage render" — it always hits the bare root path `/`,
 which for a real app very often redirects or sits behind a login wall. Both
 still prove the route works. Everything else fails: a **404** is what Traefik
 answers when no router matches the host (a missing or misnamed route), so it
-is no longer taken as "up", and neither are other 4xx or any 5xx (Traefik's
+is not taken as "up", and neither are other 4xx or any 5xx (Traefik's
 "no backend" / "bad gateway", or the app erroring). An app whose root really
 is a 404 needs its own probe on a path that exists.
 
@@ -966,12 +962,12 @@ or the proxy when those are the cause - see [notifications.md](notifications.md)
 
 `expect_status` takes status codes (`200`) and whole classes (`"2xx"`), in
 any probe. Probes created with the old 200-499 list are rewritten to the new
-one once, at startup (`traefik_probes.tighten_old`); a list you changed by hand
+one once, at startup (`traefik_probes.tighten_old`); a list changed by hand
 is left alone.
-If you want this probe to validate something more specific, edit it by hand
-same as any other probe — but note that a manual edit is **not** preserved:
+To make this probe validate something more specific, edit it by hand
+same as any other probe — but a manual edit is **not** preserved:
 the next Resync (or any create/update touching that `ProxyHost`) recomputes
-this probe's config from scratch and overwrites it. If you need a
+this probe's config from scratch and overwrites it. For a
 permanently customized check for a proxied route, give it a different name
 than `traefik:<hostname>` so this sync never touches it, and leave the
 auto-managed one as the route-reachability signal it's meant to be.
@@ -1002,10 +998,10 @@ host is undone by the next sync - enable the host instead.
 **It never gates anything by default.** The probe is always created with
 `required=false` — a service can have several `ProxyHost` records (two
 hostnames fronting the same app, say) and none of them individually has to
-be reachable for the service to be judged HEALTHY. If you want one specific
+be reachable for the service to be judged HEALTHY. To make one specific
 route's reachability to actually block backups / mark the service FAILED,
 flip `required` to `true` on that one probe from the probe-edit UI on the
-service's detail page, the same way you would for any other probe. There is
+service's detail page, the same way as for any other probe. There is
 no separate "severity" concept — `required` is the only knob, reused.
 
 A dead gateway still reads as UNKNOWN downstream, not FAILED, the same way
@@ -1046,7 +1042,7 @@ other optional integration in this app.
 
 The orchestrator already renders a self-refreshing "starting up" page and
 fires the wake pipeline at `GET /maintenance/{service_slug}`
-(`orchestrator.web.routers.maintenance`) — but until now, Traefik had to be
+(`orchestrator.web.routers.maintenance`) — but without this sync, Traefik has to be
 hand-configured, per service, to actually send a visitor there when the
 real backend is down. This feature closes that gap automatically for every
 `ProxyHost` linked to a `Service`, using Traefik's own `errors` middleware
@@ -1065,12 +1061,12 @@ below).
 
 Two settings (see `docs/architecture.md` for the full table):
 
-* `TRAEFIK_MANAGER_URL` + `TRAEFIK_MANAGER_API_KEY` — also used for the
+- `TRAEFIK_MANAGER_URL` + `TRAEFIK_MANAGER_API_KEY` — also used for the
   read-path swap above, and the ONE hard requirement for `PROXY_ADAPTER` to
   resolve to `TraefikManagerProxyAdapter` at all (`PROXY_ADAPTER=traefik_manager`
   with this left blank falls back to `DryRunProxyAdapter`, loudly — see
   `orchestrator.adapters.factory.build_adapters`).
-* `ORCHESTRATOR_PUBLIC_URL` — this orchestrator's own address **as
+- `ORCHESTRATOR_PUBLIC_URL` — this orchestrator's own address **as
   reachable from the gateway VM**, e.g. `http://10.0.0.5:8000`. This is
   what Traefik's `errors` middleware sends the failed request to. Unlike
   `TRAEFIK_MANAGER_URL`, leaving this blank does NOT change which adapter
@@ -1100,12 +1096,12 @@ as every other optional integration in this app.
    router+service PAIR, with no supported way to write a bare service with
    no router.
 
-   **Naming trap**: Traefik Manager names the router after what you send as
+   **Naming trap**: Traefik Manager names the router after what is sent as
    `serviceName` but names the *service* `<serviceName>-service`. The
    `errors` middleware must therefore say
    `service: orchestrator-maintenance-backend-service`. A reference to a name
    that does not exist makes Traefik drop the routers in that config file —
-   every host in it answers 404. The sync state now checks this too: a
+   every host in it answers 404. The sync state checks this too: a
    `maintenance-*` middleware whose `errors.service` is not a listed service
    shows the host as desynced ("missing or broken"), and a Save to YAML /
    Push now rewrites the middleware with the right reference.
@@ -1144,7 +1140,7 @@ as every other optional integration in this app.
    `status` is only what Traefik itself answers when it cannot reach the
    backend: 502 Bad Gateway (connection refused, no route to the host), 503
    Service Unavailable (no server to send it to) and 504 Gateway Timeout (a
-   guest that is off often just does not answer). That is enough to catch a
+   guest that is off often does not answer). That is enough to catch a
    sleeping/off backend; a `forwardAuth`-based health check was considered
    and explicitly rejected as unnecessary complexity for the same outcome.
 
@@ -1173,7 +1169,7 @@ as every other optional integration in this app.
    name is appended to that route's `middlewares:` list via the raw-YAML
    read-modify-write pair**, never `POST /save`:
 
-   ```
+   ```text
    GET /api/routes/{id}/raw  ->  parse YAML
                               ->  append the name to middlewares: if absent
                               ->  POST /api/routes/{id}/raw with the full content
@@ -1199,7 +1195,7 @@ as every other optional integration in this app.
 ### Lifecycle
 
 Mirrors the existing auto-managed Traefik probe's lifecycle (above), but the
-Traefik Manager side no longer runs on an edit: it runs **at push time**
+Traefik Manager side does not run on an edit: it runs **at push time**
 (`registry/proxy_push.py`), per host, whenever a push created/updated/enabled
 its route (a route rewrite drops the middleware, so it is re-applied). A
 service re-link is part of the host's fingerprint, so it is a pending update.
@@ -1217,24 +1213,24 @@ maintenance page until its route is editable. A deleted host's
 middleware name is removed when its pending deletion is pushed. The meaning of
 each case:
 
-* **Create** a linked `ProxyHost` → ensure the shared backend service +
+- **Create** a linked `ProxyHost` → ensure the shared backend service +
   this service's middleware exist, inject the middleware name into every
   route matching the hostname.
-* **Rename** the hostname (same service) → remove the (unchanged,
+- **Rename** the hostname (same service) → remove the (unchanged,
   slug-named) middleware name from the OLD hostname's routes, inject it
   into the NEW hostname's routes.
-* **Re-link** to a different service → the middleware name is slug-based,
+- **Re-link** to a different service → the middleware name is slug-based,
   so a different service means a different middleware: remove the OLD
   slug's middleware name from the hostname's routes, ensure the NEW slug's
   middleware, inject it.
-* **Unlink** (`service_id` cleared) or **delete** the `ProxyHost` → remove
+- **Unlink** (`service_id` cleared) or **delete** the `ProxyHost` → remove
   the middleware name from the (old) hostname's routes.
 
 **On unlink/delete, the middleware DEFINITION itself is deliberately left
 in place** (orphaned-but-harmless), not deleted. Deleting it would first
 need to confirm no OTHER route still references it
 (`POST /delete-middleware/{name}` answers `409` otherwise, naming the
-routers that do), and the next create/re-link for the same slug would just
+routers that do), and the next create/re-link for the same slug would
 recreate it anyway — so this module trades a harmless unreferenced
 middleware definition for not having to do that extra round trip. An
 operator who wants the gateway's config file fully clean of a removed
@@ -1250,7 +1246,7 @@ file, target `traefik_manager:<name>`.
 
 ### The rule is checked on the live route, and failures are shown
 
-The sync state does not just trust "the push ran". Traefik Manager lists each
+The sync state does not only trust "the push ran". Traefik Manager lists each
 route's middlewares (`GET /api/routes`), and a host whose live, enabled, HTTPS
 route lacks `maintenance-<service>` is marked **desynced** with the change
 *"maintenance page rule missing or broken on the live route"* - for routes this
@@ -1273,9 +1269,9 @@ effect, such as `orchestrator-cli proxy resync-maintenance`.)
 Per service (edit page, `service update --wake-trigger`, YAML `wake_trigger`, bulk
 "Set wake trigger"), once **Wake on hit** is on for the service and its node:
 
-* **call** (the default, and how it always behaved) — any request that reaches the
+- **call** (the default, and how it always behaved) — any request that reaches the
   maintenance page starts the service. Nothing to press.
-* **button** — the page says the service is offline and shows a **Start** button;
+- **button** — the page says the service is offline and shows a **Start** button;
   a plain request starts nothing. Use it where scrapers, uptime monitors or apps
   that poll the URL would otherwise keep waking the service. The traffic-driven
   auto-wake skips these services too.
@@ -1288,7 +1284,7 @@ URL from the browser with that token in the `X-Orchestrator-Wake` header, which
 Traefik passes on to the page, and the page starts the wake. Clients that do not run
 the page's script never send it. This relies on Traefik forwarding the original
 request headers to the error page; if pressing Start only reloads the same page,
-that is not happening on your Traefik version.
+that is not happening on the installed Traefik version.
 
 ### Fail-open, by design
 
@@ -1306,7 +1302,7 @@ Because this sync only runs when a push touches a host,
 two situations leave a host without the middleware, with no automatic way
 to notice or fix it:
 
-1. **The settings were just turned on.** `TRAEFIK_MANAGER_URL` and
+1. **The settings were turned on after the host existed.** `TRAEFIK_MANAGER_URL` and
    `ORCHESTRATOR_PUBLIC_URL` were unset when a `ProxyHost` was created, and
    got set later (see docs/roadmap.md's "Quick fix" entry) — every host
    that already existed at that point never had a sync attempt made for
@@ -1319,7 +1315,7 @@ host once, with its current `(hostname, service_slug)` as both the old and
 new value — the same no-op "re-sync" shape the create/update lifecycle
 hooks above already use for a host whose hostname and service haven't
 changed. Hand-editing every row once (an edit that doesn't actually change
-anything, just to re-trigger the hook) works, but doesn't scale past a
+anything, only to re-trigger the hook) works, but doesn't scale past a
 couple of hosts, so there's a dedicated command instead:
 
 ```bash
@@ -1352,14 +1348,14 @@ every linked host's middleware exists on the new instance.
 
 ### What this is not
 
-* Not a general Traefik/Traefik-Manager config editor — it manages exactly
+- Not a general Traefik/Traefik-Manager config editor — it manages exactly
   one middleware name, on exactly the routes matching one `ProxyHost`'s
   hostname, and one shared backend service. Nothing else on those routes,
   and no OTHER route, is ever touched.
-* Not a health check of its own — it relies entirely on Traefik's own
+- Not a health check of its own — it relies entirely on Traefik's own
   `errors` middleware semantics (a dead backend already reads as a 5xx to
   it); no separate polling or `forwardAuth` call is made by this feature.
-* Not required for the maintenance page itself to work — `GET
+- Not required for the maintenance page itself to work — `GET
   /maintenance/{service_slug}` has existed since an earlier phase and keeps
   working exactly as before however a visitor arrives at it (a hand-wired
   Traefik `errors` middleware, a reverse proxy elsewhere, or a direct hit).
@@ -1383,7 +1379,7 @@ It comes from one read of Traefik Manager (`ProxyAdapter.read_inventory`): `GET 
 answer also names the composite services Traefik Manager manages), `GET /api/traefik/entrypoints`
 (middlewares an entry point applies to every request, and its redirect) and `GET /api/tls-options`.
 Each part is read on its own; one that fails is named and the rest is still shown (a Traefik
-Manager without one of these endpoints is simply not asked). TCP and UDP routers are kept as names
+Manager without one of these endpoints is not asked). TCP and UDP routers are kept as names
 and rules only. Servers transports are known by name only, unless the **Traefik API** connection
 is set: then their `serverName` and `insecureSkipVerify` are read from Traefik
 (`/api/http/serversTransports`). The read is kept 20 s per proxy (*Read again* reads at once).
@@ -1505,7 +1501,7 @@ file.
 
 A host whose linked route is gone from Traefik Manager while another route serves its
 hostname - a hand-written failover that took its place, say - is not "re-created" next to it.
-It reads `external`, *served by the route <name> now*, with nothing to push. **Adopt the route that serves it**
+It reads `external`, `served by the route <name> now`, with nothing to push. **Adopt the route that serves it**
 (the row's ⋯, `POST /api/proxy-hosts/{id}/adopt-route`) points the host at that route; *Resync
 from Traefik* does the same for every such host. Audited as `proxy_host.route_adopted`. A host
 that was never pushed and finds its hostname taken still gets the push's refusal instead.

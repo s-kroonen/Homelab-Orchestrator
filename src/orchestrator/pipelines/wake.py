@@ -15,7 +15,7 @@ and :meth:`execute` (the actual work, run detached from the request that
 triggered it) because a cold node can legitimately take minutes to become
 healthy, and the web layer that fires this must return immediately — see
 ``web/routers/wake.py``. ``run_for_service`` is the synchronous combination
-of both, for the CLI and anything else that wants to just wait.
+of both, for the CLI and anything else that only wants to wait.
 """
 
 from __future__ import annotations
@@ -64,7 +64,7 @@ log = get_logger(__name__)
 def live_holds(state: NodeState | None, now: datetime | None = None) -> list[dict[str, Any]]:
     """The holds on a node that still count: released ones are gone from the list, and
     one past its ``until`` (its release never came: the process that took it restarted)
-    no longer counts. A hold from before holds had an ``until`` counts until the next
+    does not count. A hold from before holds had an ``until`` counts until the next
     start-up clears it (:func:`orchestrator.pipelines.interrupted.clear_stale_holds`)."""
     if state is None or state.hold_count <= 0:
         return []
@@ -156,7 +156,7 @@ def wake_is_unsupported(node: Node | None) -> bool:
     what "unsupported" means.
 
     Deliberately does NOT check whether the node happens to already be
-    online right now (that would need an async Proxmox call, and this is
+    online at that moment (that would need an async Proxmox call, and this is
     used from synchronous contexts). A node that's already on but has no
     `power_mgr_target` set is a real, if unusual, data gap — this still
     flags it, trading a rare false positive (it would have "woken"
@@ -284,7 +284,7 @@ class WakePipeline:
         one, when either is true:
 
         * it's still RUNNING, or
-        * it just ended (success or failure) and ``wake_retry_cooldown_s``
+        * it ended (success or failure) and ``wake_retry_cooldown_s``
           hasn't passed yet.
 
         Returns ``(run, started_new)``.
@@ -293,7 +293,7 @@ class WakePipeline:
         than :meth:`start` directly. The cooldown matters as much as the
         RUNNING check: without it, a wake that fails fast gets re-triggered by
         every visitor request that lands on it during an outage — Traefik's
-        errors middleware routes ALL of them here, not just page reloads — so
+        errors middleware routes ALL of them here, not only page reloads — so
         a real failure (say, a non-quorate cluster) would hammer the power
         manager with a fresh wake command every request instead of surfacing
         once and cooling down.
@@ -309,7 +309,7 @@ class WakePipeline:
             if latest is not None and latest.status is PipelineStatus.RUNNING:
                 if not self._abandoned(session, latest):
                     return latest, False
-                # Closed just now as abandoned: no cooldown, start a fresh one below.
+                # Closed a moment ago as abandoned: no cooldown, start a fresh one below.
             elif latest is not None and latest.finished_at is not None:
                 # finished_at is written as UTC (see _finish), but SQLite
                 # drops tzinfo on round-trip while an in-memory object
@@ -447,7 +447,7 @@ class WakePipeline:
         What the backup pipeline calls for every prerequisite and target. It
         goes through :meth:`get_or_start`, so a backup that needs a node a
         visitor (or another backup) is already waking JOINS that wake instead
-        of firing a second one, and a wake that just finished inside the
+        of firing a second one, and a wake that finished inside the
         cooldown is reused rather than repeated.
 
         * a new run is executed inline on ``session`` via :meth:`_run`, which
@@ -507,7 +507,7 @@ class WakePipeline:
         return bool(guest and guest.status == "running")
 
     async def prior_state(self, session: Session, slug: str) -> PriorState | None:
-        """What is up RIGHT NOW for ``slug``'s node and guest - read before a backup
+        """What is up AT THIS MOMENT for ``slug``'s node and guest - read before a backup
         wakes anything, so it can later put things back. ``None`` when Proxmox
         cannot be asked (then nothing is recorded and nothing is turned off)."""
         service = session.exec(select(Service).where(Service.slug == slug)).one_or_none()
@@ -555,7 +555,7 @@ class WakePipeline:
     @staticmethod
     def wakes_since(session: Session, node: Node, since: datetime, *, exclude: set[int]) -> int:
         """Wake runs for services on ``node`` that someone ELSE started after
-        ``since`` - a visitor or another backup who now needs it."""
+        ``since`` - a visitor or another backup who needs it in the meantime."""
         runs = session.exec(select(PipelineRun).where(PipelineRun.kind == PipelineKind.WAKE)).all()
         count = 0
         for run in runs:
@@ -829,7 +829,7 @@ class WakePipeline:
         )
         if not status.succeeded:
             if await self._guest_running(node, eg.guest_id):
-                # Proxmox's own boot sequence got there first: that is what we wanted.
+                # Proxmox's own boot sequence got there first: that is the wanted outcome.
                 steps.record("guest_start", "already_running", detail={"vmid": eg.guest_id})
                 return
             raise WakeError(
@@ -853,8 +853,8 @@ class WakePipeline:
     async def _wait_autostart(
         self, session: Session, steps: StepRecorder, node: Node, vmid: int, deadline: float | None
     ) -> bool:
-        """The node just booted and Proxmox starts this guest itself: wait for it. True when it
-        came up; False to start it ourselves (it does not start at boot, or it is late)."""
+        """The node booted a moment ago and Proxmox starts this guest itself: wait for it. True when it
+        came up; False to start it from here (it does not start at boot, or it is late)."""
         from orchestrator.registry import boot
 
         row = boot.setting_for(session, node.name, vmid)
