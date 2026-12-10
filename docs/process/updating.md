@@ -60,6 +60,27 @@ A plain `copier update --trust --vcs-ref <tag>` from v0.3.0 on stays correct: a 
 `scripts/post-update` after the merge. It does not run the Spec Kit preset, `scripts/setup` or the
 report.
 
+## When an update stops after Copier
+
+`copier update` replaces the standard files before the post steps run. A project on v0.4.0 or older
+runs the old `scripts/update-standard` over the replaced file, and bash stops with `syntax error near
+unexpected token`; the cause is fixed from v0.4.1 on. Start such an update from a copy:
+
+```bash
+cp scripts/update-standard "${TMPDIR:-/tmp}/update-standard"
+bash "${TMPDIR:-/tmp}/update-standard" APP-12 --to vX.Y.Z
+```
+
+When an update already stopped after Copier finished (the merge ran, the report did not):
+
+1. Check `_commit` in `.copier-answers.yml`: it names the new version when Copier finished.
+2. Look for conflict markers: `git grep -nE '^(<<<<<<<|>>>>>>>) '` and `find . -name '*.rej'`. Resolve
+   them as described under "Conflicts".
+3. Run the remaining steps by hand: `bash scripts/post-update`, `bash scripts/setup` (pinned tools
+   changed), `scripts/check fast`.
+4. Commit with the message `chore(<KEY-n>): update dev-standard to vX.Y.Z`. The upgrade notes
+   come from `scripts/update-standard --check`.
+
 ## Conflicts
 
 A conflict (inline markers `<<<<<<<` and `>>>>>>>`) appears only where the project and the

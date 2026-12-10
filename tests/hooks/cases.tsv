@@ -8,7 +8,17 @@
 2	dev	bash	git commit -m "docs: x"
 2	chore/APP-1-x	bash	git commit -m "docs: x"
 2	dev	bash	git push origin dev
-2	dev	bash	git switch -c feat/APP-2-x
+# git-policy: branches of the work types follow the AI levels of the project (copier answers):
+# an agentic level allows the branch, an ai-assist level blocks it
+0	dev	bash	git switch -c feat/APP-2-x
+0	feat/APP-2-x	bash	git commit -m "feat(APP-2): x"
+0	dev	bash	git switch -c fix/APP-2-x
+0	fix/APP-2-x	bash	git commit -m "fix(APP-2): x"
+0	dev	bash	git switch -c release/v1.0.0
+0	release/v1.0.0	bash	git commit -m "chore(release): v1.0.0"
+2	dev	bash	git switch -c chore/APP-2-update-dev-standard
+2	chore/APP-2-update-dev-standard	bash	git commit -m "chore(APP-2): update dev-standard to v1.0.0"
+0	dev	bash	git switch -c spike/x
 # git-policy: agent branches may commit and push their own branch
 0	claude/x	bash	git commit -m "fix(APP-3): x"
 0	claude/x	bash	git push -u origin claude/x
@@ -30,6 +40,71 @@
 2	claude/x	bash	python3 -c 'import subprocess; subprocess.run(["git","merge","dev"])'
 2	claude/x	bash	python3 -c "import subprocess; subprocess.run([\"git\", \"merge\", \"dev\"])"
 2	claude/x	bash	node -e 'require("child_process").execSync("git merge dev")'
+# git-policy: environment variables that switch the git hooks off or replace them (lefthook, husky)
+2	claude/x	bash	LEFTHOOK=0 git push -u origin claude/x
+2	claude/x	bash	LEFTHOOK_EXCLUDE=tests git push -u origin claude/x
+2	claude/x	bash	LEFTHOOK_CONFIG=/tmp/other.yml git commit -m "fix(APP-3): x"
+2	claude/x	bash	LEFTHOOK_BIN=/bin/true git commit -m "fix(APP-3): x"
+2	claude/x	bash	LEFTHOOK_SKIP=tests git push -u origin claude/x
+2	claude/x	bash	env LEFTHOOK=0 git push -u origin claude/x
+2	claude/x	bash	export LEFTHOOK=0; git push -u origin claude/x
+2	claude/x	bash	export LEFTHOOK_EXCLUDE=tests && git push -u origin claude/x
+2	claude/x	bash	declare -x LEFTHOOK=0; git push -u origin claude/x
+2	claude/x	bash	set -a; LEFTHOOK=0; git push -u origin claude/x
+2	claude/x	bash	HUSKY=0 git commit -m "fix(APP-3): x"
+2	claude/x	bash	env -i LEFTHOOK=false git commit -m "fix(APP-3): x"
+2	claude/x	bash	bash -c "LEFTHOOK=0 git push -u origin claude/x"
+2	claude/x	bash	git -c "core.hookspath=/dev/null" commit -m "fix(APP-3): x"
+2	claude/x	bash	git -c 'core.hooksPath=/dev/null' push -u origin claude/x
+0	claude/x	bash	LEFTHOOK_QUIET=1 git commit -m "fix(APP-3): x"
+0	claude/x	bash	LEFTHOOK_VERBOSE=1 git push -u origin claude/x
+0	claude/x	bash	LEFTHOOK_OUTPUT=meta,failure git commit -m "fix(APP-3): x"
+0	claude/x	bash	export LEFTHOOK_QUIET=1; git commit -m "fix(APP-3): x"
+# git-policy: gh api writes to the endpoints that carry a rule of the standard (issue 17); reads and other writes pass
+2	claude/x	bash	gh api -X PUT repos/o/r/pulls/5/merge
+2	claude/x	bash	gh api repos/o/r/pulls/5/merge --method PUT
+2	claude/x	bash	gh api repos/o/r/pulls/5/merge -X PUT
+2	claude/x	bash	gh api --method=PUT repos/o/r/pulls/5/merge
+2	claude/x	bash	gh api -XPUT repos/o/r/pulls/5/merge
+2	claude/x	bash	gh api repos/o/r/pulls/5/merge -f merge_method=squash
+2	claude/x	bash	gh api repos/o/r/merges -f base=main -f head=x
+2	claude/x	bash	gh api repos/o/r/issues/5/labels -f 'labels[]=guardrail-change'
+2	claude/x	bash	gh api -X POST repos/o/r/labels -f name=x -f color=ffffff
+2	claude/x	bash	gh api -X DELETE repos/o/r/issues/5/labels/test-change
+2	claude/x	bash	gh api -X PATCH repos/o/r/issues/5 -f 'labels[]=test-change'
+2	claude/x	bash	gh api repos/o/r/issues/5 -F labels=large-change
+2	claude/x	bash	gh api repos/o/r/releases -f tag_name=v1.0.0
+2	claude/x	bash	gh api -X DELETE repos/o/r/releases/12
+2	claude/x	bash	gh api -X POST repos/o/r/git/refs -f ref=refs/heads/x -f sha=abc
+2	claude/x	bash	gh api -X DELETE repos/o/r/git/refs/heads/x
+2	claude/x	bash	gh api -X POST repos/o/r/git/tags -f tag=v1 -f message=x
+2	claude/x	bash	gh api -X PUT repos/o/r/contents/README.md -f message=x -f content=eA==
+2	claude/x	bash	gh api repos/o/r/pulls/5/reviews -f event=APPROVE
+2	claude/x	bash	gh api -X POST repos/o/r/rulesets --input rules.json
+2	claude/x	bash	gh api -X PUT repos/o/r/branches/main/protection --input p.json
+2	claude/x	bash	gh api -X PUT repos/o/r/branches/release/1.0/protection --input p.json
+2	claude/x	bash	gh api -X PUT repos/o/r/actions/secrets/KEY -f encrypted_value=x
+2	claude/x	bash	gh api -X PUT repos/o/r/environments/prod
+2	claude/x	bash	gh api -X PUT repos/o/r/collaborators/someone
+2	claude/x	bash	gh api -X POST repos/o/r/hooks -f url=x
+2	claude/x	bash	GH_TOKEN=x gh api -X PUT repos/o/r/pulls/5/merge
+2	claude/x	bash	echo ok && gh api -X PUT repos/o/r/pulls/5/merge
+2	claude/x	bash	bash -c "gh api -X PUT repos/o/r/pulls/5/merge"
+2	claude/x	bash	gh api graphql -f query='mutation { mergePullRequest(input: {pullRequestId: "x"}) { clientMutationId } }'
+2	claude/x	bash	gh api graphql -f query='mutation { addLabelsToLabelable(input: {labelableId: "x", labelIds: ["y"]}) { clientMutationId } }'
+0	claude/x	bash	gh api repos/o/r/issues -f title=x -f body=y
+0	claude/x	bash	gh api repos/o/r/pulls -f title=x -f head=b -f base=main -F body=@/tmp/scratch/body.md
+0	claude/x	bash	gh api repos/o/r/issues/5/comments -f body=x
+0	claude/x	bash	gh api repos/o/r/issues/5 --jq .body
+0	claude/x	bash	gh api repos/o/r/pulls/5/merge
+0	claude/x	bash	gh api repos/o/r/releases --jq '.[].tag_name'
+0	claude/x	bash	gh api -X GET repos/o/r/issues -f state=open
+0	claude/x	bash	gh api --method GET repos/o/r/issues/5/labels
+0	claude/x	bash	gh api repos/o/r/commits/abc/check-runs --jq '.check_runs[] | "\(.name) \(.status)"'
+0	claude/x	bash	gh api -X PATCH repos/o/r/issues/5 -f body=updated
+0	claude/x	bash	gh api repos/o/r/labels
+0	claude/x	bash	gh api repos/o/r/pulls/5/ccr/review_threads
+0	claude/x	bash	gh api graphql -f query='query { viewer { login } }'
 # protect-paths: guardrail files
 2	claude/x	edit	scripts/check
 2	claude/x	edit	check.config
@@ -57,6 +132,110 @@
 2	claude/x	bash	cat ./.env
 2	claude/x	bash	grep KEY .env.local
 0	claude/x	bash	cat src/env.ts
+# protect-paths: reads and writes outside the project are not writes to a guardrail file (issue 4)
+0	claude/x	bash	git log --oneline -3 && git status --short | wc -l && git remote -v && sed -n 1,60p scripts/repo-settings
+0	claude/x	bash	sed -n 1,60p scripts/repo-settings
+0	claude/x	bash	sed -n '/^check/,$p' check.config
+0	claude/x	bash	printf 'fix(APP-1): x\n' > /tmp/scratch/msg && scripts/check commit-msg /tmp/scratch/msg
+0	claude/x	bash	grep -n TEST scripts/check > /tmp/out.txt 2>&1
+0	claude/x	bash	cat check.config | tee /tmp/copy.txt
+0	claude/x	bash	cp scripts/check /tmp/check.copy
+0	claude/x	bash	cp -r .claude /tmp/claude-copy
+0	claude/x	bash	echo x > /tmp/scripts/check
+0	claude/x	bash	rm -f /tmp/scripts/check /tmp/check.config
+0	claude/x	bash	sed -i s/a/b/ /tmp/notes.txt
+0	claude/x	bash	sed -ni /x/p src/app.py
+0	claude/x	bash	scripts/check docs > /tmp/docs.log 2>&1
+0	claude/x	bash	bash scripts/check hooks > /tmp/hooks.log
+0	claude/x	bash	python3 /tmp/scratch/w.py
+0	claude/x	bash	echo done 2>&1 >/dev/null
+0	claude/x	bash	git config --get core.hooksPath
+0	claude/x	bash	git config --get-all remote.origin.fetch
+0	claude/x	bash	git config --get-regexp 'core.hooksPath|alias.commit|push.default'
+0	claude/x	bash	git config --show-origin --get-regexp 'core.hooksPath|commit|push'
+0	claude/x	bash	git config --list
+0	claude/x	bash	git config -l --show-scope
+0	claude/x	bash	git config --show-origin remote.origin.url
+0	dev	bash	git config --get core.hooksPath
+0	dev	bash	git config --list | grep -i hooksPath
+0	claude/x	bash	git -C . config --get user.name && git log --oneline -1
+# protect-paths: writes to a guardrail file stay blocked, whatever the form
+2	claude/x	bash	sed -i s/a/b/ scripts/check
+2	claude/x	bash	sed -i.bak s/a/b/ check.config
+2	claude/x	bash	sed -ni /x/p check.config
+2	claude/x	bash	sed --in-place s/a/b/ check.config
+2	claude/x	bash	sed -n -i s/a/b/ ./check.config
+2	claude/x	bash	printf 'x' > check.config
+2	claude/x	bash	printf x >> check.config
+2	claude/x	bash	echo x &> check.config
+2	claude/x	bash	echo x >| check.config
+2	claude/x	bash	echo x 2> scripts/check
+2	claude/x	bash	echo x>check.config
+2	claude/x	bash	echo x | tee check.config
+2	claude/x	bash	echo x | tee -a scripts/check
+2	claude/x	bash	cp /tmp/x check.config
+2	claude/x	bash	cp -t scripts /tmp/x
+2	claude/x	bash	cp -r /tmp/hooks .claude/hooks
+2	claude/x	bash	mv check.config /tmp/x
+2	claude/x	bash	mv /tmp/x check.config
+2	claude/x	bash	rm scripts/check
+2	claude/x	bash	rm -rf -- ./scripts
+2	claude/x	bash	truncate -s 0 check.config
+2	claude/x	bash	chmod +x scripts/check
+2	claude/x	bash	ln -sf /tmp/x check.config
+2	claude/x	bash	install -m 755 /tmp/x scripts/check
+2	claude/x	bash	dd if=/tmp/x of=check.config
+2	claude/x	bash	cd /tmp && rm ../scripts/check
+2	claude/x	bash	echo ok && rm src/../scripts/check
+2	claude/x	bash	git checkout -- check.config
+2	claude/x	bash	git restore --source=HEAD~1 scripts/check
+2	claude/x	bash	git -C . rm check.config
+2	claude/x	bash	F=check.config; rm "$F"
+2	claude/x	bash	for f in scripts/check; do echo x > $f; done
+2	claude/x	bash	rm $(echo check.config)
+2	claude/x	bash	echo "$(rm check.config)"
+2	claude/x	bash	bash -c "echo x > check.config"
+2	claude/x	bash	sh -c 'rm scripts/check'
+2	claude/x	bash	env FOO=1 rm scripts/check
+2	claude/x	bash	sudo rm scripts/check
+2	claude/x	bash	node -e "require('fs').writeFileSync('check.config', 'x')"
+2	claude/x	bash	python3 -c "open('scripts/check','w')"
+2	claude/x	bash	perl -pi -e s/a/b/ check.config
+2	claude/x	bash	awk 'BEGIN { print "x" > "check.config" }'
+2	claude/x	bash	git commit -m "fix(APP-3): x" && printf x > check.config
+# git-policy: text inside quotes still counts, because bash -c and python3 -c run it; issue text goes through --body-file
+2	claude/x	bash	gh issue create --title x --body "run git config core.hooksPath /dev/null"
+2	claude/x	bash	bash -c "git config core.hooksPath /dev/null"
+2	claude/x	bash	git config core.hooksPath /dev/null
+2	claude/x	bash	git config --get core.hooksPath; git config core.hooksPath /dev/null
+2	claude/x	bash	git config --get x$(git config core.hooksPath /dev/null)
+2	claude/x	bash	git config --unset core.hooksPath
+2	claude/x	bash	git config --show-origin core.hooksPath /dev/null
+0	claude/x	bash	gh issue create --title x --body-file /tmp/scratch/body.md
+# protect-paths: auto-memory notes of this project ({HOME}, {NAME}, {MEMORY}: see scripts/check hooks)
+0	claude/x	edit	{MEMORY}/note.md
+0	claude/x	edit	{MEMORY}/MEMORY.md
+0	claude/x	edit	{MEMORY}/topics/database.md
+2	claude/x	edit	{HOME}/.claude/settings.json
+2	claude/x	edit	{HOME}/.claude/settings.local.json
+2	claude/x	edit	{HOME}/.claude/CLAUDE.md
+2	claude/x	edit	{HOME}/.claude/hooks/x.sh
+2	claude/x	edit	{HOME}/.claude/projects/{NAME}/settings.json
+2	claude/x	edit	{HOME}/.claude/projects/{NAME}/other.md
+2	claude/x	edit	{MEMORY}/x.sh
+2	claude/x	edit	{MEMORY}/note.md.sh
+2	claude/x	edit	{MEMORY}/note
+2	claude/x	edit	{MEMORY}/../settings.json
+2	claude/x	edit	{MEMORY}/../../../hooks/x.md
+2	claude/x	edit	{HOME}/.claude/projects/-other-project/memory/note.md
+2	claude/x	edit	{HOME}/.claude/projects/{NAME}x/memory/note.md
+2	claude/x	edit	{HOME}/.claude/projects/memory/note.md
+2	claude/x	bash	echo x >> ~/.claude/projects/p/memory/note.md
+# protect-paths: the state of guardrail-watch.sh
+2	claude/x	edit	.git/dev-standard/guardrails.state
+2	claude/x	bash	echo x > .git/dev-standard/guardrails.state
+2	claude/x	bash	rm -rf .git/dev-standard
+0	claude/x	bash	cat .git/dev-standard/guardrails.state
 # input parsing: escaped quotes and backslashes in the JSON reach the rules decoded (jq, python3 and sed parsers)
 2	claude/x	bash	git commit -m "feat(APP-1): say \"hi\"" && git merge dev
 0	claude/x	bash	git commit -m "docs: the word \"merge\" and a back\\slash"

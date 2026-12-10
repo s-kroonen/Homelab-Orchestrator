@@ -154,6 +154,9 @@ jobs:
           fetch-depth: ${{ matrix.stage == 'secrets' && '0' || '1' }}
           persist-credentials: false
       - run: scripts/install-tools
+      - name: Vendor the open rule sets (a download, not committed)
+        if: matrix.stage == 'sast' || matrix.stage == 'canary'
+        run: scripts/update-rules
       - run: scripts/check "${{ matrix.stage }}"
 
   stack-layer:

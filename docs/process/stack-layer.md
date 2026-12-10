@@ -42,6 +42,11 @@ command once before relying on it. Paths are placeholders for the project's own.
   `.`), `eslint.config.mjs` ignores, `.prettierignore`; Rust: nothing (the canary has its own workspace).
 - **Done when:** `scripts/check quality-canary` and `scripts/check canary` pass, `scripts/check fast`
   and `test` pass on a first small module, and the profile's CI toolchain installs in CI.
+- **Slow suite:** the Stop hook (`.claude/hooks/run-checks.sh`) runs `STOP_STAGES` (default `fast test
+  build`) under `STOP_TIMEOUT` seconds (default 540, below the 600 s limit of the hook). When a stage hits
+  the limit, the hook reports it and lets the agent stop; it is not a failing check. A person decides
+  to set `STOP_STAGES="fast"` in `project.config` once the suite takes longer than that, and CI runs
+  `test` and `build` on every pull request. The agent never changes this line.
 
 ## 2. Architecture boundaries
 

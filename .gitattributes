@@ -1,0 +1,6 @@
+# Line endings: LF in every checkout, whatever core.autocrlf says (Git for Windows sets it to true).
+# The scripts read project files line by line, and `read` keeps a CR: a CRLF checkout breaks them.
+* text=auto eol=lf
+# cmd.exe needs CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf

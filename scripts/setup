@@ -8,10 +8,30 @@ source ./check.config
 # shellcheck source=/dev/null
 [[ -f project.config ]] && source ./project.config
 
-if [[ "$(uname -s)-$(uname -m)" == "Linux-x86_64" ]]; then scripts/install-tools; fi
+# Linux x86_64 and Git Bash on Windows x86_64 get the pinned binaries; macOS uses Homebrew or Docker.
+case "$(uname -s)-$(uname -m)" in
+    Linux-x86_64|MINGW64_NT-*-x86_64|MSYS_NT-*-x86_64) scripts/install-tools ;;
+    *) echo "No pinned binaries for this platform: install the tools with Homebrew or use Docker (docs/process/tools.md)." >&2 ;;
+esac
 export PATH="$PWD/.tools/bin:$PATH"
 if command -v lefthook >/dev/null 2>&1; then lefthook install
-else echo "WARNING: lefthook not found, git hooks NOT installed (macOS: brew install lefthook; Windows: winget install evilmartians.lefthook)." >&2; fi
+else echo "WARNING: lefthook not found, git hooks NOT installed (macOS: brew install lefthook; Windows: run this script in Git Bash)." >&2; fi
+# Where each scanner runs: the binary on PATH or in .tools/bin, else its pinned image through Docker.
+docker_ok=false; command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1 && docker_ok=true
+for entry in "gitleaks:${GITLEAKS_IMAGE:-}" "trivy:${TRIVY_IMAGE:-}" "osv-scanner:${OSV_IMAGE:-}" "opengrep:${OPENGREP_IMAGE:-}" "vale:${VALE_IMAGE:-}"; do
+    t="${entry%%:*}"; img="${entry#*:}"
+    if command -v "$t" >/dev/null 2>&1; then printf '  %-12s runs natively\n' "$t"
+    elif [[ -n "$img" ]] && $docker_ok; then printf '  %-12s runs through Docker (%s)\n' "$t" "$img"
+    else printf '  %-12s NOT available: no binary%s (docs/process/tools.md)\n' "$t" "$([[ -n "$img" ]] && echo " and no running Docker" || echo ", no container image")"; fi
+done
 [[ -d .opengrep/rules/open ]] || scripts/update-rules
-if [[ -n "${INSTALL_CMD:-}" && "$INSTALL_CMD" != "none" ]]; then bash -c "$INSTALL_CMD"; fi
+if [[ -n "${INSTALL_CMD:-}" && "$INSTALL_CMD" != "none" ]]; then
+    if [[ -n "${INSTALL_LOCKFILE:-}" && ! -f "$INSTALL_LOCKFILE" ]]; then
+        # The tools above are installed. The install command needs the lockfile (frozen install), and a
+        # lockfile is a decision a person commits: setup does not create it.
+        echo "WARNING: no $INSTALL_LOCKFILE, so '$INSTALL_CMD' is skipped. Run \`${INSTALL_LOCK_CMD:-the lock command of your stack}\` and commit $INSTALL_LOCKFILE; the \`lockfiles\` gate fails until then." >&2
+    else
+        bash -c "$INSTALL_CMD"
+    fi
+fi
 echo "Setup done. Try: scripts/check fast"
