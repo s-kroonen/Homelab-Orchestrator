@@ -162,6 +162,8 @@ def _cfg() -> Config:
 
 def _insert_row(conn: Any, table: str, values: dict[str, Any]) -> None:
     """Insert one row, filling any other NOT NULL column that has no default."""
+    # Table and column names come from the test itself (docs/security-exceptions.md, E-006).
+    # nosemgrep: opengrep.rules.open.python.sqlalchemy.security.audit.avoid-sqlalchemy-text
     cols = conn.execute(text(f"PRAGMA table_info({table})")).fetchall()
     row = dict(values)
     for _cid, name, ctype, notnull, default, _pk in cols:
@@ -178,6 +180,7 @@ def _insert_row(conn: Any, table: str, values: dict[str, Any]) -> None:
             row[name] = "x"
     names = ", ".join(row)
     marks = ", ".join(f":{k}" for k in row)
+    # nosemgrep: opengrep.rules.open.python.sqlalchemy.security.audit.avoid-sqlalchemy-text
     conn.execute(text(f"INSERT INTO {table} ({names}) VALUES ({marks})"), row)
 
 
