@@ -16,6 +16,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from urllib.parse import urlsplit
 
+from sqlalchemy import func
 from sqlmodel import Session, col, select
 
 from orchestrator.config import Settings
@@ -124,7 +125,7 @@ def register_client(
         if problem:
             raise OAuthError("invalid_redirect_uri", f"{uri}: {problem}")
     _prune_clients(session)
-    if len(session.exec(select(McpClient)).all()) >= MAX_CLIENTS:
+    if session.exec(select(func.count()).select_from(McpClient)).one() >= MAX_CLIENTS:
         raise OAuthError("temporarily_unavailable", "too many registered clients", status=429)
     client = McpClient(
         client_id=f"mcp_{secrets.token_urlsafe(16)}",

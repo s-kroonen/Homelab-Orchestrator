@@ -43,6 +43,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 RUN apt-get update \
  && apt-get upgrade -y --no-install-recommends \
  && apt-get install -y --no-install-recommends curl ca-certificates iputils-ping iproute2 \
+ && apt-get clean \
  && rm -rf /var/lib/apt/lists/* \
  && groupadd --system --gid 1000 orchestrator \
  && useradd --system --uid 1000 --gid orchestrator --home-dir /app --shell /usr/sbin/nologin orchestrator \
