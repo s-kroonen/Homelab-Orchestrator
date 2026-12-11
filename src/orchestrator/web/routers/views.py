@@ -872,7 +872,7 @@ def dashboard_view(session: Session, scheduler: Any) -> dict[str, Any]:
         "services": {"total": len(tops), "by_state": counts},
         "glance": [{"name": k, "services": v} for k, v in sorted(groups.items())],
         "nodes": nodes_view(session)["nodes"],
-        "proxy_hosts": len(session.exec(select(ProxyHost)).all()),
+        "proxy_hosts": session.exec(select(func.count()).select_from(ProxyHost)).one(),
         "backups": {
             "runs": len(last),
             "ok": sum(1 for x in last if x["status"] == "succeeded"),

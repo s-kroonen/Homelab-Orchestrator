@@ -14,6 +14,7 @@ from typing import Any
 import pytest
 from click.testing import CliRunner
 from fastapi.testclient import TestClient
+from sqlalchemy import func
 from sqlmodel import Session, select
 
 from orchestrator.cli import cli
@@ -160,8 +161,8 @@ def test_invite_for_an_admin_adds_a_passkey_to_that_account(
         assert r.status_code == 200 and r.json()["username"] == "admin"
         assert [c["this_device"] for c in client.get(ME).json()] == [True, False]
     with Session(get_engine()) as s:
-        assert len(s.exec(select(Admin)).all()) == 1
-        assert len(s.exec(select(WebAuthnCredential)).all()) == 2
+        assert s.exec(select(func.count()).select_from(Admin)).one() == 1
+        assert s.exec(select(func.count()).select_from(WebAuthnCredential)).one() == 2
 
 
 def test_invite_without_for_makes_a_new_admin(app: Any, monkeypatch: pytest.MonkeyPatch) -> None:

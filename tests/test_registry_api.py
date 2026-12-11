@@ -16,6 +16,7 @@ import httpx
 import pytest
 import webauthn
 from fastapi.testclient import TestClient
+from sqlalchemy import func
 from sqlmodel import Session, select
 
 from orchestrator.db import session as session_module
@@ -579,7 +580,7 @@ def test_crud_edits_round_trip_through_save_and_reset(client: TestClient) -> Non
     assert [p["name"] for p in detail["probes"]] == ["web"]
     with Session(get_engine()) as s:
         assert s.exec(select(Node)).one().always_on is True
-        assert len(s.exec(select(Service)).all()) == 2
+        assert s.exec(select(func.count()).select_from(Service)).one() == 2
 
 
 # ---------------------------------------------------------------------------
