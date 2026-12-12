@@ -21,6 +21,7 @@ from types import SimpleNamespace
 from typing import Any
 
 from fastapi import HTTPException
+from sqlalchemy import func
 from sqlmodel import Session, col, desc, select
 
 from orchestrator import __version__
@@ -514,7 +515,7 @@ async def _status(ctx: ToolContext, a: dict[str, Any]) -> Any:
         "not_healthy": sorted(
             f"{slugs.get(s.service_id, s.service_id)}={s.last_verdict.value}" for s in bad
         ),
-        "nodes": len(ctx.session.exec(select(Node)).all()),
+        "nodes": ctx.session.exec(select(func.count()).select_from(Node)).one(),
         "requests_waiting_for_a_person": len(waiting),
         "you": {
             "connection": ctx.grant.label if ctx.grant else None,

@@ -123,6 +123,8 @@ class FakeTM:
             self.routes[form["serviceName"]] = {
                 "rule": form["httpRule"],
                 "eps": [e for e in form["entryPoints"].split(",") if e],
+                # A fake Traefik Manager echoing the test's own form (E-006).
+                # nosemgrep: opengrep.rules.open.python.django.security.injection.tainted-url-host
                 "upstream": f"http://{form['targetIp']}:{form['targetPort']}",
                 "provider": "file",
                 "certResolver": form.get("certResolver"),

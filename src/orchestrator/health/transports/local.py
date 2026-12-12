@@ -37,6 +37,9 @@ class LocalTransport(CommandTransport):
         argv = [str(a) for a in command]
         started = time.monotonic()
         try:
+            # The argv comes from a probe an admin configured and runs without a shell; no request
+            # input reaches it (docs/security-exceptions.md, E-004).
+            # nosemgrep: opengrep.rules.open.python.lang.security.audit.dangerous-asyncio-create-exec-audit
             proc = await asyncio.create_subprocess_exec(
                 *argv,
                 stdout=asyncio.subprocess.PIPE,

@@ -578,6 +578,8 @@ def _run_block(
         "ACTOR": "storm",
         "DEPLOY_POLL_S": "1",
     }
+    # Runs the workflow step this repository ships, on purpose (docs/security-exceptions.md, E-005).
+    # nosemgrep: opengrep.rules.open.python.lang.security.audit.dangerous-subprocess-use-audit
     done = subprocess.run(
         ["bash", "-c", step["run"]],
         env=env,

@@ -457,6 +457,8 @@ def _insert(conn: sa.Connection, table: str, **values: Any) -> int:
         row[name] = "{}" if "JSON" in kind else 0 if ("INT" in kind or "BOOL" in kind) else ""
     names = ", ".join(f'"{k}"' for k in row)
     marks = ", ".join(f":{k}" for k in row)
+    # Table and column names come from the test itself (docs/security-exceptions.md, E-006).
+    # nosemgrep: opengrep.rules.open.python.sqlalchemy.security.audit.avoid-sqlalchemy-text
     result = conn.execute(sa.text(f"INSERT INTO {table} ({names}) VALUES ({marks})"), row)
     return int(result.lastrowid)
 

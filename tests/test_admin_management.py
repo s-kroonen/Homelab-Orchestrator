@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 from click.testing import CliRunner
 from fastapi.testclient import TestClient
+from sqlalchemy import func
 from sqlmodel import Session, select
 
 from orchestrator.cli import cli
@@ -148,7 +149,7 @@ def test_removing_an_admin_removes_their_passkeys_and_sessions(
         assert other.get(ME).status_code == 401
         assert [a["username"] for a in client.get("/api/auth/admins").json()] == ["admin"]
     with Session(get_engine()) as s:
-        assert len(s.exec(select(WebAuthnCredential)).all()) == 1
+        assert s.exec(select(func.count()).select_from(WebAuthnCredential)).one() == 1
     assert "auth.admin.removed" in _actions()
 
 

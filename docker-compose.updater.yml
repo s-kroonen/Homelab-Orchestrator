@@ -45,6 +45,9 @@ services:
       HEALTH_TIMEOUT_S: ${UPDATE_HEALTH_TIMEOUT_S:-180}
       SETTLE_S: ${UPDATE_SETTLE_S:-45}
     volumes:
+      # The opt-in updater drives the host's Docker on purpose (docs/system.md,
+      # docs/security-exceptions.md E-007).
+      # nosemgrep: opengrep.rules.custom.compose-docker-socket-mount
       - /var/run/docker.sock:/var/run/docker.sock
       - orchestrator_state:/data
       - ./scripts/updater.sh:/updater.sh:ro

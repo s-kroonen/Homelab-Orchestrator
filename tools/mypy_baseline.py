@@ -33,6 +33,8 @@ LINE = re.compile(r"^(?P<path>[^:]+):(?P<line>\d+)(?::\d+)?: error: (?P<msg>.*)$
 
 
 def errors() -> tuple[Counter[str], list[str], int]:
+    # Fixed mypy command (docs/security-exceptions.md, E-005).
+    # nosemgrep: opengrep.rules.open.python.lang.security.audit.dangerous-subprocess-use-audit
     proc = subprocess.run(CMD, cwd=ROOT, capture_output=True, text=True, check=False)
     found: Counter[str] = Counter()
     lines: list[str] = []
@@ -48,10 +50,14 @@ def main() -> int:
     # Run inside another folder (the quality canary runs every gate from a planted case's
     # folder): check that folder with plain mypy, no baseline, so the gate stays provable.
     if Path.cwd().resolve() != ROOT.resolve():
+        # Fixed mypy command (docs/security-exceptions.md, E-005).
+        # nosemgrep: opengrep.rules.open.python.lang.security.audit.dangerous-subprocess-use-audit
         return subprocess.run([sys.executable, "-m", "mypy", "."], check=False).returncode
     found, lines, rc = errors()
     if rc not in (0, 1) and not found:
         sys.stdout.write("mypy did not run:\n")
+        # Fixed mypy command (docs/security-exceptions.md, E-005).
+        # nosemgrep: opengrep.rules.open.python.lang.security.audit.dangerous-subprocess-use-audit
         subprocess.run(CMD, cwd=ROOT, check=False)
         return 2
     if "--update" in sys.argv:

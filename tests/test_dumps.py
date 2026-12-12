@@ -132,6 +132,8 @@ def test_the_mongo_dump_is_handed_the_credentials_themselves(tmp_path: Path) -> 
 
     def args(cfg: dict[str, str], **env: str) -> list[str]:
         argv = policy.build_command(policy.normalize_dump({"type": "mongo", **cfg}))
+        # A dump command built by the code under test, against a fake tool on PATH (E-005).
+        # nosemgrep: opengrep.rules.open.python.lang.security.audit.dangerous-subprocess-use-audit
         out = subprocess.run(argv, env={"PATH": path, **env}, capture_output=True, text=True)
         return out.stdout.splitlines()
 

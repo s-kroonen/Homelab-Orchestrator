@@ -15,6 +15,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import func
 from sqlmodel import Session, select
 
 from orchestrator.audit import log as audit
@@ -73,7 +74,10 @@ async def overview(session: SessionDep, adapters: AdaptersDep) -> dict[str, Any]
     portainers = getattr(adapters, "portainers", {})
     return {
         "refreshed": _stamps(session),
-        "proxmox": {"nodes": len(session.exec(select(Node)).all()), "guests": len(with_guest)},
+        "proxmox": {
+            "nodes": session.exec(select(func.count()).select_from(Node)).one(),
+            "guests": len(with_guest),
+        },
         "ips": {"services": len(with_guest), "missing": len(no_ip)},
         "traefik": {
             "hosts": len(hosts),
