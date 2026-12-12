@@ -16,4 +16,8 @@ updates:
     cooldown: { default-days: 14 }
     commit-message: { prefix: build, prefix-development: build }
     open-pull-requests-limit: 5
-# Add a docker entry (directory of the Dockerfile) once the project has one.
+  - package-ecosystem: docker   # the base image digest pinned in the Dockerfile
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 14 }
+    commit-message: { prefix: build }
