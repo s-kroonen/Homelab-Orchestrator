@@ -447,6 +447,10 @@ class NotificationEngine:
                 if not send:
                     row.suppressed, row.suppressed_reason = True, "not announced by default"
             if send:
+                # Commit first: a send can take seconds, and SQLite's write lock held through
+                # it makes every other writer wait in the event loop and then fail with
+                # "database is locked" (OR-106: the nightly cleanup and backups died so).
+                session.commit()
                 row.delivered = await self._notifier.notify_via(
                     sorted(channels) if channels else None,
                     severity=NotifySeverity(event.severity),

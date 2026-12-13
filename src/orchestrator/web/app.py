@@ -409,6 +409,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     from orchestrator.connectors import status as source_status
 
     status_task = asyncio.create_task(source_status.keep_fresh(adapters))
+    from orchestrator.loop_watch import watch_loop
+
+    loop_task = asyncio.create_task(watch_loop())
 
     try:
         yield
@@ -416,6 +419,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         log.info("orchestrator.stop")
         encrypt_task.cancel()
         status_task.cancel()
+        loop_task.cancel()
         notify_hooks.install(None)
         await conn_watcher.shutdown()
         await autosaver.shutdown()

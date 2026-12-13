@@ -59,6 +59,7 @@ from orchestrator.pipelines.backup import (
     follow_verify,
     pending_verify_started,
 )
+from orchestrator.pipelines.interrupted import close_orphaned
 from orchestrator.scheduler.retention import RetentionError, enforce_retention
 
 log = get_logger(__name__)
@@ -826,8 +827,9 @@ class BackupScheduler:
             ttl_s=self._cleanup_ttl_s(cleanup),
             actor=actor,
         )
+        cleaner = CleanupPipeline(pbs=self._adapters.pbs, settings=self._settings)
         try:
-            run = await CleanupPipeline(pbs=self._adapters.pbs, settings=self._settings).run(
+            run = await cleaner.run(
                 session,
                 cleanup,
                 prepared=ctx,
@@ -842,8 +844,11 @@ class BackupScheduler:
                 cleanup=cleanup.name,
                 error=str(exc),
                 traceback=traceback.format_exc(),
+                impact="This cleanup stopped; the backups queued with it still run.",
             )
-            session.rollback()
+            # The pipeline could not close its run when the database itself failed: retry
+            # once the lock holder had the loop back, or the run reads as running for good.
+            await close_orphaned(session, cleaner.run_id, exc, actor=actor, action="cleanup.failed")
             return None
         return run.id
 

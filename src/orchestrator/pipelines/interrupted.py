@@ -16,10 +16,13 @@ person notices. Two guards close such rows instead:
   the node it woke off again (OR-95).
 * :func:`fail_unexpected` - a pipeline that hits an error it has no branch for
   (a bug, a database error, a cancelled task) closes its own run on the way out.
+* :func:`close_orphaned` - the caller of such a pipeline retries that close when the
+  database refused it, so the run does not read as running until the next restart.
 """
 
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, datetime
 
 from sqlmodel import Session, col, select
@@ -130,11 +133,12 @@ def clear_stale_holds(session: Session) -> dict[str, list[str]]:
 
 def fail_unexpected(
     session: Session, run: PipelineRun, exc: BaseException, *, actor: str, action: str
-) -> None:
-    """Close ``run`` as FAILED after an error its pipeline has no branch for.
+) -> bool:
+    """Close ``run`` as FAILED after an error its pipeline has no branch for. Returns
+    whether the run is closed.
 
     Never raises: the caller re-raises the original error, and a broken database
-    must not hide it. The start-up sweep catches what this cannot write."""
+    must not hide it. :func:`close_orphaned` retries what this cannot write."""
     error = f"stopped by an unexpected error ({type(exc).__name__}): {exc}"[:2000]
     try:
         session.rollback()  # a database error leaves the transaction unusable
@@ -163,10 +167,46 @@ def fail_unexpected(
             details={"run_id": run.id, "error": error, "unexpected": True},
         )
         session.commit()
-    except Exception as write_exc:  # pragma: no cover - the database itself is gone
+    except Exception as write_exc:  # a locked or broken database
         log.error(
             "pipeline.close_failed",
             run_id=run.id,
             error=str(write_exc),
-            impact="The run stays marked running until the next restart closes it.",
+            impact="The run stays marked running until a retry or the next restart closes it.",
         )
+        return False
+    return True
+
+
+async def close_orphaned(
+    session: Session,
+    run_id: int | None,
+    exc: BaseException,
+    *,
+    actor: str,
+    action: str,
+    waits: tuple[float, ...] = (1, 5, 15),
+) -> bool:
+    """Close run ``run_id`` if it is still open after its pipeline died. Returns whether
+    it is closed (or was already).
+
+    A pipeline closes its own run on the way out (:func:`fail_unexpected`), but when the
+    error is the database itself ("database is locked"), that write fails too, and the
+    run reads as running while nothing runs it (OR-106). The waits give the event loop
+    back to whatever holds the lock before each retry."""
+    if run_id is None:
+        return True
+    for wait in (0, *waits):
+        if wait:
+            await asyncio.sleep(wait)
+        try:
+            session.rollback()
+            run = session.get(PipelineRun, run_id)
+        except Exception as read_exc:
+            log.warning("pipeline.close_retry", run_id=run_id, error=str(read_exc))
+            continue
+        if run is None or run.status not in (PipelineStatus.RUNNING, PipelineStatus.QUEUED):
+            return True
+        if fail_unexpected(session, run, exc, actor=actor, action=action):
+            return True
+    return False

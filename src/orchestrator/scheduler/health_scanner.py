@@ -226,14 +226,17 @@ class HealthScanner:
                         )
 
                 inserted = self._store_samples(session, cache)
-                await self._announce(session, cache, guest_cache, tree, network)
-                await self._watch_linked(session, guest_cache)
                 # Pruning is independent of whether this cycle's scans
                 # succeeded — a probe hiccup must not also stop old samples
-                # from eventually being cleaned up. session_scope commits on
-                # the way out (engine.scan already committed each verdict
-                # individually as it went).
+                # from eventually being cleaned up.
                 self._prune(session)
+                # Committed before the next await: the announcements and the linked watch
+                # take up to minutes, and a write held open through them locks SQLite for
+                # every other writer (OR-106: the nightly cleanup and backups died so).
+                session.commit()
+                await self._announce(session, cache, guest_cache, tree, network)
+                session.commit()
+                await self._watch_linked(session, guest_cache)
         except Exception as exc:  # pragma: no cover - defensive
             log.error("health_scanner.poll_crashed", error=str(exc), error_type=type(exc).__name__)
             return 0
