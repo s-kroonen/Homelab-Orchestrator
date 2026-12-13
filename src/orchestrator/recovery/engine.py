@@ -182,6 +182,7 @@ class RecoveryEngine:
             f"Recovering {svc.name}: {step} (attempt {state.attempts} of {allowed})",
             f"{svc.name} is FAILED: {verdict.reason}",
         )
+        session.commit()  # never hold SQLite's write lock through the step (OR-106)
         ok, message = await self._do(session, svc, step, tree, verdict)
         state.last_result = ("ok: " if ok else "failed: ") + message
         session.add(state)
@@ -292,6 +293,7 @@ class RecoveryEngine:
         *,
         approve_url: str | None = None,
     ) -> None:
+        session.commit()  # never hold SQLite's write lock through a send (OR-106)
         if self._notifications is None:
             return
         await self._notifications.emit(

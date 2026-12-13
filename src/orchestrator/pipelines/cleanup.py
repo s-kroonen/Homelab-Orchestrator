@@ -30,6 +30,7 @@ import time
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from sqlalchemy.exc import OperationalError
 from sqlmodel import Session, col, select
 
 from orchestrator.adapters.errors import AdapterError
@@ -107,6 +108,9 @@ class CleanupPipeline:
         self._pbs = pbs
         self._settings = settings
         self._poll_s = settings.cleanup_poll_s if poll_s is None else poll_s
+        #: The run this pipeline opened, so a caller can close it when the pipeline dies
+        #: on an error that kept it from closing the run itself (OR-106).
+        self.run_id: int | None = None
 
     def datastore(self, policy: CleanupPolicy) -> str:
         return policy.datastore or self._settings.pbs_datastore
@@ -136,6 +140,7 @@ class CleanupPipeline:
         session.add(run)
         session.commit()
         session.refresh(run)
+        self.run_id = run.id
         steps = StepRecorder(session, run)
         target = f"cleanup:{policy.name}"
         audit.record(
@@ -387,12 +392,23 @@ class CleanupPipeline:
             if task is not None and not task.running:
                 break
             if task is not None:
-                steps.record(
-                    "gc",
-                    "running",
-                    started_at=started,
-                    detail={"upid": upid, **gc_progress(task.log_tail)},
-                )
+                try:
+                    steps.record(
+                        "gc",
+                        "running",
+                        started_at=started,
+                        detail={"upid": upid, **gc_progress(task.log_tail)},
+                    )
+                except OperationalError as exc:
+                    # Progress only: a database busy with another writer must not end a GC
+                    # that PBS is still running (OR-106). The next poll writes it again.
+                    session.rollback()
+                    log.warning(
+                        "cleanup.gc.progress_not_saved",
+                        upid=upid,
+                        error=str(exc),
+                        impact="The run page shows older GC progress until the next poll.",
+                    )
             if time.monotonic() >= deadline:
                 return await self._stop_gc(
                     steps,

@@ -73,6 +73,16 @@ def _tls_failure(exc: BaseException) -> bool:
     return "SSL" in text or "CERTIFICATE" in text
 
 
+def _why(exc: BaseException, timeout_s: float) -> str:
+    """The reason in words. httpx timeouts carry no text, which left the message ending in
+    a colon (OR-106)."""
+    if isinstance(exc, httpx.TimeoutException):
+        name = type(exc).__name__
+        kind = name.removesuffix("Timeout").lower() if name.endswith("Timeout") else "request"
+        return f"no answer within {timeout_s:g} s ({kind} timeout)"
+    return str(exc) or type(exc).__name__
+
+
 @register_probe
 class HttpProbe(Probe):
     kind = ProbeKind.HTTP
@@ -160,7 +170,7 @@ class HttpProbe(Probe):
             return self._result(
                 row,
                 HealthState.UNKNOWN,
-                message=f"could not reach {cfg.url}{via}: {exc}",
+                message=f"could not reach {cfg.url}{via}: {_why(exc, row.timeout_s)}",
                 latency_ms=int((time.monotonic() - started) * 1000),
                 details={
                     "indeterminate": True,
