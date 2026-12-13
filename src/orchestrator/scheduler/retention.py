@@ -34,6 +34,7 @@ from typing import Any
 
 from sqlmodel import Session, select
 
+from orchestrator.adapters.errors import AdapterRequestError
 from orchestrator.adapters.pbs.base import PbsAdapter, Snapshot
 from orchestrator.audit import log as audit
 from orchestrator.config import Settings
@@ -209,14 +210,22 @@ async def enforce_retention(
         # than send a request whose meaning depends on that default.
         result.prune_skipped_reason = "policy sets no keep_* counts"
     else:
-        removed = await pbs.prune(
-            datastore=datastore,
-            backup_type=pbs_type,
-            backup_id=backup_id,
-            dry_run=dry_run,
-            **counts,
-        )
-        result.pruned = [s.snapshot_id for s in removed]
+        try:
+            removed = await pbs.prune(
+                datastore=datastore,
+                backup_type=pbs_type,
+                backup_id=backup_id,
+                dry_run=dry_run,
+                **counts,
+            )
+        except AdapterRequestError as exc:
+            if not _no_such_group(exc):
+                raise
+            # A service with a policy but no backup yet has no group: nothing to prune
+            # is not a failure (OR-108).
+            result.prune_skipped_reason = f"no backup group {result.group} on {datastore} yet"
+        else:
+            result.pruned = [s.snapshot_id for s in removed]
 
     if preview:
         return result
@@ -229,6 +238,12 @@ async def enforce_retention(
     )
     log.info("retention.enforced", policy=policy.name, **result.as_dict())
     return result
+
+
+def _no_such_group(exc: AdapterRequestError) -> bool:
+    """Is this PBS's answer to a prune of a group it does not have? PBS answers 400 with
+    ``ENOENT: No such file or directory`` for the group's missing directory."""
+    return exc.status_code == 400 and "ENOENT" in f"{exc} {exc.body}"
 
 
 def _move_db_pin(session: Session, slug: str, latest: Snapshot, result: RetentionResult) -> None:
