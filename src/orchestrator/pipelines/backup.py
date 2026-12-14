@@ -62,6 +62,7 @@ from orchestrator.pipelines.interrupted import fail_unexpected
 from orchestrator.pipelines.steps import (
     BackupAlreadyRunning,
     BackupError,
+    BackupRefused,
     BackupSkipped,
     RetryableBackupError,
     StepRecorder,
@@ -78,6 +79,7 @@ __all__ = [
     "BackupAlreadyRunning",
     "BackupError",
     "BackupPipeline",
+    "BackupRefused",
     "BackupSkipped",
     "StepRecorder",
     "WakeContext",
@@ -324,7 +326,9 @@ class BackupPipeline:
                     key=service.slug,
                     name=service.name,
                     event="backup_skipped",
-                    severity="info",
+                    # Health that could not be established needs a look; a policy choice
+                    # (no required check, excluded, may not be woken) does not (OR-111).
+                    severity="warn" if exc.retryable else "info",
                     title=f"Backup of {service.name} skipped",
                     body=str(exc)[:1500],
                     scope={"slug": service.slug, "group": service.group},
@@ -804,11 +808,10 @@ class BackupPipeline:
                 f"the guest) so the backup brings it up first."
             )
         if verdict.state is HealthState.FAILED:
-            raise BackupSkipped(
+            raise BackupRefused(
                 f"integrity gate refused {service.slug!r}: the service is FAILED — "
-                f"{verdict.reason}. Skipped: the last known-good backup is untouched. This "
-                f"service is a restore candidate.",
-                why="unhealthy",
+                f"{verdict.reason}. No backup was taken: the last known-good backup is "
+                f"untouched. This service is a restore candidate."
             )
         raise BackupSkipped(
             f"integrity gate refused {service.slug!r}: health could not be established "
@@ -961,6 +964,8 @@ class BackupPipeline:
             )
             if verdict.state is HealthState.DOWN:
                 raise RetryableBackupError(message)  # it was started and did not come up
+            if verdict.state is HealthState.FAILED:
+                raise BackupRefused(message)
             raise BackupSkipped(
                 message,
                 retryable=verdict.state is HealthState.UNKNOWN,
@@ -997,7 +1002,9 @@ class BackupPipeline:
         )
         if verdict.state is HealthState.DOWN:
             raise RetryableBackupError(message)
-        raise BackupSkipped(message, retryable=not failed, why="sub_unhealthy")
+        if failed:
+            raise BackupRefused(message)
+        raise BackupSkipped(message, retryable=True, why="sub_unhealthy")
 
     async def _freeze_check(self, steps: StepRecorder, service: Service, node: Node) -> None:
         """Are the VM's filesystems thawed again (guests/runner.py ``after_backup``)? Recorded
