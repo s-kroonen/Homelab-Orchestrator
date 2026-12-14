@@ -19,7 +19,7 @@ from orchestrator.db.models import Probe as ProbeRow
 from orchestrator.domain.enums import HealthState, PipelineStatus, ProbeKind
 from orchestrator.domain.schemas import ServiceVerdict
 from orchestrator.health.engine import HealthEngine
-from orchestrator.pipelines.backup import BackupError, BackupPipeline, BackupSkipped
+from orchestrator.pipelines.backup import BackupError, BackupPipeline, BackupRefused
 from orchestrator.registry.loader import reconcile_yaml_into_db
 
 EXAMPLE = Path(__file__).parent.parent / "config" / "services.example.yaml"
@@ -295,12 +295,12 @@ async def test_exclusion_without_a_reason_still_refuses(loaded_session: Session)
 
 async def test_gate_refuses_a_failed_service(loaded_session: Session) -> None:
     """FAILED means the service is definitively broken — capturing that state
-    over a known-good backup is the exact disaster this prevents. It is skipped,
-    not failed: the backup did nothing wrong."""
+    over a known-good backup is the exact disaster this prevents. The run fails:
+    a broken service is a fault to look at, not a choice (OR-111)."""
     pbs = DryRunPbsAdapter(simulated_snapshots=[_snapshot()])
     health = StubHealthEngine(HealthState.FAILED, "mariadb-integrity: table is corrupt")
 
-    with pytest.raises(BackupSkipped, match="FAILED"):
+    with pytest.raises(BackupRefused, match="FAILED"):
         await _pipeline(DryRunProxmoxAdapter(), pbs, health=health).run_for_service(
             loaded_session, "example-media"
         )
@@ -308,7 +308,7 @@ async def test_gate_refuses_a_failed_service(loaded_session: Session) -> None:
     # No dump was taken and no record was written.
     assert loaded_session.exec(select(BackupRecord)).all() == []
     run = loaded_session.exec(select(PipelineRun)).one()
-    assert run.status is PipelineStatus.SKIPPED
+    assert run.status is PipelineStatus.FAILED
     names = [s["name"] for s in run.steps]
     assert "vzdump_started" not in names  # aborted BEFORE touching Proxmox
     gate = next(s for s in run.steps if s["name"] == "integrity_gate")

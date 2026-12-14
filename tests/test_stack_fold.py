@@ -19,7 +19,7 @@ from orchestrator.db.models import (
 )
 from orchestrator.domain.enums import BackupGate, GuestKind, HealthState, ProbeKind
 from orchestrator.domain.schemas import ProbeResult, ServiceVerdict
-from orchestrator.pipelines.backup import BackupPipeline, BackupSkipped
+from orchestrator.pipelines.backup import BackupPipeline, BackupRefused
 from orchestrator.pipelines.steps import StepRecorder
 from orchestrator.registry import stack_fold
 
@@ -164,13 +164,13 @@ async def test_a_backup_waits_only_for_the_checks_marked_so(session: Session) ->
     )
     assert steps[-1]["status"] == "ok" and steps[-1]["detail"]["checks"] == ["container:shop-db"]
 
-    with pytest.raises(BackupSkipped) as err:
+    with pytest.raises(BackupRefused) as err:
         await _gate(
             session,
             {"container:shop-db": HealthState.FAILED, "container:shop-web": HealthState.HEALTHY},
         )
-    assert err.value.why == "sub_unhealthy" and "container:shop-db" in str(err.value)
-    assert err.value.retryable is False
+    assert "container:shop-db" in str(err.value)
+    assert getattr(err.value, "retryable", False) is False
 
 
 def test_the_backup_plan_names_the_checks_it_waits_for(session: Session) -> None:

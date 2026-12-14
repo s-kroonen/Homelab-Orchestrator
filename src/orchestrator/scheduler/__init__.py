@@ -985,8 +985,9 @@ class BackupScheduler:
                 "retry": False,
             }
         except BackupSkipped as exc:
-            # Not a failure: it is unhealthy, nothing can check it, or it is off and may not be
-            # woken. The pipeline logged, audited and (unless it retries) announced it.
+            # Not a failure: nothing can check it, its health could not be established, or it
+            # is off and may not be woken. A FAILED service is a BackupRefused (a BackupError,
+            # below). The pipeline logged, audited and (unless it retries) announced it.
             log.info(
                 "scheduler.backup.skipped",
                 policy=policy.name,
