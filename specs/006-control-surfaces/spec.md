@@ -264,7 +264,7 @@ Constitution VII and `docs/security/control-surface.md` (CS-1 to CS-7), traced:
   connections.
 - **New dependencies**: none (an as-built spec).
 
-## Findings for the review (OR-116)
+## Findings for the review (OR-150)
 
 1. **`docs/security/control-surface.md` has no tests filled in** for CS-1 to CS-7; the table above
    is the first tracing.

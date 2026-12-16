@@ -334,7 +334,7 @@ the proof is then a code review of the named module, and the gap goes to the rev
   printed once by the CLI for safekeeping.
 - **New dependencies**: none (an as-built spec).
 
-## Findings for the review (OR-116)
+## Findings for the review (OR-146)
 
 Found while writing this spec; each needs an item or a fix.
 

@@ -305,7 +305,7 @@ the proof is then a code review of the named module, and the gap goes to the rev
   question in OR-140). Database checks run inside the guest with its own credentials.
 - **New dependencies**: none (an as-built spec).
 
-## Findings for the review (OR-116)
+## Findings for the review (OR-147)
 
 1. **Untested check kinds**: seven kinds have no test of their own (FR-021).
 2. **Known bugs in this area**: the guest agent picks the wrong address on multi-homed VMs and

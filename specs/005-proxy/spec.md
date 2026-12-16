@@ -258,7 +258,7 @@ the proof is then a code review of the named module, and the gap goes to the rev
   (retention question in OR-140).
 - **New dependencies**: none (an as-built spec).
 
-## Findings for the review (OR-116)
+## Findings for the review (OR-149)
 
 1. **Size**: `adapters/proxy/traefik_manager.py` (2,312 lines), `registry/proxy_push.py` (1,290),
    `registry/proxy_inventory.py` (1,160), `web/routers/proxy_hosts.py` (1,493), and

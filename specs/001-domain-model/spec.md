@@ -385,7 +385,7 @@ the proof is then a code review of the named module, and the gap goes to the rev
 
 ## Open questions for the domain model redesign (OR-117)
 
-These are recorded, not answered; OR-117 decides them.
+These are recorded, not answered; OR-117 decides them. The gaps and these questions are tracked in OR-145.
 
 1. **Kinds as data.** The kind of a service follows from `controller.type` and from which settings
    blocks are filled in. Does a service get an explicit kind (root guest service, stack, container,

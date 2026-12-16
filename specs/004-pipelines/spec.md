@@ -322,7 +322,7 @@ the proof is then a code review of the named module, and the gap goes to the rev
   encrypted at rest and shown once.
 - **New dependencies**: none (an as-built spec).
 
-## Findings for the review (OR-116)
+## Findings for the review (OR-148)
 
 1. **Not on `dev` yet**: a backup refused on a FAILED service fails instead of skipping (OR-111, PR
    #105 open); the stuck-run watchdog (OR-110) is not built.
