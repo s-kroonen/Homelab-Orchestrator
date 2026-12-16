@@ -17,12 +17,12 @@ fixed set of checks to keep up.
 - **Users**:
   - **Owner** — runs the homelab, answers for all of it, and needs the whole picture and the
     corrective actions.
-  - **Maintainers** — help run parts of it and need the picture for what they maintain.
-    [NEEDS CLARIFICATION: which parts, and which actions]
-  - **Server customers** — use servers hosted in the homelab and need to see their state.
-    [NEEDS CLARIFICATION: what they see and may do]
-  - **AI assistants** — act on behalf of one user and within that user's rights; a main way of
-    working with the system, not an extra.
+  - **Maintainers** — help run parts of it: chosen nodes, services, sub-services and stacks, with
+    more actions than a customer, but not all of the homelab.
+  - **Server customers** — use what they were given: a service, a sub-service, a Proxmox guest, a
+    Pterodactyl server or a Docker stack, sometimes only the right to wake it.
+  - **AI assistants** — a user adds a connection, and it acts with that user's rights or fewer; a
+    main way of working with the system, not an extra.
 - **Stakeholders**:
   - **Owner** — decides scope, accepts risk, and owns every release.
 
@@ -42,10 +42,11 @@ fixed set of checks to keep up.
 
 - Being the source of truth for any system's data or configuration. Each system keeps its own; the
   orchestrator reads it.
-- Editing infrastructure: no Proxmox configuration edits, no Proxmox terminals, no firewall rule
-  edits, and the same for future infrastructure.
-- Replacing a system's own interface for adding or changing things in it. Edits beyond the basic
-  proxy and Docker edits go through that system's interface.
+- Editing infrastructure: no Proxmox configuration edits (guest boot settings included), no Proxmox
+  terminals, no firewall rule edits, and the same for future infrastructure.
+- Replacing a system's own interface for adding or changing things in it. The exception is Docker
+  stacks and proxy routes, so that an app is deployed in one place; creating and deleting a stack
+  is for admins only.
 - Detecting threats itself where an existing tool does it; such a tool is read as a source (OR-137).
 
 ## Success Metrics
@@ -57,8 +58,8 @@ fixed set of checks to keep up.
   power, Home Assistant; not pfSense, TrueNAS, Pterodactyl) [NEEDS CLARIFICATION: target list]
 - Alerts that need no action (noise). (baseline: unknown; OR-106 showed repeated false DOWN alerts)
   [NEEDS CLARIFICATION: target]
-- Infrastructure edits made by the orchestrator: zero. (baseline: the prototype writes Proxmox boot
-  settings and restores guests; see open questions)
+- Infrastructure edits made by the orchestrator: zero. (baseline: the prototype writes Proxmox
+  guest boot settings, OR-143)
 - A new kind of source added without changes outside its own module and tests. (qualitative until
   the connector standard is specified in OR-132)
 - Every state-changing request authenticated, authorised for the user and audited. (baseline: true
@@ -71,18 +72,23 @@ unwatched; customers and maintainers cannot be given access without sharing the 
 act with the admin's full power; and each new system adds to a codebase whose design was never
 specified.
 
+## Resolved (owner, 2026-12-16)
+
+- **Customers** get fine-grained access to what they were given: a service, a sub-service, a
+  Proxmox guest, a Pterodactyl server or a Docker stack, sometimes only wakes.
+- **Maintainers** get chosen nodes, services, sub-services and stacks, with more actions than a
+  customer, but not all of them. The admin gets everything.
+- **Assistants** act with the rights of the user who added them, or fewer if that user chooses.
+- **Existing actions:** guest boot settings become read-only (OR-143). Restore, node power and the
+  backup actions (backup, prune, garbage collection, snapshot delete) stay. Docker stack create and
+  delete stay, admin-only (OR-144). Changing Docker stacks and proxy routes stays open to users and
+  assistants within their rights.
+- **Exposure:** the dashboard stays reachable from the internet, and several users sign in to it
+  (OR-139).
+- **Automation:** how far automatic recovery goes is set per service.
+
 ## Open Questions
 
-- [NEEDS CLARIFICATION: what a server customer sees and may do, and on which systems their servers
-  run]
-- [NEEDS CLARIFICATION: how a maintainer's rights differ from the owner's]
-- [NEEDS CLARIFICATION: the prototype's state-changing actions against the philosophy: guest
-  boot-order edits in Proxmox, guest restore from PBS, node and guest power, PBS prune, garbage
-  collection and snapshot delete, Portainer stack create, delete and environment edits, Traefik
-  route writes. Which are "simple actions to resolve errors" or basic proxy and Docker edits, and
-  which go]
 - [NEEDS CLARIFICATION: retention of session, connection and request data about other people]
-- [NEEDS CLARIFICATION: how users sign in once there are several, and whether the dashboard stays
-  reachable from the internet]
-- [NEEDS CLARIFICATION: which actions may run on their own (automatic recovery) and which always
-  need a person]
+- [NEEDS CLARIFICATION: the sign-in system for several users: own accounts with passkeys, or an
+  external identity provider (decision record under OR-139)]
