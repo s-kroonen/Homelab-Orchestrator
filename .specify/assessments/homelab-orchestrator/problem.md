@@ -86,9 +86,15 @@ specified.
 - **Exposure:** the dashboard stays reachable from the internet, and several users sign in to it
   (OR-139).
 - **Automation:** how far automatic recovery goes is set per service.
+- **Sign-in:** the most secure and private option that works on its own, without an outside
+  identity provider: passkeys first; a second factor (one-time codes) as a backup or by the user's
+  choice; a token by mail is an option to research when it is built (OR-139).
+- **Sessions:** a session stays open while the user takes actions; before it times out, the
+  dashboard warns and offers a refresh. An admin sets the timeout in the system settings.
+- **Permissions on stacks, services and sub-services** are designed when users and roles are
+  built (OR-139), not before.
 
 ## Open Questions
 
-- [NEEDS CLARIFICATION: retention of session, connection and request data about other people]
-- [NEEDS CLARIFICATION: the sign-in system for several users: own accounts with passkeys, or an
-  external identity provider (decision record under OR-139)]
+- [NEEDS CLARIFICATION: retention of the session, connection and request data the security
+  monitoring keeps about other people (OR-140); distinct from the sign-in session timeout]

@@ -80,6 +80,9 @@ request authenticated, authorised and audited. Targets are set in `/stack-concer
 - **Exposure.** The dashboard stays reachable from the internet. Today one admin signs in with
   passkeys; several users need a sign-in and authorisation model of their own (OR-139), under
   constitution VII.
+- **Sign-in stands alone.** No outside identity provider: passkeys first, a second factor as a
+  backup or by choice, a token by mail to be researched. A session stays open while the user acts,
+  with a warning and a refresh before it times out; an admin sets the timeout.
 - **Risk: concentrated power.** A compromise of the orchestrator exposes credentials and control of
   every connected system. Credentials stay encrypted at rest, actions stay narrow, and the
   dangerous ones need approval.
