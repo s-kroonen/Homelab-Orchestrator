@@ -12,7 +12,8 @@
 
 ## Question
 
-**Where this stands:** the evidence is gathered; the weights wait for the owner, then the scores.
+**Where this stands:** the weights are agreed and the options scored (2026-12-18). The note stays
+open until the CrowdSec questions below are answered, by its documentation or the spike.
 
 The product goal (`docs/product/vision.md`) is to collect the state of a changing homelab, watch it
 for faults and security events, and offer a few safe actions. The owner decided (OR-119) that threat
@@ -63,23 +64,79 @@ armv7 or Raspberry Pi; 0 means the README does not say, not that there are no ar
 
 ## Criteria and weights (agreed with the owner before scoring)
 
-Proposed; OR-120 has not written the quality attributes yet, so the sources are the vision and the
-owner's decisions. **Not agreed yet.**
+Agreed with the owner on 2026-12-18. OR-120 has not written the quality attributes yet, so the
+sources are the vision and the owner's decisions.
 
-| Criterion | Proposed weight | Source |
-|---|---|---|
-| Runs on the 4 GB Pi, or beside the stack, without taking the Pi's room | 3 | vision: constraints (hardware) |
-| Has an API or event output the orchestrator can read | 3 | OR-119: tools are read as sources |
-| Maintained (recent commits and releases) | 2 | standard: verify maintenance |
-| Licence is open source and allows self-hosting | 2 | standard: licence check |
-| Covers a capability the orchestrator lacks, instead of duplicating one it has | 3 | vision: collector principle |
-| Small attack surface and no data sent out by default | 2 | vision: security first |
-| Effort to connect (a connector of moderate size) | 1 | maintenance: one maintainer |
+| Key | Criterion | Weight | Source |
+|---|---|---|---|
+| Pi | Runs on the 4 GB Pi, or beside the stack, without taking the Pi's room | 3 | vision: constraints (hardware) |
+| API | Has an API or event output the orchestrator can read | 3 | OR-119: tools are read as sources |
+| Gap | Covers a capability the orchestrator lacks, instead of duplicating one it has | 3 | vision: collector principle |
+| Mnt | Maintained (recent commits and releases) | 2 | standard: verify maintenance |
+| Lic | Licence is open source and allows self-hosting | 2 | standard: licence check |
+| Sec | Small attack surface and no data sent out by default | 2 | vision: security first |
+| Eff | Effort to connect (a connector of moderate size) | 1 | maintenance: one maintainer |
 
 ## Scores
 
-Pending the agreed weights. Scores are 1 to 5 per criterion with a one-line reason, filled in once
-the owner agrees the weights above.
+1 (poor) to 5 (good) per criterion; the weighted total is out of 80. Options are compared within one
+capability, not across capabilities. A score that rests on an `ASSUMPTION` above is marked `*`;
+those are the ones the spike or a later check can move. "Build" options score Mnt 3 (maintained by
+one person, the owner).
+
+**Intrusion detection**
+
+| Option | Pi | API | Gap | Mnt | Lic | Sec | Eff | Total | Reason |
+|---|---|---|---|---|---|---|---|---|---|
+| CrowdSec | 4* | 5 | 5 | 5 | 5 | 3* | 4 | **72** | Light engine with a Local API and the right log sources; data sharing and footprint unverified |
+| fail2ban | 5 | 1* | 3 | 5 | 4 | 5 | 3 | 58 | Light, but per host and no central API to read |
+| Wazuh | 1 | 3* | 5 | 5 | 4 | 3 | 2 | 53 | Needs 8 GB RAM for 1 to 25 agents; agents on every host |
+| Suricata | 2* | 2* | 4 | 5 | 4 | 4 | 2 | 52 | Network IDS on the firewall, not on the Pi; logs rather than a query API |
+
+**CVE scanning**
+
+| Option | Pi | API | Gap | Mnt | Lic | Sec | Eff | Total | Reason |
+|---|---|---|---|---|---|---|---|---|---|
+| Trivy | 4* | 4 | 5 | 5 | 5 | 4 | 5 | **72** | Images, OS packages and dependencies; JSON output and a server mode; already pinned here |
+| Grype | 4* | 4 | 5 | 5 | 5 | 4 | 4 | 71 | Same scope; not yet used here |
+| OSV-Scanner | 5 | 3 | 3* | 5 | 5 | 5 | 4 | 67 | Dependencies first; image scans less central (to verify) |
+| Dependency-Track | 2* | 5 | 4 | 5 | 5 | 4 | 2 | 63 | A platform with its own server and database |
+
+**Image updates**
+
+| Option | Pi | API | Gap | Mnt | Lic | Sec | Eff | Total | Reason |
+|---|---|---|---|---|---|---|---|---|---|
+| WUD | 4 | 5 | 5 | 5 | 5 | 4* | 4 | **74** | REST API with an OpenAPI file; needs access to the Docker hosts (to verify how) |
+| Build on registry digests | 5 | 5 | 5 | 3 | 5 | 5 | 2 | 73 | No new process; the Portainer source knows every image; more code to write |
+| Diun | 5 | 2 | 5 | 5 | 5 | 4* | 4 | 68 | Notifies only; the orchestrator would receive webhooks, not ask |
+
+**Certificate expiry**
+
+| Option | Pi | API | Gap | Mnt | Lic | Sec | Eff | Total | Reason |
+|---|---|---|---|---|---|---|---|---|---|
+| Build a check kind | 5 | 5 | 5 | 3 | 5 | 5 | 4 | **75** | The health engine already makes a TLS connection to every route |
+| Blackbox exporter | 4 | 3 | 3 | 5 | 5 | 5 | 2 | 62 | Needs Prometheus to be read |
+| Gatus | 4 | 4* | 2 | 5 | 5 | 4 | 3 | 61 | Duplicates the health engine |
+| Uptime Kuma | 4 | 2* | 2 | 5 | 5 | 4 | 2 | 54 | Duplicates the health engine; no documented REST API found |
+
+**Wake on demand**
+
+| Option | Pi | API | Gap | Mnt | Lic | Sec | Eff | Total | Reason |
+|---|---|---|---|---|---|---|---|---|---|
+| Keep building | 5 | 5 | 5 | 3 | 5 | 5 | 5 | **76** | Covers VMs, node power and backup-wake, and exists |
+| Sablier | 4 | 3 | 2 | 5 | 3 | 4 | 2 | 53 | Containers and Proxmox LXC only; AGPL |
+
+**Metrics (later)**
+
+| Option | Pi | API | Gap | Mnt | Lic | Sec | Eff | Total | Reason |
+|---|---|---|---|---|---|---|---|---|---|
+| Beszel | 5* | 4 | 4 | 5 | 5 | 4 | 3 | **70** | Lightweight, agents per host, API per its README |
+| Netdata | 3* | 4* | 4 | 5 | 4 | 3* | 3 | 60 | Heavier; cloud features to check |
+| Prometheus, Grafana, Loki | 2* | 5 | 4 | 5 | 4 | 4 | 1 | 60 | A full stack to run and keep |
+
+Not scored: dashboards (Homepage, Homarr), inventory (NetBox), container management (Komodo,
+Dockge) and automation (n8n, Node-RED). Each duplicates what the orchestrator is or already reads
+(Gap 1), and NetBox is a source of truth by design.
 
 ## Toolability (dev-standard gates)
 
@@ -132,7 +189,10 @@ memory and see what it sends out. Branch `spike/OR-121-crowdsec`, time-box half 
 
 ## Recommendation (confidence: medium)
 
-A proposal per capability, to be confirmed by the scores:
+The scores back each pick below; the leader of every scored capability is the proposal. Two are
+close and say so: image updates (WUD 74, building on registry digests 73) and CVE scanning (Trivy
+72, Grype 71, decided by Trivy being pinned here already). Confidence is medium because CrowdSec's
+lead rests on two unverified scores (Pi and Sec).
 
 | Capability | Proposal | Why |
 |---|---|---|
@@ -157,8 +217,9 @@ update tracking.
 
 ## Open questions
 
-1. Agree the weights above, or change them; then the scores are filled in.
-2. Does CrowdSec send data out by default, and can that be switched off (privacy)?
-3. Where do CrowdSec and Trivy run: on the Pi, or on a node that is always on?
-4. Should a CrowdSec bouncer at Traefik or pfSense block, or does the orchestrator only report?
-5. Run the half-day spike before deciding?
+1. Does CrowdSec send data out by default, and can that be switched off (privacy)?
+2. Where do CrowdSec and Trivy run: on the Pi, or on a node that is always on?
+3. Should a CrowdSec bouncer at Traefik or pfSense block, or does the orchestrator only report?
+4. Run the half-day spike before deciding?
+5. Image updates: WUD as a source, or the orchestrator compares registry digests itself (one point
+   apart)?
