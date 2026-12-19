@@ -343,8 +343,8 @@ the proof is then a code review of the named module, and the gap goes to the rev
 | FR-019 | `test_controllers.py::test_an_active_stack_with_a_stopped_container_is_not_running`, `::test_waking_a_stack_starts_only_the_needed_stopped_container`, `::test_a_stopped_stack_is_started_as_a_whole` | test |
 | FR-020 | `test_stacks.py::test_preview_masks_every_secret`, `::test_create_needs_the_confirmation`, `::test_create_goes_through_portainer_and_keeps_no_secret`, `::test_delete_asks_for_the_name`, `::test_delete_refuses_while_something_linked_is_on` | test |
 | FR-021 | `test_recovery.py::test_policy_defaults_and_validation`, `::test_the_service_api_normalises_and_rejects_a_recovery_block` | test |
-| FR-022 | GAP: no test of the load-time rule that a deploy method needs a linked stack was found by name. Review of `deploy/policy.py` (`check_target`) and `registry/loader.py` (`validate_references`) | review |
-| FR-023 | GAP: no test of the dump target rule was found by name. Review of `dumps/policy.py` (`check_target`) | review |
+| FR-022 | `test_deploy_config.py::test_a_deploy_needs_a_portainer_stack`, `::test_the_file_is_checked_when_loaded`, `::test_the_api_refuses_a_deploy_without_a_stack`, `::test_dropping_the_stack_link_while_a_deploy_exists_is_refused` | test |
+| FR-023 | `test_dumps.py::test_a_dump_needs_a_container_to_run_in`, `::test_the_command_uses_the_containers_own_credentials`, `::test_the_mongo_dump_is_handed_the_credentials_themselves` | test |
 | FR-024 | `test_service_tree.py::test_a_required_sub_service_that_is_not_healthy_refuses_the_backup`, `::test_a_required_sub_service_that_is_healthy_lets_the_backup_run`, `test_stack_fold.py::test_a_backup_waits_only_for_the_checks_marked_so` | test |
 | FR-025 | `test_service_tree.py::test_a_sub_service_cannot_be_backed_up_on_its_own` | test |
 | FR-026 | `test_backup_excluded_guard.py::test_a_policy_cannot_select_a_never_backed_up_service`, `::test_a_policy_never_resolves_it_even_if_the_file_still_names_it`, `::test_a_file_that_contradicts_loads_but_the_editor_refuses_to_save_it` | test |
