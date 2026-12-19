@@ -281,7 +281,7 @@ the proof is then a code review of the named module, and the gap goes to the rev
 | FR-004 | `test_connections_api.py::test_the_watcher_applies_an_edit_made_outside` | test |
 | FR-005 | `test_connections.py::test_rules_over_the_whole_set` | test |
 | FR-006 | `test_connections.py::test_the_connection_in_use_is_the_default_else_the_first_enabled`, `::test_a_kind_whose_connections_are_all_off_is_off` | test |
-| FR-007 | `test_connections_api.py::test_needs_an_admin`, `::test_add_edit_and_secrets_stay_hidden`, `test_source_pages.py::test_settings_cards_dry_run_and_protected_stacks` (audit `connection.updated`). GAP: no test asserts that the audit holds field names and no values; review of `web/routers/connections.py` (`_audit`) | test |
+| FR-007 | `test_connections_api.py::test_needs_an_admin`, `::test_add_edit_and_secrets_stay_hidden`, `test_source_pages.py::test_settings_cards_dry_run_and_protected_stacks` (audit `connection.updated`), `test_connections_api.py::test_the_audit_names_the_fields_and_holds_no_values` (OR-146) | test |
 | FR-008 | `test_connections_api.py::test_default_pins_links_and_reports_dirty` | test |
 | FR-009 | `test_connections_api.py::test_delete_refuses_while_a_service_uses_it` | test |
 | FR-010 | `test_vault.py::test_a_value_round_trips_and_names_its_key`, `::test_connections_yaml_holds_no_plain_secret`, `::test_new_secrets_are_stored_encrypted`, `test_connections_api.py::test_add_edit_and_secrets_stay_hidden` | test |
@@ -300,7 +300,7 @@ the proof is then a code review of the named module, and the gap goes to the rev
 | FR-023 | `test_connectors.py::test_alert_channels_and_ssh_are_not_sources`, `test_source_pages.py::test_channels_and_ssh_are_edited_where_they_are_used` | test |
 | FR-024 | `test_connectors.py::test_raw_data_is_plain_json_without_credentials`, `test_source_pages.py::test_overview_resources_and_raw_answer` | test |
 | FR-025 | `test_source_pages.py::test_all_sources_lists_every_source_with_its_status` | test |
-| FR-026 | `test_source_pages.py::test_a_switched_off_source_shows_nothing_but_its_settings`. GAP: no test of the 502 answer for a failing call was found by name; review of `web/routers/source_pages.py` | test |
+| FR-026 | `test_source_pages.py::test_a_switched_off_source_shows_nothing_but_its_settings`, `::test_a_source_call_that_fails_answers_502_with_the_reason` (OR-146) | test |
 | FR-027 | `test_source_pages.py::test_a_pbs_lists_snapshots_and_verifies_or_protects_them`, `::test_a_power_manager_wakes_and_asks_for_the_name_to_power_off` | test |
 | FR-028 | `test_source_pages.py::test_the_api_needs_an_admin`, `test_sources.py::test_everything_needs_an_admin` | test |
 | FR-029 | `test_source_pages.py::test_dry_run_switch_makes_one_source_pretend`, `test_connections_api.py::test_test_endpoints_honour_dry_run`, `test_connections.py::test_a_check_says_what_is_wrong_without_touching_anything` | test |
@@ -309,14 +309,14 @@ the proof is then a code review of the named module, and the gap goes to the rev
 | FR-032 | `test_connectors.py::test_unowned_rows_go_to_the_default_source_and_owned_ones_stay` | test |
 | FR-033 | `test_sources.py::test_a_cluster_lists_and_imports_its_own_nodes`, `::test_a_node_added_by_hand_names_its_cluster`, `test_source_pages.py::test_two_proxmox_clusters_each_show_and_act_on_their_own` | test |
 | FR-034 | `test_source_pages.py::test_two_proxies_each_list_and_push_their_own_hosts`, `test_sources.py::test_format_is_a_tab_of_each_proxy` | test |
-| FR-035 | `test_sources.py::test_find_source_opens_the_default_one_of_a_kind`. GAP: no test of `/find/proxy-host` was found by name; review of `web/routers/source_pages.py` | test |
+| FR-035 | `test_sources.py::test_find_source_opens_the_default_one_of_a_kind`, `test_source_pages.py::test_find_proxy_host_opens_the_proxy_that_owns_the_host`, `::test_find_proxy_host_needs_a_sign_in` (OR-146) | test |
 | FR-036 | `test_sources.py::test_proxmox_lists_nodes_and_guests_and_refresh_pulls_them`, `::test_nodes_and_guests_that_exist_only_in_proxmox_can_be_imported`, `test_source_pages.py::test_proxmox_storage_backup_jobs_tasks_and_overview` | test |
 | FR-037 | `test_source_pages.py::test_a_portainer_has_its_stacks_containers_and_docker_lists`, `::test_an_environment_links_to_the_service_and_guest_it_runs_on`, `test_sources.py::test_portainer_lists_stacks` | test |
 | FR-038 | `test_source_pages.py::test_a_proxy_lists_routers_middlewares_backends_and_its_review`, `test_sources.py::test_import_pulls_unknown_routes_into_records`, `::test_format_plan_then_run_rewrites_the_route_and_records_the_run` | test |
 | FR-039 | `test_source_pages.py::test_a_pbs_lists_snapshots_and_verifies_or_protects_them` | test |
 | FR-040 | `test_source_pages.py::test_a_power_manager_wakes_and_asks_for_the_name_to_power_off` | test |
 | SC-001 | `test_connections.py::test_reload_updates_the_live_settings_in_place`, `test_connections_api.py::test_the_watcher_applies_an_edit_made_outside` | test |
-| SC-002 | `test_vault.py::test_connections_yaml_holds_no_plain_secret`, `test_connectors.py::test_raw_data_is_plain_json_without_credentials`, `test_source_pages.py::test_a_source_page_has_its_tabs_and_never_its_secrets`. GAP: the audit log side is not tested (see FR-007) | test |
+| SC-002 | `test_vault.py::test_connections_yaml_holds_no_plain_secret`, `test_connectors.py::test_raw_data_is_plain_json_without_credentials`, `test_source_pages.py::test_a_source_page_has_its_tabs_and_never_its_secrets`, `test_connections_api.py::test_the_audit_names_the_fields_and_holds_no_values` | test |
 | SC-003 | `test_connectors.py::test_every_connector_meets_the_standard` | test |
 
 ## Security & Data *(mandatory, dev-standard preset)*
@@ -338,8 +338,8 @@ the proof is then a code review of the named module, and the gap goes to the rev
 
 Found while writing this spec; each needs an item or a fix.
 
-1. **Stale document.** `docs/connections.md` says only Portainer may have several connections
-   switched on; the code allows several for Proxmox, PBS, proxy, power and Portainer.
+1. **Stale document** (fixed under OR-146). `docs/connections.md` lists the kinds that allow
+   several connections switched on: Proxmox, PBS, proxy, power and Portainer.
 2. **Unused HTTP client.** `connectors/http.py` (`ApiClient`) is used nowhere, though
    `docs/connectors.md` tells new connectors to use it; every adapter keeps its own client.
 3. **A new kind needs global settings.** Every field of a kind names an attribute of the global

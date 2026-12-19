@@ -81,6 +81,32 @@ def test_add_edit_and_secrets_stay_hidden(client: TestClient) -> None:
     assert next(c for c in r.json()["connections"] if c["id"] == "home")["enabled"] is False
 
 
+def test_the_audit_names_the_fields_and_holds_no_values(client: TestClient) -> None:
+    import json
+
+    from sqlmodel import select
+
+    from orchestrator.db.models import AuditEntry
+
+    assert _add(client, "home", "https://home.example:9443").status_code == 201
+    r = client.put(
+        "/api/connections/home",
+        json={"settings": {"url": "https://moved.example:9443"}, "secrets": {"api_key": "rot-1"}},
+    )
+    assert r.status_code == 200, r.text
+
+    with Session(get_engine()) as session:
+        rows = session.exec(
+            select(AuditEntry).where(AuditEntry.action.startswith("connection."))
+        ).all()
+    by_action = {row.action: row.details for row in rows}
+    assert by_action["connection.created"]["fields"] == ["api_key", "url", "verify_tls"]
+    assert by_action["connection.updated"]["fields"] == ["api_key", "url"]
+    stored = json.dumps([row.details for row in rows])
+    for value in ("key-home", "rot-1", "home.example", "moved.example"):
+        assert value not in stored
+
+
 def test_validation_and_duplicates(client: TestClient) -> None:
     assert _add(client, "home", "https://a.example").status_code == 201
     assert _add(client, "home", "https://b.example").status_code == 409
