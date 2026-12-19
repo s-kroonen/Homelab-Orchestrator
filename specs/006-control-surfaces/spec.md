@@ -238,7 +238,7 @@ the proof is then a code review of the named module, and the gap goes to the rev
 | FR-023 | `test_live_events.py::test_a_committed_write_publishes_what_changed`, `::test_a_rolled_back_write_publishes_nothing`, `::test_the_same_row_written_twice_in_one_commit_is_one_event`, `::test_a_slow_reader_loses_its_oldest_events_only`, `::test_the_stream_says_hello_sends_events_and_pings_when_idle`, `::test_the_endpoint_needs_a_login` | test |
 | FR-024 | `test_activity.py::test_feed_merges_runs_and_audits_newest_first`, `::test_feed_filters_by_service`, `::test_feed_filters_by_group`, `::test_feed_respects_limit`, `::test_activity_api_requires_login` | test |
 | FR-025 | `test_registry_api.py::test_service_audit_records_the_admin`, `test_mcp.py::test_an_act_tool_runs_at_once_and_is_audited_as_the_connection`. GAP: no test sweeps every state-changing endpoint for an audit entry or checks that no secret lands in one; review of `audit/log.py` | test |
-| SC-001 | `test_auth.py::test_protected_endpoints_401_without_a_session`. GAP: no test walks every route of the app; review of `web/app.py` routers | test |
+| SC-001 | `test_auth.py::test_protected_endpoints_401_without_a_session`, `test_route_auth_sweep.py::test_no_state_changing_endpoint_answers_without_a_session` (every route the app serves; the public ones listed with their reason), `::test_the_sweep_sees_every_route`, `::test_every_public_endpoint_still_exists` (OR-150) | test |
 | SC-002 | `test_mcp.py::test_dangerous_waits_then_runs_only_after_approval`, `::test_a_denied_request_never_runs` | test |
 
 ## Security & Data *(mandatory, dev-standard preset)*
@@ -247,7 +247,7 @@ Constitution VII and `docs/security/control-surface.md` (CS-1 to CS-7), traced:
 
 | Rule | State in the prototype | Proof |
 |---|---|---|
-| CS-1 every state change authenticated | yes, by session, token or key | FR-006, SC-001 (partial) |
+| CS-1 every state change authenticated | yes, by session, token or key | FR-006, SC-001 |
 | CS-2 explicit pairing | first admin by a setup link from the host; assistants by OAuth consent or a personal token | FR-001, FR-010 |
 | CS-3 localhost by default | not checked here; the dashboard is public behind Traefik by the owner's choice | none |
 | CS-4 origin and host checked | `Origin` / `Sec-Fetch-Site` checked; `Host` allow-list not found | FR-008 |
@@ -266,8 +266,8 @@ Constitution VII and `docs/security/control-surface.md` (CS-1 to CS-7), traced:
 
 ## Findings for the review (OR-150)
 
-1. **`docs/security/control-surface.md` has no tests filled in** for CS-1 to CS-7; the table above
-   is the first tracing.
+1. **`docs/security/control-surface.md`** names the tests per CS item (OR-150). CS-3 and CS-6 have
+   none: the dashboard is public by choice, and rate limits are not built (OR-13).
 2. **Sessions have no idle timeout and no lifetime set by the orchestrator**: the signed cookie lives
    as long as the framework's default, and it is not marked `Secure` because TLS ends at Traefik. The
    owner wants a session that stays open while the user acts, with a warning and a refresh before an
