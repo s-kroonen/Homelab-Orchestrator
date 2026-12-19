@@ -277,7 +277,7 @@ the proof is then a code review of the named module, and the gap goes to the rev
 | FR-018 | `test_health_engine.py::test_docker_project_all_running_is_healthy`, `::test_docker_project_unhealthy_container_is_failed`, `::test_docker_project_exited_container_is_failed`, `::test_docker_query_failure_is_unknown` | test |
 | FR-019 | `test_health_engine.py::test_ansible_unreachable_exit_4_is_unknown`, `::test_ansible_task_failure_exit_2_is_failed`, `::test_ansible_missing_playbook_is_unknown_with_mount_hint`, `test_host_agent_transport.py::test_runner_refuses_a_playbook_not_on_the_allowlist`, `::test_playbook_cannot_escape_the_playbook_dir` | test |
 | FR-020 | `test_health_engine.py::test_command_probe_rejects_a_shell_string`, `test_service_ip_discovery.py::test_ping_refuses_option_injection` | test |
-| FR-021 | GAP: no test per kind for `db_redis`, `db_mongo`, `db_sqlite`, `db_mariadb`, `mqtt`, `custom_script` or `ansible_ping` was found; only `test_health_engine.py::test_every_probe_kind_has_an_implementation`. Review of `health/probes/` | review |
+| FR-021 | `test_check_kinds.py::test_a_database_check_passes_on_a_clean_dump`, `::test_a_database_check_fails_when_the_dump_does_not_validate`, `::test_a_database_check_on_an_unreachable_host_is_unknown` (each for the four database kinds), `::test_custom_script_runs_the_executable_with_its_args`, `::test_custom_script_fails_on_a_nonzero_exit`, `::test_ansible_ping_passes_when_the_host_answers`, `::test_ansible_ping_fails_when_the_host_answers_badly`, `::test_mqtt_passes_when_a_heartbeat_arrives`, `::test_mqtt_fails_when_the_topic_stays_silent`, `::test_mqtt_with_an_unreachable_broker_is_unknown` (OR-147) | test |
 | FR-022 | `test_health_engine.py::test_transport_spec_defaults_to_local_without_a_block`, `::test_transport_spec_reads_ssh_block`, `test_host_agent_transport.py::test_runner_refuses_a_host_outside_its_scope`, `::test_ad_hoc_commands_are_off_by_default` | test |
 | FR-023 | `test_health_scanner.py::test_scanner_is_noop_when_disabled`, `::test_poll_once_writes_a_sample_per_enabled_service`, `::test_poll_once_includes_a_disabled_service_that_is_a_live_dependency`, `::test_prune_removes_samples_older_than_retention` | test |
 | FR-024 | `test_health_engine.py::test_scan_persists_verdict_to_service_state`, `::test_rescan_overwrites_previous_verdict` | test |
@@ -307,7 +307,10 @@ the proof is then a code review of the named module, and the gap goes to the rev
 
 ## Findings for the review (OR-147)
 
-1. **Untested check kinds**: seven kinds have no test of their own (FR-021).
+1. **Untested check kinds** (FR-021): covered by `tests/test_check_kinds.py`. The MQTT check reads
+   a `host` and `port` of its own from its config, but the config schema forbids both, so such a
+   check is always a config error and every MQTT check uses the broker from the MQTT connection.
+   Either the schema allows them or the probe stops reading them.
 2. **Known bugs in this area**: the guest agent picks the wrong address on multi-homed VMs and
    counts EFI partitions (OR-91); sign-ins miss VS Code sessions and other users (OR-94).
 3. **Synchronous database work on the event loop** stalled checks for about 10 s per cycle
