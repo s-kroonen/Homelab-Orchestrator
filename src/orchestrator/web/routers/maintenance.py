@@ -11,7 +11,8 @@ page's body under the domain the visitor is already on).
 Fail-open rule: this responder must render a page even when things it reads
 are having a bad day — a 5xx from here would replace the last usable signal
 an operator (or a confused visitor) has with a blank error. The pipeline
-logic below is wrapped accordingly; a genuinely unreachable database is the
+logic below is wrapped accordingly, and any other error in the handler (a failed
+query included) renders the static fallback page; a genuinely unreachable database is the
 one failure this can't paper over (FastAPI's own session dependency raises
 before the handler body runs) — see ``/readyz`` for that same limit.
 """
@@ -23,6 +24,8 @@ from fastapi.responses import HTMLResponse
 from sqlmodel import Session, desc, select
 
 from orchestrator.adapters.errors import AdapterError
+from orchestrator.adapters.factory import AdapterBundle
+from orchestrator.config import Settings
 from orchestrator.db.models import PipelineRun, Service
 from orchestrator.domain.enums import PipelineKind, PipelineStatus, WakeTrigger
 from orchestrator.logging_setup import get_logger
@@ -98,6 +101,25 @@ async def maintenance_page(
     session: SessionDep,
     adapters: AdaptersDep,
     settings: SettingsDep,
+) -> HTMLResponse:
+    try:
+        return await _maintenance_page(service_slug, request, session, adapters, settings)
+    except Exception:
+        # A failed query (a locked database) or any other surprise still gets a page.
+        log.exception(
+            "maintenance.page_failed",
+            service=service_slug,
+            impact="the visitor sees the static starting-up page",
+        )
+        return HTMLResponse(_FALLBACK_HTML)
+
+
+async def _maintenance_page(
+    service_slug: str,
+    request: Request,
+    session: Session,
+    adapters: AdapterBundle,
+    settings: Settings,
 ) -> HTMLResponse:
     service = session.exec(select(Service).where(Service.slug == service_slug)).one_or_none()
     if service is None:

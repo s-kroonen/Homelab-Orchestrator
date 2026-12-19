@@ -62,10 +62,14 @@ swapped in behind the same handles, so running schedulers and collectors pick up
 
 * **Secrets are never shown again.** A saved secret reads "set — leave blank to keep"; typing in
   the box replaces it.
-* **Only one of each kind may be switched on**, except Portainer. Turn the old one off first.
-* **Make default** (Portainer): the connection that is used when a controller or probe names none.
-  Making another one the default first pins the links that named none to the old default so they
-  do not move; that changes the registry, so **Save to YAML** afterwards.
+* **Several may be switched on** for Proxmox, PBS, the proxy manager, power and Portainer: each
+  one is a source with its own adapter. Every other kind (Traefik API, Home Assistant, ntfy, email,
+  webhook, SSH) allows one at a time; saving a second one switched on is refused, so turn the old
+  one off first.
+* **Make default** (kinds that allow several): the connection that is used when a controller or
+  probe names none. For Portainer, making another one the default first pins the links that named
+  none to the old default so they do not move; that changes the registry, so **Save to YAML**
+  afterwards.
 * **Delete** refuses while a service's controller or probe uses the connection (delete anyway
   with the confirmation, and those services stop working until they point elsewhere).
 * A **Controllers** table lists every service's controller and the connection it acts through.

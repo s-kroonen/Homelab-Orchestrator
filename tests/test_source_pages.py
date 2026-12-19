@@ -607,3 +607,58 @@ def test_a_proxy_lists_routers_middlewares_backends_and_its_review(client: TestC
     client.get("/api/pull/traefik/review?source=gateway&fresh=true")
     assert len(calls) == 2
     pi._CACHE.clear()
+
+
+def test_a_source_call_that_fails_answers_502_with_the_reason(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from orchestrator.connectors.kinds import ProxmoxConnector
+
+    async def unreachable(self: object, ctx: object) -> None:
+        raise ConnectionError("node-a did not answer")
+
+    _pve(client, "cluster-a", "10.0.0.10")
+    monkeypatch.setattr(ProxmoxConnector, "overview", unreachable)
+
+    r = client.get("/api/sources/cluster-a/overview")
+
+    assert r.status_code == 502
+    assert r.json()["detail"] == "ConnectionError: node-a did not answer"
+
+
+def test_find_proxy_host_opens_the_proxy_that_owns_the_host(client: TestClient) -> None:
+    from sqlmodel import Session
+
+    from orchestrator.db.models import Service
+    from orchestrator.db.session import get_engine
+
+    _proxy(client, "gateway")
+    _proxy(client, "edge")
+    with Session(get_engine()) as s:
+        svc = Service(slug="web", name="Web")
+        s.add(svc)
+        s.commit()
+        sid = svc.id
+    body = {"hostname": "app.example.lan", "upstream": "http://10.0.0.9:8080", "service_id": sid}
+    made = client.post("/api/proxy-hosts?source=edge", json=body)
+    assert made.status_code == 201, made.text
+    host_id = made.json()["id"]
+
+    def where(query: str) -> str:
+        r = client.get(f"/find/proxy-host?{query}", follow_redirects=False)
+        assert r.status_code == 303
+        return str(r.headers["location"])
+
+    assert where("hostname=APP.example.lan") == "/sources/edge?tab=hosts&q=app.example.lan"
+    assert where(f"id={host_id}") == f"/sources/edge?tab=hosts&edit={host_id}"
+    assert where(f"new=1&service_id={sid}") == f"/sources/gateway?tab=hosts&new=1&service_id={sid}"
+    assert where("hostname=other.example.lan") == "/sources/gateway?tab=hosts&q=other.example.lan"
+
+
+def test_find_proxy_host_needs_a_sign_in() -> None:
+    config_module.reset_settings_cache()
+    session_module.create_all_for_tests()
+    with TestClient(create_app()) as c:
+        r = c.get("/find/proxy-host?hostname=app.example.lan", follow_redirects=False)
+    assert r.status_code in (302, 303, 307)
+    assert "login" in r.headers["location"]
