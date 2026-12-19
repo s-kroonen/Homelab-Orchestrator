@@ -12,8 +12,8 @@
 
 ## Question
 
-**Where this stands:** the evidence is gathered and the weights are proposed; they wait for the
-owner, then the scores. The spike (OR-125) settles the measured criteria.
+**Where this stands:** the weights are agreed and the options scored (2026-12-19). React leads;
+the spike (OR-125) measures bundle size and fit before the decision.
 
 The owner decided (2026-12-15) that the frontend moves to TypeScript, page by page (OR-127). The
 backend language is a separate question (OR-122). This note compares how to build the TypeScript
@@ -55,9 +55,9 @@ gates.
 
 ## Criteria and weights (agreed with the owner before scoring)
 
-Proposed; **not agreed yet**.
+Agreed with the owner on 2026-12-19.
 
-| Key | Criterion | Proposed weight | Source |
+| Key | Criterion | Weight | Source |
 |---|---|---|---|
 | Fit | Fits the design rules: one drawer, one save model, live sections, fast first paint, the map in SVG | 3 | `docs/design/README.md` |
 | Step | Moves page by page, with old and new pages side by side | 3 | OR-127 |
@@ -70,8 +70,22 @@ Proposed; **not agreed yet**.
 
 ## Scores
 
-Pending the agreed weights. Size and parts of Fit and Agent are measured in the spike (OR-125),
-not guessed.
+1 (poor) to 5 (good) per criterion; the weighted total is out of 95. A score marked `*` rests on an
+`ASSUMPTION` or an estimate that the spike (OR-125) measures; Size is an estimate for every option
+until then. The toolability problem of one stack profile per project (below) is the same for every
+option, so Tool scores only what differs: rule coverage for the framework's templates.
+
+| Option | Fit | Step | Type | Tool | Size | CSP | Agent | Life | Total | Reason |
+|---|---|---|---|---|---|---|---|---|---|---|
+| D. React | 5 | 4 | 5 | 5 | 3* | 5 | 5 | 5 | **88** | Components and state for drawers and live sections; React rules exist in the open set; the runtime costs bundle size |
+| G1. Preact | 4 | 4 | 5 | 4 | 5* | 5 | 4 | 4 | 83 | React's API in a small runtime; fewer ready components |
+| E. Svelte | 5 | 4 | 4 | 3* | 5* | 5* | 3 | 4 | 79 | Compiles away; templates need their own checker; Svelte 5 changed its model |
+| A. Typed plain scripts | 3 | 5 | 3 | 4 | 5 | 5 | 3 | 5 | 77 | The smallest step; components stay hand-built |
+| F. Vue | 5 | 4 | 4 | 3* | 4* | 4* | 4 | 4 | 77 | Close to HTML; strict CSP needs precompiled templates |
+| G2. Solid | 4 | 4 | 5 | 3 | 5* | 5 | 3 | 2 | 75 | Fast and small; one maintainer on npm |
+| C. Lit | 4 | 5 | 4 | 3* | 4* | 4 | 3 | 3 | 73 | Custom elements drop into the Jinja pages; last release seven months ago |
+| H. Astro islands | 2 | 2 | 4 | 3 | 5 | 4 | 3 | 4 | 62 | Built for content sites; brings its own routing and build |
+| B. htmx or Alpine | 3* | 5 | 1 | 3 | 5 | 2* | 3 | 2 | 57 | Not TypeScript-first; Alpine's CSP build and one maintainer each |
 
 ## Toolability (dev-standard gates)
 
@@ -133,25 +147,35 @@ Independent of the framework (to confirm in the spike):
 
 ## Evidence against the leading option
 
-No option leads before the scores. The two likely leaders, and the strongest case against each:
+React (D) leads with 88. The strongest case against it:
 
-- **Svelte (E):** a smaller ecosystem than React, so fewer ready components and fewer examples for
-  agents; Svelte 5 changed its reactivity model, so older examples mislead; SAST rules for its
-  templates are less likely to exist (ASSUMPTION).
-- **React (D):** a runtime in every page bundle, which costs first paint on a phone (to measure);
-  JSX and hooks add concepts a small dashboard may not need; its open rules are noisy enough that
-  the standard excludes two of them.
+- A runtime in every page bundle, which costs first paint on a phone; its Size score is the only
+  low one and it is an estimate (to measure).
+- JSX, hooks and effects add concepts a small dashboard may not need; a mistake in an effect is a
+  common source of bugs.
+- Its open rules are noisy enough that the standard excludes two of them.
+- Preact (83) offers the same API in a smaller runtime; if the spike shows React's size hurts on a
+  phone, Preact takes the lead with little code change.
+
+Svelte (79), the third, against it: a smaller ecosystem, fewer examples for agents, a reactivity
+model that changed in Svelte 5, and thinner SAST rules for its templates (ASSUMPTION).
 
 ## Spike needed?
 
-Yes: OR-125. Build the Services list with one drawer edit and a live section in the top two
-options from the scores, against the existing API in dry-run mode, inside a Jinja shell. Measure
-bundle size, first paint on a phone, build time, and check a strict CSP and one Playwright test.
+Yes: OR-125. Build the Services list with one drawer edit and a live section in React, against
+the existing API in dry-run mode, inside a Jinja shell. Build the same code once more against
+Preact (its React-compatible alias) to measure the size difference without a second codebase.
+Measure bundle size, first paint on a phone, build time, and check a strict CSP and one Playwright
+test. Add Svelte only if size turns out to decide.
 
-## Recommendation (confidence: low)
+## Recommendation (confidence: medium)
 
-Not yet: the scores wait for the weights, and size and fit wait for the spike. Two decisions are
-needed whatever the framework:
+**React with Vite and TypeScript**, one bundle per page mounted in the Jinja shells, with a typed
+client from `openapi-typescript` and `openapi-fetch`, `vitest` and `@playwright/test`. Preact is
+the fallback if the spike shows React's runtime costs too much on a phone. Confidence is medium:
+React's lead over Preact (5 points) rests on Size, which is an estimate.
+
+Two decisions are needed whatever the framework:
 
 1. **Where the frontend lives for the gates**: its own repository with the `node` profile, a
    change to dev-standard for several profiles, or this project's `project.config`.
@@ -160,8 +184,7 @@ needed whatever the framework:
 
 ## Open questions
 
-1. Agree the weights above, or change them; then the scores are filled in.
-2. Where the frontend lives for the standard's gates (the three ways out above).
-3. One app with client-side routing, or one bundle per page inside the Jinja shells?
-4. Response models for the 162 routes without one: part of the frontend move per page, or one
+1. Where the frontend lives for the standard's gates (the three ways out above).
+2. One app with client-side routing, or one bundle per page inside the Jinja shells (proposed: one bundle per page)?
+3. Response models for the 162 routes without one: part of the frontend move per page, or one
    backend task first?
