@@ -12,8 +12,8 @@
 
 ## Question
 
-**Where this stands:** the evidence is gathered and the weights are proposed; they wait for the
-owner, then the scores.
+**Where this stands:** the weights are agreed and the options scored (2026-12-20). R2 + E1 + S2 +
+C2 lead; open questions 2 to 4 stay for the owner.
 
 The domain-model spec (OR-131, question 6) and its review (OR-145) ask which copy of the registry
 is the truth. The owner's principles (`docs/product/vision.md`) say the orchestrator is not the
@@ -83,9 +83,9 @@ SQLite file is possible with Litestream (Apache-2.0), to a file or remote storag
 
 ## Criteria and weights (agreed with the owner before scoring)
 
-Proposed; **not agreed yet**.
+Agreed with the owner on 2026-12-20, as proposed.
 
-| Key | Criterion | Proposed weight | Source |
+| Key | Criterion | Weight | Source |
 |---|---|---|---|
 | One | One source of truth: no copies to keep in step, no drift | 3 | OR-131 question 6 |
 | Model | Fits the target domain model and per-user grants (typed entities, Guest, Stack, grants) | 3 | OR-117, OR-139 |
@@ -97,7 +97,43 @@ Proposed; **not agreed yet**.
 
 ## Scores
 
-Pending the agreed weights.
+1 (poor) to 5 (good) per criterion; the weighted total is out of 85. Each decision is scored on its
+own: the registry, the engine, the settings and the connections. A score marked `*` rests on an
+`ASSUMPTION` (see Evidence), not on a measurement. Read scores the same for both engines: the
+engine does not change what the exports look like.
+
+**Registry truth**
+
+| Option | One | Model | Back | Read | Pi | Many | Move | Total | Reason |
+|---|---|---|---|---|---|---|---|---|---|
+| R2. Database is the truth | 5 | 5 | 4 | 4 | 5 | 5 | 3 | **76** | One copy with transactions; typed entities and grants live next to users; the file becomes an export |
+| R3. File in Git is the truth | 4 | 3 | 4 | 5 | 4 | 2* | 2 | 59 | Readable history for free; every user and assistant edit becomes a commit that can conflict; grants and users do not belong in the file |
+| R1. File saved, database live (today) | 1 | 2 | 3 | 5 | 5 | 2 | 5 | 52 | Two copies kept in step by the loader and autosave; everything editable must fit the file |
+
+**Store engine**
+
+| Option | One | Model | Back | Read | Pi | Many | Move | Total | Reason |
+|---|---|---|---|---|---|---|---|---|---|
+| E1. SQLite (today) | 5 | 5 | 4 | 3 | 5 | 3* | 5 | **74** | One file, no server, Litestream for continuous copies; one writer at a time, enough for a few users once calls are off the event loop |
+| E2. PostgreSQL | 5 | 5 | 3 | 3 | 2 | 5 | 2 | 63 | Many writers; one more server to run, back up and keep in memory on the Pi |
+
+**Settings**
+
+| Option | One | Model | Back | Read | Pi | Many | Move | Total | Reason |
+|---|---|---|---|---|---|---|---|---|---|
+| S2. Settings in the database, `.env` for bootstrap | 5 | 4 | 5 | 3 | 5 | 4 | 2 | **70** | In the backup and editable from a page without a restart; 175 fields to move |
+| S3. One configuration file | 4 | 3 | 4 | 5 | 5 | 2 | 3 | 63 | Readable; a third file to keep in the backup and to write from the dashboard |
+| S1. `.env` (today) | 2 | 2 | 1 | 4 | 5 | 1 | 5 | 45 | Edited on the host with a restart; not in the orchestrator's backup; partly overlaid by `connections.yaml` |
+
+**Connections**
+
+| Option | One | Model | Back | Read | Pi | Many | Move | Total | Reason |
+|---|---|---|---|---|---|---|---|---|---|
+| C2. In the database, encrypted, with an export | 5 | 5 | 4 | 3 | 5 | 5 | 3 | **74** | One store with the services that use them, so grants and links refer to rows; the export keeps sharing between sites |
+| C1. `connections.yaml` (today) | 3 | 3 | 2 | 4 | 5 | 3 | 5 | 58 | Hand-editable and shared as a file; a second store linked by id; not in the backup today |
+
+For every option the vault master key stays outside the store it protects, so Back is at most 4:
+the restore needs the key from its own backup (`orchestrator-cli secrets export-key`).
 
 ## Toolability (dev-standard gates)
 
@@ -129,11 +165,15 @@ a service to the test setup (ASSUMPTION: tests would need a database container o
 
 ## Evidence against the leading option
 
-Pending the scores. The strongest case against R2 (database as the truth), the option the evidence
+The strongest case against R2 (database as the truth), the option the evidence
 points to: the readable file is not what the orchestrator runs from, so a hand edit of
 `services.yaml` changes nothing until it is imported; a corrupt or lost database loses
 the registry unless the exports and backups are kept; and an export written on every change can
 fall behind if writing it fails (it shows as pending today; it would need to keep doing so).
+Against E1: the Many score rests on an assumption; SQLite allows one writer at a time, and the
+OR-106 stall shows what a long write does to timed checks. Against S2 and C2: a broken database
+locks the admin out of the settings and connections needed to repair it, unless `.env` bootstrap
+and an import from the exports stay working without the dashboard.
 
 ## Spike needed?
 
@@ -141,16 +181,17 @@ No. The decisive questions are about design and the owner's working habits, not 
 can do. The move (an import of `services.yaml`, then exports instead of loads) is ordinary work
 once decided.
 
-## Recommendation (confidence: low)
+## Recommendation (confidence: medium)
 
-Not yet: the scores wait for the weights. The evidence points to **R2 + E1 + S2**: the database
-(SQLite) as the truth for the registry and settings, `services.yaml` kept as an export with history
-and as an import, `.env` for bootstrap only, database calls off the event loop, and an encrypted
-backup with everything (OR-75). C1 or C2 is the open choice.
+**R2 + E1 + S2 + C2** (76, 74, 70, 74): SQLite as the one truth for the registry, the settings and
+the connections; `services.yaml` and a connections bundle kept as exports with history and as
+imports; `.env` for bootstrap only; database calls off the event loop; an encrypted backup with
+everything (OR-75), and the master key backed up on its own. The confidence is medium because open
+questions 2 and 3 can move R2 and C2: if hand edits of the files matter, R3 and C1 gain on Read.
 
 ## Open questions
 
-1. Agree the weights above, or change them; then the scores are filled in.
+1. Weights: agreed 2026-12-20.
 2. Do hand edits of `services.yaml` matter to the owner's way of working, or is the dashboard (and
    an import) enough?
 3. Connections: keep `connections.yaml` (C1) for hand editing and sharing, or move them into the
