@@ -12,8 +12,9 @@
 
 ## Question
 
-**Where this stands:** the weights are agreed and the options scored (2026-12-20). R2 + E1 + S2 +
-C2 lead; open questions 2 to 4 stay for the owner.
+**Where this stands:** the weights are agreed and the options scored (2026-12-20). The owner
+answered questions 2 and 3: no local files kept in step, backup and restore is the way back.
+R2 + E1 + S2 + C2 is the recommendation; question 4 (Litestream) stays open.
 
 The domain-model spec (OR-131, question 6) and its review (OR-145) ask which copy of the registry
 is the truth. The owner's principles (`docs/product/vision.md`) say the orchestrator is not the
@@ -181,19 +182,28 @@ No. The decisive questions are about design and the owner's working habits, not 
 can do. The move (an import of `services.yaml`, then exports instead of loads) is ordinary work
 once decided.
 
-## Recommendation (confidence: medium)
+## Recommendation (confidence: high)
 
 **R2 + E1 + S2 + C2** (76, 74, 70, 74): SQLite as the one truth for the registry, the settings and
-the connections; `services.yaml` and a connections bundle kept as exports with history and as
-imports; `.env` for bootstrap only; database calls off the event loop; an encrypted backup with
-everything (OR-75), and the master key backed up on its own. The confidence is medium because open
-questions 2 and 3 can move R2 and C2: if hand edits of the files matter, R3 and C1 gain on Read.
+the connections, with database calls off the event loop. The owner's answer (2026-12-20) removes
+the local files: no `services.yaml`, no `connections.yaml` and no `.env` kept in step, because the
+encrypted backup and its restore (OR-75) bring everything back, and every extra file is overhead.
+Exports stay only as actions on demand: the connections bundle for another site, and a registry
+export for reading.
+
+Two things cannot move into the database, because they are needed before it opens or protect it:
+
+- **The vault master key.** It encrypts the secrets in the database and in the backup, so it lives
+  outside both and is backed up on its own (`orchestrator-cli secrets export-key`); a restore asks
+  for it.
+- **The bootstrap values.** Where the database and the key are, and the listen address: a handful
+  of environment variables of the container or service unit, not an `.env` file edited by hand.
 
 ## Open questions
 
 1. Weights: agreed 2026-12-20.
-2. Do hand edits of `services.yaml` matter to the owner's way of working, or is the dashboard (and
-   an import) enough?
-3. Connections: keep `connections.yaml` (C1) for hand editing and sharing, or move them into the
-   database with an export (C2)?
+2. Hand edits of `services.yaml`: not needed; the dashboard, the assistant and backup and restore
+   are the ways in and back (owner, 2026-12-20).
+3. Connections: in the database (C2); the bundle export stays for sharing between sites (owner,
+   2026-12-20).
 4. Continuous replication with Litestream, or the scheduled backups alone?
