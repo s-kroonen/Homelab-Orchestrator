@@ -42,7 +42,7 @@ from orchestrator.domain.enums import (
     PipelineStatus,
 )
 from orchestrator.domain.schemas import ServiceVerdict
-from orchestrator.pipelines.backup import BackupError, BackupPipeline, BackupSkipped
+from orchestrator.pipelines.backup import BackupError, BackupPipeline, BackupRefused, BackupSkipped
 from orchestrator.registry.backup_plan import (
     BLOCKER_NO_POWER_TARGET,
     REASON_POLICY,
@@ -393,7 +393,7 @@ async def test_hold_is_released_even_when_the_gate_refuses(
     # Everything is already up, so no wake runs; the gate itself refuses.
     world = _world(topo, up={"storage", "compute"}, running={100, 101})
 
-    with pytest.raises(BackupSkipped, match="integrity gate refused"):
+    with pytest.raises(BackupRefused, match="integrity gate refused"):
         await _pipeline(world, HealthState.FAILED).run_for_service(session, "app")
 
     assert world.count("hold:") == world.count("release:")

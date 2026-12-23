@@ -416,13 +416,13 @@ async def test_failed_backup_never_prunes(session: Session) -> None:
 
     outcomes = await sched.run_policy("nightly")
 
-    assert outcomes["alpha"]["backup"] == "skipped"
+    assert outcomes["alpha"]["backup"] == "failed"
     assert "retention" not in outcomes["alpha"]
     assert pbs.prune_calls == []
     assert pbs.protect_calls == []
     session.expire_all()
-    skipped = session.exec(select(AuditEntry).where(AuditEntry.action == "backup.skipped")).one()
-    assert skipped.actor == "scheduler" and skipped.details["why"] == "unhealthy"
+    failed = session.exec(select(AuditEntry).where(AuditEntry.action == "backup.failed")).one()
+    assert failed.actor == "scheduler" and "the service is FAILED" in failed.details["error"]
 
 
 async def test_run_policy_for_vanished_policy_is_a_no_op(session: Session) -> None:

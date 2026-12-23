@@ -41,17 +41,26 @@ class RetryableBackupError(BackupError):
 class BackupSkipped(BackupError):
     """The backup was deliberately not taken - not an error in the backup itself: the service
     is unhealthy, has no required check that could verify it, or is off and may not be woken.
-    The run ends SKIPPED (not FAILED), the reason is logged and audited, and a quiet
-    ``backup_skipped`` event is announced (not sent anywhere unless a rule asks for it).
+    The run ends SKIPPED (not FAILED), the reason is logged and audited, and a
+    ``backup_skipped`` event is announced: as a warning when health could not be established
+    (``retryable``, an UNKNOWN verdict), otherwise as info. A FAILED verdict is not a skip:
+    see :class:`BackupRefused`.
 
     ``retryable`` when a later try may find it healthy (an UNKNOWN verdict)."""
 
     def __init__(self, message: str, *, retryable: bool = False, why: str = "") -> None:
         super().__init__(message)
         self.retryable = retryable
-        #: A short machine-readable reason: ``no_checks``, ``unwakeable``, ``unhealthy``,
-        #: ``unknown``, ``sub_unhealthy``.
+        #: A short machine-readable reason: ``no_checks``, ``unwakeable``, ``unknown``,
+        #: ``sub_unhealthy`` (a sub-service whose health could not be established).
         self.why = why
+
+
+class BackupRefused(BackupError):
+    """The integrity gate refused the backup because the service, or a sub-service the backup
+    waits for, FAILED its required checks. No backup is taken and the last good one stays, as
+    for :class:`BackupSkipped`, but this is a fault, not a choice: the run ends FAILED and
+    ``backup_failed`` is announced as an error (OR-111). Never retried within the batch."""
 
 
 class BackupAlreadyRunning(BackupError):
