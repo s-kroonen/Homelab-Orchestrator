@@ -1,0 +1,21 @@
+# OR-121 spike: throwaway. Project name or121 keeps every container, volume and network apart
+# from the production orchestrator stack. The Local API is published on 127.0.0.1 only.
+name: or121
+services:
+  crowdsec:
+    image: crowdsecurity/crowdsec:v1.8.3
+    container_name: or121-crowdsec
+    environment:
+      DISABLE_ONLINE_API: "true"
+      COLLECTIONS: "crowdsecurity/traefik"
+    ports:
+      - "127.0.0.1:18080:8080"
+    volumes:
+      - or121-config:/etc/crowdsec
+      - or121-data:/var/lib/crowdsec/data
+      - ./acquis.d/traefik.yaml:/etc/crowdsec/acquis.d/traefik.yaml:ro
+      - ./logs:/var/log/traefik:ro
+    restart: "no"
+volumes:
+  or121-config:
+  or121-data:

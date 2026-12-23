@@ -1,0 +1,4 @@
+# Real log lines, raw samples and keys stay on the Pi.
+logs/
+results/
+*.key
