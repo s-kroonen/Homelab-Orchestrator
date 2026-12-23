@@ -9,8 +9,10 @@ from __future__ import annotations
 import shutil
 import time
 from pathlib import Path
+from typing import NoReturn
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from orchestrator import config as config_module
@@ -127,3 +129,57 @@ def test_a_failed_wake_renders_the_failed_page(
                 break
 
     assert "Could not start" in r.text
+
+
+def test_a_wake_that_cannot_start_renders_a_page_not_a_5xx(
+    app_with_registry: FastAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from orchestrator.adapters.errors import AdapterError
+    from orchestrator.pipelines.wake import WakePipeline
+
+    def refuse(self: object, *args: object, **kwargs: object) -> NoReturn:
+        raise AdapterError("node-a is unreachable")
+
+    monkeypatch.setattr(WakePipeline, "get_or_start", refuse)
+
+    with TestClient(app_with_registry) as client:
+        r = client.get("/maintenance/example-media")
+
+    assert r.status_code == 200
+    assert "Could not start" in r.text
+    assert "node-a is unreachable" in r.text
+
+
+def test_a_template_that_fails_to_render_falls_back_to_a_static_page(
+    app_with_registry: FastAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from orchestrator.web.routers import maintenance
+
+    def broken(*args: object, **kwargs: object) -> NoReturn:
+        raise RuntimeError("template missing")
+
+    monkeypatch.setattr(maintenance._templates, "TemplateResponse", broken)
+
+    with TestClient(app_with_registry) as client:
+        r = client.get("/maintenance/does-not-exist")
+
+    assert r.status_code == 200
+    assert "Starting up" in r.text
+
+
+def test_a_failed_query_renders_the_static_page_not_a_5xx(
+    app_with_registry: FastAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from sqlalchemy.exc import OperationalError
+    from sqlmodel import Session
+
+    def locked(self: object, *args: object, **kwargs: object) -> NoReturn:
+        raise OperationalError("select", {}, Exception("database is locked"))
+
+    with TestClient(app_with_registry, raise_server_exceptions=False) as client:
+        monkeypatch.setattr(Session, "exec", locked)
+        r = client.get("/maintenance/example-media")
+
+    assert r.status_code == 200
+    assert "text/html" in r.headers["content-type"]
+    assert "Starting up" in r.text
