@@ -5,7 +5,7 @@
 - **Date**: 2026-12-19
 - **Question**: Where do the registry, the settings, the secrets and the runtime state live, which copy is the truth, and how is it versioned and backed up?
 - **Time-box**: 1 day (2026-12-19 to 2026-12-20)
-- **Status**: open
+- **Status**: answered
 - **Sources**: this repository at `dev` 5fbf9fb, read 2026-12-19: `src/orchestrator/registry/loader.py` and `autosave.py` (docstrings), `src/orchestrator/db/session.py`, `src/orchestrator/db/models.py`, `src/orchestrator/config.py`, `src/orchestrator/vault.py`, `docs/system.md` (Backups, Restoring), `docs/connections.md`, `specs/001-domain-model/spec.md`, `specs/002-sources/spec.md`; PyPI through `scripts/verify-package`, 2026-12-19; <https://github.com/benbjohnson/litestream> (README, licence, tags), read 2026-12-19
 - **Verified**: `scripts/verify-package pypi`, 2026-12-19 — sqlmodel 0.0.51 (MIT, released 2026-12-16; the lock file pins 0.0.48); sqlalchemy 2.1.10 (MIT, 2026-12-04; locked 2.1.6); alembic 1.20.1 (MIT, 2026-10-22; locked 1.20.1); ruamel.yaml 0.19.1 (MIT, 2026-01-02; locked 0.19.1); pydantic-settings 2.16.4 (MIT, 2026-12-03); aiosqlite 0.22.1 (MIT, 2025-12-23); psycopg 3.3.10 (LGPL-3.0-only, 2026-12-08). Litestream from its repository: last commit 2026-12-18, latest tag v0.5.21, Apache-2.0
 - **Re-check by**: 2027-03-19
@@ -13,8 +13,8 @@
 ## Question
 
 **Where this stands:** the weights are agreed and the options scored (2026-12-20). The owner
-answered questions 2 and 3: no local files kept in step, backup and restore is the way back.
-R2 + E1 + S2 + C2 is the recommendation; question 4 (Litestream) stays open.
+answered questions 2 to 4: no local files kept in step, backup and restore is the way back, and
+scheduled backups alone, without continuous replication. R2 + E1 + S2 + C2 is the recommendation.
 
 The domain-model spec (OR-131, question 6) and its review (OR-145) ask which copy of the registry
 is the truth. The owner's principles (`docs/product/vision.md`) say the orchestrator is not the
@@ -115,7 +115,7 @@ engine does not change what the exports look like.
 
 | Option | One | Model | Back | Read | Pi | Many | Move | Total | Reason |
 |---|---|---|---|---|---|---|---|---|---|
-| E1. SQLite (today) | 5 | 5 | 4 | 3 | 5 | 3* | 5 | **74** | One file, no server, Litestream for continuous copies; one writer at a time, enough for a few users once calls are off the event loop |
+| E1. SQLite (today) | 5 | 5 | 4 | 3 | 5 | 3* | 5 | **74** | One file, no server, one file to back up; one writer at a time, enough for a few users once calls are off the event loop |
 | E2. PostgreSQL | 5 | 5 | 3 | 3 | 2 | 5 | 2 | 63 | Many writers; one more server to run, back up and keep in memory on the Pi |
 
 **Settings**
@@ -206,4 +206,5 @@ Two things cannot move into the database, because they are needed before it open
    are the ways in and back (owner, 2026-12-20).
 3. Connections: in the database (C2); the bundle export stays for sharing between sites (owner,
    2026-12-20).
-4. Continuous replication with Litestream, or the scheduled backups alone?
+4. Continuous replication: no. The scheduled backups alone; a restore brings back the state of the
+   last backup, and Litestream is not added (owner, 2026-12-23).
