@@ -12,8 +12,10 @@
 
 ## Question
 
-**Where this stands:** the weights are agreed and the options scored (2026-12-18). The note stays
-open until the CrowdSec questions below are answered, by its documentation or the spike.
+**Where this stands:** the weights are agreed and the options scored (2026-12-18). The owner
+answered questions 1, 2, 3 and 5 on 2026-12-23, and moved CrowdSec from the Pi to node-a on
+2026-12-24 (the orchestrator is not essential, OR-152). The spike ran in part; the note stays open
+until the layer research of OR-158 settles the rest.
 
 The product goal (`docs/product/vision.md`) is to collect the state of a changing homelab, watch it
 for faults and security events, and offer a few safe actions. The owner decided (OR-119) that threat
@@ -163,8 +165,11 @@ known and pinned.
 - n8n uses the Sustainable Use License with enterprise-only `.ee.` files — `LICENSE.md`, 2026-12-18
   (high).
 - NetBox is a network source of truth — ASSUMPTION from its known purpose; its README was not quoted.
-- CrowdSec shares attack signals with its central service by default — ASSUMPTION; to check in its
-  documentation before adopting (privacy, criterion "no data sent out by default").
+- CrowdSec pushes signals to its Central API and receives bad IPs from it by default: the shipped
+  `config/config.yaml` sets `api.server.online_client` "to push signals and receive bad IPs".
+  Without that block, or with `DISABLE_ONLINE_API=true` in its container, the engine logs
+  "Communication with CrowdSec Central API disabled" and runs standalone — `config/config.yaml`,
+  `cmd/crowdsec/serve.go`, `build/docker/docker_start.sh` at 78d381b, read 2026-12-23 (high).
 - Proxmox reports pending OS updates of a node through its API — ASSUMPTION; the Proxmox
   documentation host is not reachable from this session, to check in OR-140.
 
@@ -174,8 +179,9 @@ The leading option for threat detection is CrowdSec, read through its Local API.
 
 - It detects from logs; what it sees depends on which logs reach it (Traefik's access log, SSH
   journals). Without its bouncers at Traefik or pfSense it reports, and blocks nothing.
-- Its community blocklist works by sharing signals with the vendor's central service
-  (ASSUMPTION, to verify), which conflicts with "no data sent out by default".
+- Its community blocklist needs signal sharing with the vendor's Central API, which is on by
+  default; with sharing off (the owner's choice) the blocklist is lost and detection rests on the
+  homelab's own logs.
 - It is one more always-on process; on the Pi it competes with the orchestrator for memory
   (ASSUMPTION about its footprint; no measurement yet).
 - Its Local API is built for its own bouncers and CLI; reading alerts and decisions from a third
@@ -183,9 +189,20 @@ The leading option for threat detection is CrowdSec, read through its Local API.
 
 ## Spike needed?
 
-Yes, a small one, before the decision: run CrowdSec beside the orchestrator (on the Pi or a node),
-feed it Traefik's access log, and read its alerts and decisions over the Local API. Measure its
-memory and see what it sends out. Branch `spike/OR-121-crowdsec`, time-box half a day.
+Yes, a small one, before the decision: run CrowdSec on the Pi beside the orchestrator with the
+Central API off, feed it Traefik's access log shipped from the node that runs Traefik, and read its
+alerts and decisions over the Local API. Measure its memory and that of a Trivy scan on the Pi, and
+check that nothing leaves the Pi. Branch `spike/OR-121-crowdsec`, time-box half a day.
+
+Results (partial, `spikes/crowdsec/FINDINGS.md` on the spike branch, 2026-12-23): CrowdSec v1.8.3
+idles at 58 to 108 MiB PSS with the Traefik collection loaded; a Trivy 0.76.1 image scan peaks at
+about 114 MiB, and its vulnerability database takes 1.8 GB of disk with a daily download of about
+150 MiB. Alerts and decisions are readable over the Local API with a machine sign-in (a one-hour
+token) and a bouncer key. With the Central API off, the only outbound connections are the hub
+downloads and a version check at start. The default whitelist drops private addresses, so LAN
+clients raise no alert. Memory limits do nothing on the Pi: Raspberry Pi OS boots without the memory
+cgroup. Not measured: a parse of real Traefik log, because no log route to the Pi exists; with
+CrowdSec on node-a it reads the log locally.
 
 ## Recommendation (confidence: medium)
 
@@ -196,10 +213,10 @@ lead rests on two unverified scores (Pi and Sec).
 
 | Capability | Proposal | Why |
 |---|---|---|
-| Intrusion detection from logs | **Read CrowdSec as a source** (OR-137) | Lightweight engine with a Local API and the log sources the homelab has; Wazuh needs 8 GB RAM |
+| Intrusion detection from logs | **Read CrowdSec as a source** (OR-137): on node-a next to Traefik, Central API off, a bouncer at Traefik blocks | Lightweight engine with a Local API and the log sources the homelab has; Wazuh needs 8 GB RAM. The orchestrator reads alerts and decisions; the block lives in Traefik |
 | Network IDS | **Read from pfSense** later (OR-138), e.g. Suricata there | Runs where the traffic is; to verify |
-| CVE scanning | **Adopt Trivy** as the scanner, results shown per service | Already pinned and trusted in this repository; scans images the Portainer source lists |
-| Image updates | **Read WUD as a source**, or build on registry digests | WUD has a REST API; Diun only notifies |
+| CVE scanning | **Adopt Trivy** as the scanner, where it runs open (OR-156), results shown per service | Already pinned and trusted in this repository; scans images the Portainer source lists |
+| Image updates | **Build on registry digests** (owner, 2026-12-23) | The orchestrator lists images through Portainer already; no extra container. WUD scored 74, digests 73 |
 | OS updates on nodes | **Read from Proxmox** (existing source) | No new tool if the API has it (ASSUMPTION) |
 | Certificate expiry | **Build** as a check kind | The health engine already connects to every route; a separate tool would duplicate it |
 | Uptime and endpoint checks | **Keep building** | Core of the orchestrator; Gatus and Uptime Kuma duplicate it |
@@ -217,9 +234,14 @@ update tracking.
 
 ## Open questions
 
-1. Does CrowdSec send data out by default, and can that be switched off (privacy)?
-2. Where do CrowdSec and Trivy run: on the Pi, or on a node that is always on?
-3. Should a CrowdSec bouncer at Traefik or pfSense block, or does the orchestrator only report?
-4. Run the half-day spike before deciding?
-5. Image updates: WUD as a source, or the orchestrator compares registry digests itself (one point
-   apart)?
+1. Data sent out: yes by default, and it can be switched off (Evidence). The owner's choice: off,
+   no community blocklist (2026-12-23).
+2. Where they run: CrowdSec on node-a next to Traefik, reading its log locally, so protection
+   does not depend on the orchestrator's Pi (owner, 2026-12-24; replaces "on the Pi" of
+   2026-12-23). Trivy: open, with layer 4 (OR-156); scanning at build or pull time keeps its 1.8 GB
+   database off the Pi.
+3. Blocking: a CrowdSec bouncer at Traefik blocks; the orchestrator shows the decisions and alerts
+   (owner, 2026-12-23). pfSense comes with OR-138.
+4. The spike: run in part (Spike needed?). Open from it: the private-range whitelist, so LAN
+   clients can raise alerts (OR-158).
+5. Image updates: the orchestrator compares registry digests itself (owner, 2026-12-23).

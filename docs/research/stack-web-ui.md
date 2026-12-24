@@ -13,7 +13,8 @@
 ## Question
 
 **Where this stands:** the weights are agreed and the options scored (2026-12-19). React leads;
-the spike (OR-125) measures bundle size and fit before the decision.
+the owner answered the three open questions on 2026-12-23 (below). The spike (OR-125) measures
+bundle size and fit before the decision.
 
 The owner decided (2026-12-15) that the frontend moves to TypeScript, page by page (OR-127). The
 backend language is a separate question (OR-122). This note compares how to build the TypeScript
@@ -170,21 +171,32 @@ test. Add Svelte only if size turns out to decide.
 
 ## Recommendation (confidence: medium)
 
-**React with Vite and TypeScript**, one bundle per page mounted in the Jinja shells, with a typed
-client from `openapi-typescript` and `openapi-fetch`, `vitest` and `@playwright/test`. Preact is
-the fallback if the spike shows React's runtime costs too much on a phone. Confidence is medium:
-React's lead over Preact (5 points) rests on Size, which is an estimate.
+**React with Vite and TypeScript** as one app with client-side routing, with a typed client from
+`openapi-typescript` and `openapi-fetch`, `vitest` and `@playwright/test`. Preact is the fallback
+if the spike shows React's runtime costs too much on a phone. Confidence is medium: React's lead
+over Preact (5 points) rests on Size, which is an estimate.
 
-Two decisions are needed whatever the framework:
+The owner's answers (2026-12-23) shape the move:
 
-1. **Where the frontend lives for the gates**: its own repository with the `node` profile, a
-   change to dev-standard for several profiles, or this project's `project.config`.
-2. **Response models on the backend first**: a backend task per area, so the typed client has
-   types to generate.
+1. **The gates: dev-standard learns several stack profiles in one repository**, so this
+   repository runs the `python` and `node` profiles side by side, with the node canary and custom
+   rules. The change lands in dev-standard first and reaches this project through
+   `scripts/update-standard`; the frontend work starts after it. If OR-122 moves the backend to
+   TypeScript, one `node` profile covers the repository and the change is not needed.
+2. **One app, not a bundle per page.** The app owns the shell: navigation, the sign-in redirect on
+   a 401, the session timeout warning and refresh (OR-119), and the live sections. It moves page by
+   page all the same: the app serves the pages that have moved, links to the Jinja pages that have
+   not, and the backend answers the app's routes with its entry page. The one shell suits React,
+   Preact, Svelte and Vue, which bring routers; it removes the main advantage of typed plain scripts
+   (A), Lit (C) and Astro islands (H), which scored on dropping into the Jinja pages. The ranking
+   stays as scored.
+3. **Response models per page, with its move.** Each page's move adds response models to the
+   routes it calls, so the typed client grows with the app; no backend task up front.
 
 ## Open questions
 
-1. Where the frontend lives for the standard's gates (the three ways out above).
-2. One app with client-side routing, or one bundle per page inside the Jinja shells (proposed: one bundle per page)?
-3. Response models for the 162 routes without one: part of the frontend move per page, or one
-   backend task first?
+1. Where the frontend lives for the gates: this repository, with dev-standard changed to allow
+   several stack profiles (owner, 2026-12-23).
+2. The shape: one app with client-side routing (owner, 2026-12-23; the proposal was one bundle per
+   page).
+3. Response models: added per page, with its move (owner, 2026-12-23).
