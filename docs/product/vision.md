@@ -31,6 +31,10 @@ fixed set of checks to keep up. See
   their own, others always wait for a person.
 - **Outside the stack.** It runs on its own machine, so it keeps watching and alerting when the
   rest is off.
+- **Not essential.** When the orchestrator is down, every server and service stays reachable and
+  protected; only the overview, backups, wake and actions pause. It is never in the traffic path,
+  and protection runs on the gateway. Where another system can do a job, the orchestrator reads
+  its result instead of doing it (`docs/product/homelab-stack.md`, OR-152).
 - **Security first.** It holds power over the whole stack and knowledge of it: every action is
   authenticated, authorised per user, audited, and the dangerous ones need a person's approval.
 
