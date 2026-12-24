@@ -30,7 +30,7 @@ orchestrator stops doing it and reads the result instead.
 
 | Layer | Covers | Story | Baseline | Target | Orchestrator |
 |---|---|---|---|---|---|
-| 1. Network and edge | pfSense firewalls, WAN, VLANs, DNS, DHCP, VPN, IDS/IPS on the firewall | OR-153 | open | open | open |
+| 1. Network and edge | ISP router, pfSense firewalls, WAN, VLANs, DNS, DHCP, VPN, IDS/IPS on the firewall | OR-153 | in part | open | open |
 | 2. Ingress | Traefik on node-a, Traefik Manager, routes, certificates, the maintenance middleware | OR-154 | open | open | open |
 | 3. Compute and power | Proxmox nodes and guests, node power, wake on demand | OR-155 | open | open | open |
 | 4. Containers and deployments | Docker hosts, Portainer, stacks, Git, registries, image updates and scans | OR-156 | open | open | open |
@@ -55,7 +55,23 @@ Filled in from the owner's description, with example names.
 
 ### 1. Network and edge
 
-open
+Described by the owner on 2026-12-24 (OR-153); open points at the end.
+
+- **Edge:** one ISP router (a FRITZ!Box) is the only device on the public address. It forwards
+  HTTP, HTTPS and a few other ports to one of the pfSense firewalls: the setup is double NAT.
+- **Firewalls:** three pfSense firewalls, one on each Proxmox node (node-a, node-b, node-c), in a
+  high-availability group. Each has a WAN VLAN, a LAN VLAN and a sync VLAN through one managed
+  switch. All guest traffic passes a pfSense; when a node goes down, traffic moves to another
+  pfSense in the group.
+- **The weak spot:** the ISP router's port forwards reach one pfSense only, so inbound traffic
+  does not fail over with the rest.
+- **Two networks:**
+  - The home LAN behind the ISP router: home devices, Home Assistant, the Proxmox nodes and the
+    pfSense LAN addresses. The ISP router gives out the addresses and answers DNS.
+  - The guest network behind pfSense: the VMs and LXC guests. pfSense gives out the addresses and
+    answers DNS.
+- **Ways in:** Traefik is the main way to reach services. Exceptions: Home Assistant sits on the
+  home LAN outside pfSense, and a game server (Minecraft) has more ports forwarded.
 
 ### 2. Ingress
 
