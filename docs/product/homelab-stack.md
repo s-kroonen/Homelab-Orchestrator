@@ -3,7 +3,8 @@
 The whole homelab stack, layer by layer: what runs today (the baseline), what the target is, and
 what the orchestrator does in each layer. Epic OR-152; one story per layer. The repository is
 public, so this file uses example names only (`node-a`, `*.example.lan`, `10.0.x.x`); the real
-details are in the Jira stories.
+details are in the Jira stories. Security findings (what is exposed, which protection is missing)
+are recorded only in Jira, because a list of weaknesses in a public repository is an attack map.
 
 ## Principle: the orchestrator is not essential
 
@@ -31,7 +32,7 @@ orchestrator stops doing it and reads the result instead.
 | Layer | Covers | Story | Baseline | Target | Orchestrator |
 |---|---|---|---|---|---|
 | 1. Network and edge | ISP router, pfSense firewalls, WAN, VLANs, DNS, DHCP, VPN, IDS/IPS on the firewall | OR-153 | described | open | open |
-| 2. Ingress | Traefik on the gateway VM, Traefik Manager, routes, certificates, the maintenance middleware | OR-154 | open | open | open |
+| 2. Ingress | Traefik on the gateway VM, Traefik Manager, routes, certificates, the maintenance middleware | OR-154 | in part | open | open |
 | 3. Compute and power | Proxmox nodes and guests, node power, wake on demand | OR-155 | open | open | open |
 | 4. Containers and deployments | Docker hosts, Portainer, stacks, Git, registries, image updates and scans | OR-156 | open | open | open |
 | 5. Storage and backup | PBS, datastores, dumps, retention, off-site copies, restore tests | OR-157 | open | open | open |
@@ -123,10 +124,48 @@ Described by the owner on 2026-12-24 and 2026-12-26 (OR-153).
    or off where it adds nothing.
 7. **The gateway VM** carries Traefik, the VPN and the SSH hops: one VM on one node. Its failover
    belongs to layers 2 and 3.
+8. **Firewall failover and sleeping nodes.** node-a is the only node that is always on; node-b and
+   node-c are off until woken, so failover between the firewalls depends on which nodes are awake.
+9. **Two address ranges behind pfSense** (read from the orchestrator): to confirm with the owner.
 
 ### 2. Ingress
 
-open
+Read from the orchestrator's proxy inventory on 2026-12-26 (OR-154); the owner's answers follow.
+
+**What runs**
+
+- **Traefik** on the gateway VM (node-a), with the file provider only: 98 routers, 33 middlewares,
+  one configuration file per service. Some files mix routes the Traefik Manager writes with routes
+  written by hand.
+- **The Traefik Manager** runs as a container next to Traefik and writes file routes. The
+  orchestrator reads and edits proxy hosts through it, and reads Traefik's access log through it.
+- **Domains:** two own domains on Cloudflare and one free dynamic DNS name (for Home Assistant).
+  Every route has an HTTP router that redirects to HTTPS.
+- **Failover backends:** a few routes fail over between a local backend and a host on another
+  site, written by hand because the Traefik Manager's form gives every backend the same Host header.
+- **Switched off:** routes for an old Kubernetes cluster ingress, an authentication service and a
+  few test apps.
+
+**Middlewares**
+
+- **HSTS** headers, written once per service rather than shared.
+- **Maintenance pages** (the orchestrator's `errors` middleware on 502 to 504) on nearly every
+  route, one per service.
+
+**Points for the research**
+
+1. **Access to management interfaces:** which interfaces are reachable from where, and what stands
+   in front of them. The findings are in OR-154 and OR-158 (private), not here.
+2. **One place for routes.** Hand-written and Traefik Manager files live side by side, and the
+   orchestrator also edits routes through the Traefik Manager: three ways to change one proxy.
+3. **Shared middlewares.** One HSTS and security-headers middleware for all routes, instead of
+   one copy per service.
+4. **The maintenance middleware puts the orchestrator in the error path.** It only answers when a
+   backend already fails (502 to 504), so a healthy route never depends on it; when the
+   orchestrator is down, a visitor sees Traefik's own error instead of the maintenance page. This
+   fits the principle, and the research confirms it.
+5. **Uptime Kuma already runs.** It belongs to layer 7, next to the orchestrator's own checks.
+6. **The gateway VM** is one VM on the one always-on node; its disk and failover belong to layer 3.
 
 ### 3. Compute and power
 
