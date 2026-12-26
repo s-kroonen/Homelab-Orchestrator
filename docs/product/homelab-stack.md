@@ -200,11 +200,24 @@ open
 
 ### 7. Observability
 
-open
+**The owner's pain points** (2026-12-26, OR-159): these cost the most time, so they set the target
+of this layer.
+
+- **Finding faults:** working out why a service is down or a page freezes. A page that hangs
+  rather than fails passes a plain up/down check, so checks need response times and timeouts.
+- **Usage and traffic per user:** the access log shows addresses, not people.
+
+The rest of the baseline is open.
 
 ### 8. Automation and access
 
-open
+**The owner's pain points** (2026-12-26, OR-160):
+
+- **Debugging over SSH** takes two hops and keys; acceptable for the most part.
+- **Who reaches what:** user apps stay public so friends and family need no VPN. Admin interfaces
+  are used by the owner only; how they are reached is decided with OR-158.
+
+The rest of the baseline is open.
 
 ### 9. Management plane
 
