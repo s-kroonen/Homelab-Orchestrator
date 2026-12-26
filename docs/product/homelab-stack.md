@@ -30,8 +30,8 @@ orchestrator stops doing it and reads the result instead.
 
 | Layer | Covers | Story | Baseline | Target | Orchestrator |
 |---|---|---|---|---|---|
-| 1. Network and edge | ISP router, pfSense firewalls, WAN, VLANs, DNS, DHCP, VPN, IDS/IPS on the firewall | OR-153 | in part | open | open |
-| 2. Ingress | Traefik on node-a, Traefik Manager, routes, certificates, the maintenance middleware | OR-154 | open | open | open |
+| 1. Network and edge | ISP router, pfSense firewalls, WAN, VLANs, DNS, DHCP, VPN, IDS/IPS on the firewall | OR-153 | described | open | open |
+| 2. Ingress | Traefik on the gateway VM, Traefik Manager, routes, certificates, the maintenance middleware | OR-154 | open | open | open |
 | 3. Compute and power | Proxmox nodes and guests, node power, wake on demand | OR-155 | open | open | open |
 | 4. Containers and deployments | Docker hosts, Portainer, stacks, Git, registries, image updates and scans | OR-156 | open | open | open |
 | 5. Storage and backup | PBS, datastores, dumps, retention, off-site copies, restore tests | OR-157 | open | open | open |
@@ -42,8 +42,8 @@ orchestrator stops doing it and reads the result instead.
 
 ## Decided so far
 
-- **Intrusion detection** (layer 6): the CrowdSec engine runs on node-a next to Traefik and reads
-  Traefik's access log there; its Traefik bouncer blocks, keeps a local cache of decisions, and
+- **Intrusion detection** (layer 6): the CrowdSec engine runs on the gateway VM next to Traefik
+  and reads Traefik's access log there; its Traefik bouncer blocks, keeps a local cache of decisions, and
   does not depend on the Pi. Signal sharing with CrowdSec's Central API is off. The orchestrator
   reads alerts and decisions over the Local API (OR-121, OR-137; spike `spike/OR-121-crowdsec`).
 - **The orchestrator's data** (layer 9): one SQLite store, no local configuration files, an
@@ -55,23 +55,74 @@ Filled in from the owner's description, with example names.
 
 ### 1. Network and edge
 
-Described by the owner on 2026-12-24 (OR-153); open points at the end.
+Described by the owner on 2026-12-24 and 2026-12-26 (OR-153).
 
-- **Edge:** one ISP router (a FRITZ!Box) is the only device on the public address. It forwards
-  HTTP, HTTPS and a few other ports to one of the pfSense firewalls: the setup is double NAT.
-- **Firewalls:** three pfSense firewalls, one on each Proxmox node (node-a, node-b, node-c), in a
+**Edge and firewalls**
+
+- **ISP router:** one FRITZ!Box is the only device on the public address, a fixed IPv4 address. It
+  forwards HTTP, HTTPS and the game ports to one pfSense firewall; the setup is double NAT.
+- **pfSense:** three firewalls, one on each Proxmox node (node-a, node-b, node-c), in a
   high-availability group. Each has a WAN VLAN, a LAN VLAN and a sync VLAN through one managed
-  switch. All guest traffic passes a pfSense; when a node goes down, traffic moves to another
-  pfSense in the group.
-- **The weak spot:** the ISP router's port forwards reach one pfSense only, so inbound traffic
-  does not fail over with the rest.
-- **Two networks:**
-  - The home LAN behind the ISP router: home devices, Home Assistant, the Proxmox nodes and the
-    pfSense LAN addresses. The ISP router gives out the addresses and answers DNS.
-  - The guest network behind pfSense: the VMs and LXC guests. pfSense gives out the addresses and
-    answers DNS.
-- **Ways in:** Traefik is the main way to reach services. Exceptions: Home Assistant sits on the
-  home LAN outside pfSense, and a game server (Minecraft) has more ports forwarded.
+  switch. The sync carries both state (pfsync) and configuration (XMLRPC).
+- **Failover:** the guest side has a CARP virtual address, so guest traffic moves to another pfSense
+  when a node goes down. The WAN side has none: the FRITZ!Box caches ARP entries, so a moving
+  virtual address breaks its forwards. Every port forward points at one pfSense, and **inbound
+  traffic does not fail over**.
+- **Installed:** a bare pfSense install, with the HA setup and the virtual address as the only
+  changes; no packages yet (installing them is acceptable).
+
+**Networks**
+
+- **Home LAN** behind the FRITZ!Box: home devices, Home Assistant, the Proxmox nodes, the pfSense
+  LAN addresses and the orchestrator's Pi. The FRITZ!Box gives out the addresses and answers DNS.
+- **Guest network** behind pfSense: one network for every VM and LXC guest. pfSense gives out the
+  addresses and answers DNS. A customer's guests get a VLAN of their own once they exist.
+- **Between them:** the home LAN reaches nothing behind pfSense by default. A few hosts with static
+  addresses (the orchestrator's Pi, Home Assistant, the Proxmox nodes) have static routes to the
+  pfSense gateways, and pfSense allows only those addresses. The Proxmox interfaces and Home
+  Assistant are reachable from the whole home LAN, behind their passwords.
+- **IPv6:** on and used. The FRITZ!Box delegates a prefix to pfSense; some guests have no IPv6, or
+  turn it off in older configurations.
+
+**Ways in**
+
+- **HTTPS** goes through Traefik on the gateway VM, the main way in for every service, Home
+  Assistant and Portainer included. No other service is published on a port of its own.
+- **Game server:** Minecraft (Java on 25565, Bedrock, voice chat ports over TCP and UDP) passes the
+  FRITZ!Box and pfSense to a Velocity proxy.
+- **VPN:** WireGuard on the FRITZ!Box and wg-easy on the gateway VM, for the owner only. Users reach
+  services through Traefik, or a game port.
+- **SSH:** on a non-standard port, opened only when needed, or over the VPN. The gateway VM holds the
+  SSH hops.
+- **Public DNS:** Cloudflare hosts the domain. Traefik gets Let's Encrypt certificates. There is no
+  dynamic DNS: the address is fixed.
+
+**Running it**
+
+- **Updates:** pfSense is updated by hand in its web interface; nothing is automated.
+- **Backup:** the orchestrator backs up the pfSense VMs to PBS as whole VMs, not yet on every node.
+  There is no separate backup of the pfSense configuration.
+
+**Points for the research**
+
+1. **Inbound failover.** The forwards follow one pfSense because the FRITZ!Box caches ARP. Ways to
+   look at: the ISP router as a modem only (bridge mode) with pfSense holding the public address,
+   if the ISP allows it with a fixed address; a routed transfer network instead of a shared WAN
+   segment; or accepting the gap and making it visible.
+2. **Management on the home LAN.** The Proxmox and Home Assistant interfaces are open to every home
+   device, behind a password only. Common practice is a management network of its own, or at least
+   a second factor.
+3. **The pfSense configuration backup.** A VM backup restores a whole firewall; a configuration
+   backup (pfSense's own, or an export) restores the rules on a fresh install, and shows what
+   changed between versions.
+4. **pfSense updates** have no schedule and no watcher. The orchestrator can report a pending
+   update (read only, within the "no infrastructure edits" principle).
+5. **Dynamic DNS:** the owner wants it on the list; with a fixed address it matters only when the
+   ISP changes the address.
+6. **IPv6:** guests without IPv6 or with old configurations: decide whether IPv6 stays on everywhere
+   or off where it adds nothing.
+7. **The gateway VM** carries Traefik, the VPN and the SSH hops: one VM on one node. Its failover
+   belongs to layers 2 and 3.
 
 ### 2. Ingress
 
