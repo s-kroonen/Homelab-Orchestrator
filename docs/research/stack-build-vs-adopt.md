@@ -13,7 +13,7 @@
 ## Question
 
 **Where this stands:** the weights are agreed and the options scored (2026-12-18). The owner
-answered questions 1, 2, 3 and 5 on 2026-12-23, and moved CrowdSec from the Pi to node-a on
+answered questions 1, 2, 3 and 5 on 2026-12-23, and moved CrowdSec from the Pi to the gateway VM on
 2026-12-24 (the orchestrator is not essential, OR-152). The spike ran in part; the note stays open
 until the layer research of OR-158 settles the rest.
 
@@ -202,7 +202,7 @@ token) and a bouncer key. With the Central API off, the only outbound connection
 downloads and a version check at start. The default whitelist drops private addresses, so LAN
 clients raise no alert. Memory limits do nothing on the Pi: Raspberry Pi OS boots without the memory
 cgroup. Not measured: a parse of real Traefik log, because no log route to the Pi exists; with
-CrowdSec on node-a it reads the log locally.
+CrowdSec on the gateway VM it reads the log locally.
 
 ## Recommendation (confidence: medium)
 
@@ -213,7 +213,7 @@ lead rests on two unverified scores (Pi and Sec).
 
 | Capability | Proposal | Why |
 |---|---|---|
-| Intrusion detection from logs | **Read CrowdSec as a source** (OR-137): on node-a next to Traefik, Central API off, a bouncer at Traefik blocks | Lightweight engine with a Local API and the log sources the homelab has; Wazuh needs 8 GB RAM. The orchestrator reads alerts and decisions; the block lives in Traefik |
+| Intrusion detection from logs | **Read CrowdSec as a source** (OR-137): on the gateway VM next to Traefik, Central API off, a bouncer at Traefik blocks | Lightweight engine with a Local API and the log sources the homelab has; Wazuh needs 8 GB RAM. The orchestrator reads alerts and decisions; the block lives in Traefik |
 | Network IDS | **Read from pfSense** later (OR-138), e.g. Suricata there | Runs where the traffic is; to verify |
 | CVE scanning | **Adopt Trivy** as the scanner, where it runs open (OR-156), results shown per service | Already pinned and trusted in this repository; scans images the Portainer source lists |
 | Image updates | **Build on registry digests** (owner, 2026-12-23) | The orchestrator lists images through Portainer already; no extra container. WUD scored 74, digests 73 |
@@ -236,7 +236,7 @@ update tracking.
 
 1. Data sent out: yes by default, and it can be switched off (Evidence). The owner's choice: off,
    no community blocklist (2026-12-23).
-2. Where they run: CrowdSec on node-a next to Traefik, reading its log locally, so protection
+2. Where they run: CrowdSec on the gateway VM next to Traefik, reading its log locally, so protection
    does not depend on the orchestrator's Pi (owner, 2026-12-24; replaces "on the Pi" of
    2026-12-23). Trivy: open, with layer 4 (OR-156); scanning at build or pull time keeps its 1.8 GB
    database off the Pi.
