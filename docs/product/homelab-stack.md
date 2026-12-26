@@ -126,11 +126,13 @@ Described by the owner on 2026-12-24 and 2026-12-26 (OR-153).
    belongs to layers 2 and 3.
 8. **Firewall failover and sleeping nodes.** node-a is the only node that is always on; node-b and
    node-c are off until woken, so failover between the firewalls depends on which nodes are awake.
-9. **Two address ranges behind pfSense** (read from the orchestrator): to confirm with the owner.
+9. **Old network entries.** The gateway VM sits in the home LAN and the guest network, with
+   addresses left from a wider setup. No Kubernetes (k3s) cluster runs any more, but its entries
+   remain (addresses, routes, a switched-off proxy route): a clean-up item.
 
 ### 2. Ingress
 
-Read from the orchestrator's proxy inventory on 2026-12-26 (OR-154); the owner's answers follow.
+Read from the orchestrator's proxy inventory and described by the owner on 2026-12-26 (OR-154).
 
 **What runs**
 
@@ -139,12 +141,19 @@ Read from the orchestrator's proxy inventory on 2026-12-26 (OR-154); the owner's
   written by hand.
 - **The Traefik Manager** runs as a container next to Traefik and writes file routes. The
   orchestrator reads and edits proxy hosts through it, and reads Traefik's access log through it.
-- **Domains:** two own domains on Cloudflare and one free dynamic DNS name (for Home Assistant).
-  Every route has an HTTP router that redirects to HTTPS.
-- **Failover backends:** a few routes fail over between a local backend and a host on another
-  site, written by hand because the Traefik Manager's form gives every backend the same Host header.
-- **Switched off:** routes for an old Kubernetes cluster ingress, an authentication service and a
-  few test apps.
+- **Domains:** two own domains on Cloudflare (DNS only, no Cloudflare proxy) and one free dynamic
+  DNS name (for Home Assistant). Every route has an HTTP router that redirects to HTTPS.
+- **Certificates:** Let's Encrypt through the DNS challenge at Cloudflare, so Traefik holds a
+  Cloudflare API token.
+- **Failover backends:** a few routes fail over between a local backend and the second site, written
+  by hand because the Traefik Manager's form gives every backend the same Host header.
+- **The second site** is a soft backup: one bare-metal Debian host with a few small services, its own
+  Portainer and a Pterodactyl Wings node. A second host there does that site's routing (Nginx Proxy
+  Manager) and runs a Home Assistant; it is not part of the hosting.
+- **The game proxy:** Velocity runs as a Pterodactyl server on the main Wings node in the guest
+  network; pfSense forwards the game ports to that node.
+- **Switched off:** routes for the removed Kubernetes cluster, a single sign-on service the owner
+  tried and dropped, and a few test apps.
 
 **Middlewares**
 
@@ -166,6 +175,12 @@ Read from the orchestrator's proxy inventory on 2026-12-26 (OR-154); the owner's
    fits the principle, and the research confirms it.
 5. **Uptime Kuma already runs.** It belongs to layer 7, next to the orchestrator's own checks.
 6. **The gateway VM** is one VM on the one always-on node; its disk and failover belong to layer 3.
+7. **Single sign-on:** tried and dropped as not needed; worth opening again with the users and
+   roles of OR-139 and the access question of point 1.
+8. **Game server failover:** the game ports reach one Wings node; a second node in the same network
+   could host the same servers.
+9. **The second site** runs its own proxy (Nginx Proxy Manager) next to Traefik here: two proxy
+   products, and the orchestrator reads only one of them.
 
 ### 3. Compute and power
 
