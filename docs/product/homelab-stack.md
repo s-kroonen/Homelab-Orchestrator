@@ -188,19 +188,22 @@ Read from the orchestrator's proxy inventory and described by the owner on 2026-
 
 ### 3. Compute and power
 
-Read from the orchestrator on 2026-12-26 (OR-155); the owner's answers follow.
+Read from the orchestrator on 2026-12-26 and described by the owner on 2026-12-27 (OR-155).
 
-- **Nodes:** three Proxmox VE hosts. node-a is always on (Proxmox VE 8.4, its memory about 92 %
-  used); node-b and node-c are off until woken.
+- **Nodes:** one Proxmox VE cluster of three nodes. node-a is always on (4 cores, Proxmox VE 8.4,
+  its memory about 92 % used); node-b and node-c (12 cores and about 90 GB each, server hardware
+  from around 2010) sleep to save power and are woken on demand. A migration that gives node-a more
+  storage and memory is planned, not soon.
 - **Power:** the owner's own power controller runs on the Pi next to the orchestrator and switches
-  the nodes over their management controllers (IPMI). The servers' own IPMI interfaces are rarely
-  used directly.
+  node-b and node-c over their management controllers (IPMI). With the Pi down, the IPMI
+  interfaces are used by hand. node-a and the Pi have no remote power control at all.
+- **Updates:** an Ansible playbook on a cron job on the Pi.
 - **node-a, always on:** the core: a pfSense, the gateway VM (Traefik, VPN, SSH hops), the Docker
   host with Portainer, Home Assistant and a network controller VM.
 - **node-c, woken on demand:** storage (TrueNAS), a second pfSense, the game servers (Pterodactyl
   Wings with Velocity), Nextcloud, mail, Jellyfin and a DNS filter.
-- **node-b, woken on demand:** about fifteen guests the orchestrator cannot name while the node is
-  off.
+- **node-b, woken on demand:** the third pfSense and about fifteen guests of a Kubernetes (k3s)
+  test cluster, still present and not used.
 - **Boot order** is set per guest, the firewall first; the orchestrator shows it read-only.
 - **Wake on demand:** the orchestrator wakes a node and its guests when a visitor hits a sleeping
   service (the maintenance middleware) or a backup needs it.
@@ -218,6 +221,22 @@ Read from the orchestrator on 2026-12-26 (OR-155); the owner's answers follow.
 4. **node-a's memory is nearly full;** placement and node sizing go together.
 5. **No failover between nodes for the core:** the gateway VM, the Docker host and Home Assistant
    run only on node-a.
+6. **Quorum with sleeping nodes.** A three-node cluster with two nodes asleep has one vote of three;
+   how the cluster keeps quorum (extra votes for node-a, a quorum device, or none) is to confirm.
+7. **Remote recovery.** When a node is unreachable or down, getting it back needs the VPN; the VPN
+   on the ISP router stays up when node-a is down, the one on the gateway VM does not.
+8. **Power control gaps:** node-a and the Pi cannot be powered on remotely, and with the Pi down
+   the other nodes take more steps by hand. Common options: a smart plug or switched power strip
+   with "power on after power loss" set in the BIOS, or a remote console device.
+9. **Updates run from the Pi.** The playbook's results are not visible anywhere; the orchestrator
+   can read and show them, or a pending update (read only).
+10. **The unused k3s test guests on node-b:** a clean-up item, with the old network entries of
+    layer 1.
+11. **Old hardware:** node-b and node-c are around 2010; their power use and age feed the planned
+    migration.
+
+The owner's pain points (2026-12-27): getting a node back when it is unreachable (VPN first),
+the Proxmox interfaces on the home LAN, and power control when the Pi is down.
 
 ### 4. Containers and deployments
 
