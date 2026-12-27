@@ -47,6 +47,10 @@ orchestrator stops doing it and reads the result instead.
   and reads Traefik's access log there; its Traefik bouncer blocks, keeps a local cache of decisions, and
   does not depend on the Pi. Signal sharing with CrowdSec's Central API is off. The orchestrator
   reads alerts and decisions over the Local API (OR-121, OR-137; spike `spike/OR-121-crowdsec`).
+- **A sign-in in front of the admin interfaces** (layers 2 and 8, owner 2026-12-27): a small
+  forward-auth service on the gateway VM next to Traefik, for requests from the internet only, with
+  passkeys and a second factor. Which product is a research note with agreed weights, scored
+  against the requirements of layer 8 (OR-160).
 - **The orchestrator's data** (layer 9): one SQLite store, no local configuration files, an
   encrypted backup with everything and the master key kept apart (OR-124).
 
@@ -231,6 +235,8 @@ The rest of the baseline is open.
   an app's admin password.
 - Candidates to research: Authelia, Authentik and others; whether the orchestrator's users of
   OR-139 sign in through the same service.
+
+Decided (2026-12-27): a small service on the gateway VM; the product follows from that research.
 
 The rest of the baseline is open.
 
