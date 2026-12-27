@@ -34,7 +34,7 @@ orchestrator stops doing it and reads the result instead.
 | 1. Network and edge | ISP router, pfSense firewalls, WAN, VLANs, DNS, DHCP, VPN, IDS/IPS on the firewall | OR-153 | described | open | open |
 | 2. Ingress | Traefik on the gateway VM, Traefik Manager, routes, certificates, the maintenance middleware | OR-154 | in part | open | open |
 | 3. Compute and power | Proxmox nodes and guests, node power, wake on demand | OR-155 | in part | open | open |
-| 4. Containers and deployments | Docker hosts, Portainer, stacks, Git, registries, image updates and scans | OR-156 | open | open | open |
+| 4. Containers and deployments | Docker hosts, Portainer, stacks, Git, registries, image updates and scans | OR-156 | in part | open | open |
 | 5. Storage and backup | PBS, datastores, dumps, retention, off-site copies, restore tests | OR-157 | open | open | open |
 | 6. Security | detection and blocking, vulnerabilities, updates, identity, secrets | OR-158 | open | open | open |
 | 7. Observability | health, metrics, logs, uptime, alert channels, a watcher for the orchestrator | OR-159 | open | open | open |
@@ -240,7 +240,41 @@ the Proxmox interfaces on the home LAN, and power control when the Pi is down.
 
 ### 4. Containers and deployments
 
-open
+Read from the orchestrator's Portainer source on 2026-12-27 (OR-156); the owner's answers follow.
+
+- **Portainer** runs on the Docker host VM on node-a and manages four environments: that Docker
+  host, the gateway VM (through an agent), a media VM and an LLM VM; the last two show as down
+  while their node sleeps. The second site has a Portainer of its own.
+- **Stacks on the Docker host:** 19, of which 9 run (the personal site, the bingo apps in a main
+  and a dev version, a project site, a database with its admin page, Uptime Kuma, a speed test).
+  10 are stopped: old projects and proofs of concept.
+- **From Git:** most stacks deploy from the owner's GitHub repositories (and a team's), one branch
+  per stack, some on a feature branch. A few redeploy themselves on a push (Portainer's webhook and
+  automatic update).
+- **Built on the host:** most stacks build their image on the Docker host from source; there is no
+  own registry and no build pipeline that produces images. The orchestrator's own image comes from
+  GitHub's registry.
+- **On the gateway VM:** Traefik with the Traefik Manager and a certificate exporter, the password
+  manager and the VPN run as compose projects Portainer only sees, not manages. An old Nginx Proxy
+  Manager stack sits there, stopped.
+- **Health checks:** some containers declare one, most do not.
+- **Settings and secrets** of a stack live in Portainer, as its environment variables.
+- **Deploys:** Portainer (by hand, webhook or automatic update) and the orchestrator's deploy
+  pipeline both deploy stacks.
+
+**Points for the research**
+
+1. **Two ways to run containers:** Portainer-managed stacks from Git on the Docker host, and
+   hand-made compose projects on the gateway VM that nothing deploys.
+2. **Images built on the production host:** the common pattern builds and scans an image in CI
+   (GitHub Actions to a registry such as GitHub's), so the host only pulls. This is where image
+   scanning with Trivy fits (OR-121) and where image updates by registry digest come from.
+3. **Two deploy paths:** Portainer's own triggers and the orchestrator's pipeline; the niche check
+   decides which one stays and what the other only reads.
+4. **Ten stopped stacks:** a clean-up item.
+5. **Health checks** in every container that serves something, so Portainer, Docker and the
+   orchestrator see a hung container (the pain point of layer 7).
+6. **Where secrets live** is part of layer 6.
 
 ### 5. Storage and backup
 
