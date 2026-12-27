@@ -217,6 +217,21 @@ The rest of the baseline is open.
 - **Who reaches what:** user apps stay public so friends and family need no VPN. Admin interfaces
   are used by the owner only; how they are reached is decided with OR-158.
 
+**Requirements for a sign-in in front of the admin interfaces** (owner, 2026-12-27):
+
+- It runs next to Traefik on the gateway VM, not in the orchestrator, so it works when the
+  orchestrator is down.
+- It applies to requests from the internet only; at home and over the VPN each interface keeps its
+  own login.
+- A site to sign in to, preferred over the VPN, with passkeys and a second factor.
+- No lock-out when a device is lost: several passkeys, a code app as backup, recovery codes.
+- Sign-in from a friend's computer without leaving anything on it (a passkey on the phone through
+  a QR code, or a code).
+- Access for a friend to one project, given and taken back in the sign-in service, without sharing
+  an app's admin password.
+- Candidates to research: Authelia, Authentik and others; whether the orchestrator's users of
+  OR-139 sign in through the same service.
+
 The rest of the baseline is open.
 
 ### 9. Management plane
