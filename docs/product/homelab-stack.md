@@ -33,7 +33,7 @@ orchestrator stops doing it and reads the result instead.
 |---|---|---|---|---|---|
 | 1. Network and edge | ISP router, pfSense firewalls, WAN, VLANs, DNS, DHCP, VPN, IDS/IPS on the firewall | OR-153 | described | open | open |
 | 2. Ingress | Traefik on the gateway VM, Traefik Manager, routes, certificates, the maintenance middleware | OR-154 | in part | open | open |
-| 3. Compute and power | Proxmox nodes and guests, node power, wake on demand | OR-155 | open | open | open |
+| 3. Compute and power | Proxmox nodes and guests, node power, wake on demand | OR-155 | in part | open | open |
 | 4. Containers and deployments | Docker hosts, Portainer, stacks, Git, registries, image updates and scans | OR-156 | open | open | open |
 | 5. Storage and backup | PBS, datastores, dumps, retention, off-site copies, restore tests | OR-157 | open | open | open |
 | 6. Security | detection and blocking, vulnerabilities, updates, identity, secrets | OR-158 | open | open | open |
@@ -188,7 +188,36 @@ Read from the orchestrator's proxy inventory and described by the owner on 2026-
 
 ### 3. Compute and power
 
-open
+Read from the orchestrator on 2026-12-26 (OR-155); the owner's answers follow.
+
+- **Nodes:** three Proxmox VE hosts. node-a is always on (Proxmox VE 8.4, its memory about 92 %
+  used); node-b and node-c are off until woken.
+- **Power:** the owner's own power controller runs on the Pi next to the orchestrator and switches
+  the nodes over their management controllers (IPMI). The servers' own IPMI interfaces are rarely
+  used directly.
+- **node-a, always on:** the core: a pfSense, the gateway VM (Traefik, VPN, SSH hops), the Docker
+  host with Portainer, Home Assistant and a network controller VM.
+- **node-c, woken on demand:** storage (TrueNAS), a second pfSense, the game servers (Pterodactyl
+  Wings with Velocity), Nextcloud, mail, Jellyfin and a DNS filter.
+- **node-b, woken on demand:** about fifteen guests the orchestrator cannot name while the node is
+  off.
+- **Boot order** is set per guest, the firewall first; the orchestrator shows it read-only.
+- **Wake on demand:** the orchestrator wakes a node and its guests when a visitor hits a sleeping
+  service (the maintenance middleware) or a backup needs it.
+
+**Points for the research**
+
+1. **Power depends on the Pi.** The power controller and the orchestrator share the Pi, so with
+   the Pi down no node can be powered on or off remotely. A way to power on without the Pi (the
+   IPMI interface itself, Wake-on-LAN from the ISP router) keeps that path open.
+2. **Wake on demand: keep, or let another tool do it.** The niche check of OR-152: which part of
+   waking (node power, guests, containers) another tool or Proxmox itself can take over.
+3. **Services on a sleeping node.** Mail and storage live on node-c, which sleeps: a sender's mail
+   server retries while the node wakes, and a share is gone while it sleeps. Which services belong
+   on the always-on node is a placement question.
+4. **node-a's memory is nearly full;** placement and node sizing go together.
+5. **No failover between nodes for the core:** the gateway VM, the Docker host and Home Assistant
+   run only on node-a.
 
 ### 4. Containers and deployments
 
