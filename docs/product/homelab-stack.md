@@ -221,8 +221,11 @@ Read from the orchestrator on 2026-12-26 and described by the owner on 2026-12-2
 4. **node-a's memory is nearly full;** placement and node sizing go together.
 5. **No failover between nodes for the core:** the gateway VM, the Docker host and Home Assistant
    run only on node-a.
-6. **Quorum with sleeping nodes.** A three-node cluster with two nodes asleep has one vote of three;
-   how the cluster keeps quorum (extra votes for node-a, a quorum device, or none) is to confirm.
+6. **Quorum with sleeping nodes.** A three-node cluster with two nodes asleep has one vote of three,
+   and no extra votes are set (owner, 2026-12-28). Without quorum, Proxmox keeps running guests
+   but does not start one or change settings: after a reboot or power cut of node-a alone, its
+   guests (the firewall, the gateway) wait for another node. Options to research: extra votes for
+   node-a, a quorum device (for example on the Pi), or another cluster layout.
 7. **Remote recovery.** When a node is unreachable or down, getting it back needs the VPN; the VPN
    on the ISP router stays up when node-a is down, the one on the gateway VM does not.
 8. **Power control gaps:** node-a and the Pi cannot be powered on remotely, and with the Pi down
@@ -240,7 +243,7 @@ the Proxmox interfaces on the home LAN, and power control when the Pi is down.
 
 ### 4. Containers and deployments
 
-Read from the orchestrator's Portainer source on 2026-12-27 (OR-156); the owner's answers follow.
+Read from the orchestrator's Portainer source on 2026-12-27 and described by the owner on 2026-12-28 (OR-156).
 
 - **Portainer** runs on the Docker host VM on node-a and manages four environments: that Docker
   host, the gateway VM (through an agent), a media VM and an LLM VM; the last two show as down
@@ -259,8 +262,26 @@ Read from the orchestrator's Portainer source on 2026-12-27 (OR-156); the owner'
   Manager stack sits there, stopped.
 - **Health checks:** some containers declare one, most do not.
 - **Settings and secrets** of a stack live in Portainer, as its environment variables.
+- **Updates:** the gateway VM's containers (Traefik, the password manager, the VPN) are updated by
+  hand; the Ansible playbook on the Pi updates some images, started by hand on purpose, so no
+  version goes in before it is known to be stable. Portainer's stacks get no image updates.
+- **Game servers:** the Pterodactyl panel and a Wings node run on the game VM; a remote Wings node
+  (not yet read by the orchestrator) runs elsewhere.
+- **The LLM VM** on node-b has a GPU and runs Open WebUI and tests; nothing in production.
+- **Stopped stacks stay:** they hold old projects that are not backed up or hosted anywhere else.
 - **Deploys:** Portainer (by hand, webhook or automatic update) and the orchestrator's deploy
   pipeline both deploy stacks.
+
+**The owner's direction** (2026-12-28):
+
+- Images are built outside the host; building every image in Portainer from GitHub source is what
+  old projects do, and the projects change to the new way later.
+- Image updates come to every stack, with a person choosing when a version goes in.
+- The shared database stack and Uptime Kuma go; each project keeps its own database in its stack,
+  which isolates them better but runs more databases.
+
+**The owner's pain points:** waiting for builds and deploys, deploying a new service, and fixing an
+old one.
 
 **Points for the research**
 
@@ -271,10 +292,15 @@ Read from the orchestrator's Portainer source on 2026-12-27 (OR-156); the owner'
    scanning with Trivy fits (OR-121) and where image updates by registry digest come from.
 3. **Two deploy paths:** Portainer's own triggers and the orchestrator's pipeline; the niche check
    decides which one stays and what the other only reads.
-4. **Ten stopped stacks:** a clean-up item.
+4. **Ten stopped stacks** hold old projects with no other copy: they need a backup (layer 5) before
+   they can ever be removed.
 5. **Health checks** in every container that serves something, so Portainer, Docker and the
    orchestrator see a hung container (the pain point of layer 7).
 6. **Where secrets live** is part of layer 6.
+7. **Image updates with a person deciding:** the orchestrator shows a new image (by registry digest,
+   OR-121) and its changes, and a person starts the update; the same for the gateway VM's
+   containers, which today only Ansible touches.
+8. **The remote Wings node** is a source the orchestrator does not read yet (Pterodactyl, OR-88).
 
 ### 5. Storage and backup
 
