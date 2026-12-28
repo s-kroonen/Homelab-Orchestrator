@@ -36,7 +36,7 @@ orchestrator stops doing it and reads the result instead.
 | 3. Compute and power | Proxmox nodes and guests, node power, wake on demand | OR-155 | in part | open | open |
 | 4. Containers and deployments | Docker hosts, Portainer, stacks, Git, registries, image updates and scans | OR-156 | in part | open | open |
 | 5. Storage and backup | PBS, datastores, dumps, retention, off-site copies, restore tests | OR-157 | in part | open | open |
-| 6. Security | detection and blocking, vulnerabilities, updates, identity, secrets | OR-158 | open | open | open |
+| 6. Security | detection and blocking, vulnerabilities, updates, identity, secrets | OR-158 | in part | open | open |
 | 7. Observability | health, metrics, logs, uptime, alert channels, a watcher for the orchestrator | OR-159 | open | open | open |
 | 8. Automation and access | recovery, Home Assistant, MQTT, users and assistants | OR-160 | open | open | open |
 | 9. Management plane | the orchestrator, its host, its backup and its watcher | OR-161 | open | open | open |
@@ -357,7 +357,44 @@ access than needed.
 
 ### 6. Security
 
-open
+Described by the owner on 2026-12-28 (OR-158). Findings about exposure and protection are in
+OR-158 only (see the rule at the top of this file).
+
+- **Secrets are spread on purpose:** personal keys and passwords are on the owner's machines or in
+  the password manager; admin and API keys are not stored, only held by the service that uses
+  them, and a lost one is replaced; the Ansible secrets sit on the Pi in secure storage. Keys and
+  API keys are split per use.
+- **The Cloudflare token** is limited to one domain.
+- **Updates:** guest operating systems update through the Ansible playbook, with a manual flag.
+- **Decided:** CrowdSec on the gateway VM (OR-121, OR-137) and a sign-in in front of the admin
+  interfaces (OR-160).
+
+**The owner's requirements** (2026-12-28):
+
+1. **Insight into requests:** who asks for what, and what gets blocked; blocking itself is not in
+   place yet (CrowdSec covers it).
+2. **Which systems can reach each other:** a view of the paths between networks, hosts and
+   services, read from pfSense and the hosts (OR-138), without editing firewall rules.
+3. **An inventory of keys and API keys:** what each one is, where it is used, who issued it and
+   when; names and places, never values.
+4. **How isolated the setup is:** when one project is compromised, what else it reaches (shared
+   Docker host, shared networks, shared databases).
+5. **Active vulnerability monitoring of every service,** custom projects on Portainer included:
+   a scan of every running image and its dependencies, a notification on a finding, and per
+   service a policy that can stop it until it is patched.
+
+**Points for the research**
+
+1. **Scanning running images and custom code:** Trivy on every image the Docker hosts run, an SBOM
+   per custom project, and dependency alerts in the GitHub repositories; the orchestrator shows the
+   findings per service.
+2. **Stop on a critical finding** is an automatic action under the per-service automation of
+   OR-119: notify only, or stop the stack until a person starts it again.
+3. **A secrets inventory:** the password manager, a dedicated secrets tool, or the orchestrator's
+   own list of the credentials it knows.
+4. **Isolation per project:** one Docker network per stack, no shared database, and which projects
+   share a host.
+5. **Two-factor sign-in** on each admin interface: which have it today is to confirm.
 
 ### 7. Observability
 
