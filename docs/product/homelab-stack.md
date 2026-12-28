@@ -304,7 +304,7 @@ old one.
 
 ### 5. Storage and backup
 
-Read from the orchestrator on 2026-12-28 (OR-157); the owner's answers follow.
+Read from the orchestrator and described by the owner on 2026-12-28 (OR-157).
 
 - **PBS** runs as a guest in the guest network; its datastore lives on the TrueNAS VM on node-c,
   a node that sleeps.
@@ -318,12 +318,29 @@ Read from the orchestrator on 2026-12-28 (OR-157); the owner's answers follow.
   container next to its database.
 - **Old projects:** the stopped stacks of layer 4 sit on the Docker host, so its nightly VM backup
   holds them.
+- **TrueNAS** holds a backup of the Nextcloud data, the Jellyfin media and personal SMB and NFS
+  shares (personal backups and content). Its disks are in RAID and survive one failed drive; TrueNAS
+  itself has no backup yet.
+- **Left out on purpose:** guests whose data lives on TrueNAS are not backed up as a whole, so the
+  data does not take space twice. The orchestrator has no backup record for the Nextcloud VM,
+  whose two disks the owner expects in its guest backup: to check whether a Proxmox job outside
+  the orchestrator backs it up.
+- **Restores** with PBS work (the owner's experience).
+
+**The owner's target** (2026-12-28): every backup lands on TrueNAS, and TrueNAS goes off-site as a
+whole, to the remote backup at the second site.
+
+**The owner's pain point:** managing the TrueNAS stores, and sharing data without giving more
+access than needed.
 
 **Points for the research**
 
 1. **Backups sit next to what they back up.** The datastore is on node-c, which also runs guests
-   that are backed up to it; a fault on node-c or its disks takes both. There is no off-site copy
-   (PBS sync to the second site, or an encrypted copy elsewhere, is the common answer).
+   that are backed up to it; a fault on node-c or its disks takes both. RAID covers a failed
+   drive, not a deletion, ransomware or a lost node. The owner's target (TrueNAS off-site as a whole)
+   answers it; how is open: ZFS replication to the second site, a PBS sync job to a PBS there, or
+   both. Common practice is a copy the home side cannot delete (pulled from the far side, or
+   immutable snapshots).
 2. **A backup depends on a chain of systems:** the Pi's power controller, the MQTT broker on Home
    Assistant, node-c and its storage VM, then PBS. On 2026-12-28 the run stopped because the power
    controller could not reach the broker: no backup that night, the last good ones untouched.
@@ -333,7 +350,10 @@ Read from the orchestrator on 2026-12-28 (OR-157); the owner's answers follow.
 4. **Not in a backup:** several guests have no backup policy (storage, cloud, media, the DNS
    filter, the network controller, the LLM VM, the other pfSense firewalls), and the orchestrator's
    own data on the Pi (OR-75).
-5. **Restore tests:** verification checks a snapshot's integrity, not that it boots and works.
+5. **Restore tests:** verification checks a snapshot's integrity, not that it boots and works;
+   restores by hand work, and a scheduled test restore is the common next step.
+6. **Shares and access:** who reaches which TrueNAS share, and with which rights, is the owner's
+   chore; it belongs with users and roles (OR-139) and the sign-in of layer 8.
 
 ### 6. Security
 
