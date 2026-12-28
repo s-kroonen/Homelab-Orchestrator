@@ -35,7 +35,7 @@ orchestrator stops doing it and reads the result instead.
 | 2. Ingress | Traefik on the gateway VM, Traefik Manager, routes, certificates, the maintenance middleware | OR-154 | in part | open | open |
 | 3. Compute and power | Proxmox nodes and guests, node power, wake on demand | OR-155 | in part | open | open |
 | 4. Containers and deployments | Docker hosts, Portainer, stacks, Git, registries, image updates and scans | OR-156 | in part | open | open |
-| 5. Storage and backup | PBS, datastores, dumps, retention, off-site copies, restore tests | OR-157 | open | open | open |
+| 5. Storage and backup | PBS, datastores, dumps, retention, off-site copies, restore tests | OR-157 | in part | open | open |
 | 6. Security | detection and blocking, vulnerabilities, updates, identity, secrets | OR-158 | open | open | open |
 | 7. Observability | health, metrics, logs, uptime, alert channels, a watcher for the orchestrator | OR-159 | open | open | open |
 | 8. Automation and access | recovery, Home Assistant, MQTT, users and assistants | OR-160 | open | open | open |
@@ -304,7 +304,36 @@ old one.
 
 ### 5. Storage and backup
 
-open
+Read from the orchestrator on 2026-12-28 (OR-157); the owner's answers follow.
+
+- **PBS** runs as a guest in the guest network; its datastore lives on the TrueNAS VM on node-c,
+  a node that sleeps.
+- **Nightly backups** by the orchestrator, from about 02:00 to 04:00 UTC: the Docker host, the
+  gateway VM, Home Assistant, the pfSense on node-a, the game VM, mail and a game server node. Each
+  run wakes node-c's storage first; every recent snapshot verified.
+- **Cleanup:** a prune policy runs before the daily backups, with garbage collection about every
+  20 hours.
+- **Dumps:** one service has a database dump set up (no schedule, last in November); the other
+  databases are covered only by the whole-VM backup of their host. One project runs its own backup
+  container next to its database.
+- **Old projects:** the stopped stacks of layer 4 sit on the Docker host, so its nightly VM backup
+  holds them.
+
+**Points for the research**
+
+1. **Backups sit next to what they back up.** The datastore is on node-c, which also runs guests
+   that are backed up to it; a fault on node-c or its disks takes both. There is no off-site copy
+   (PBS sync to the second site, or an encrypted copy elsewhere, is the common answer).
+2. **A backup depends on a chain of systems:** the Pi's power controller, the MQTT broker on Home
+   Assistant, node-c and its storage VM, then PBS. On 2026-12-28 the run stopped because the power
+   controller could not reach the broker: no backup that night, the last good ones untouched.
+3. **What PBS can do itself:** schedules, verification, pruning and garbage collection are PBS
+   features; the niche check of OR-152 decides what the orchestrator keeps (wake for a backup, the
+   health gate before it) and what it only reads.
+4. **Not in a backup:** several guests have no backup policy (storage, cloud, media, the DNS
+   filter, the network controller, the LLM VM, the other pfSense firewalls), and the orchestrator's
+   own data on the Pi (OR-75).
+5. **Restore tests:** verification checks a snapshot's integrity, not that it boots and works.
 
 ### 6. Security
 
