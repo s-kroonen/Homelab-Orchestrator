@@ -37,7 +37,7 @@ orchestrator stops doing it and reads the result instead.
 | 4. Containers and deployments | Docker hosts, Portainer, stacks, Git, registries, image updates and scans | OR-156 | in part | open | open |
 | 5. Storage and backup | PBS, datastores, dumps, retention, off-site copies, restore tests | OR-157 | in part | open | open |
 | 6. Security | detection and blocking, vulnerabilities, updates, identity, secrets | OR-158 | in part | open | open |
-| 7. Observability | health, metrics, logs, uptime, alert channels, a watcher for the orchestrator | OR-159 | open | open | open |
+| 7. Observability | health, metrics, logs, uptime, alert channels, a watcher for the orchestrator | OR-159 | described | open | open |
 | 8. Automation and access | recovery, Home Assistant, MQTT, users and assistants | OR-160 | open | open | open |
 | 9. Management plane | the orchestrator, its host, its backup and its watcher | OR-161 | open | open | open |
 
@@ -405,7 +405,40 @@ of this layer.
   rather than fails passes a plain up/down check, so checks need response times and timeouts.
 - **Usage and traffic per user:** the access log shows addresses, not people.
 
-The rest of the baseline is open.
+**Baseline** (owner, 2026-12-29):
+
+- **Alerts** reach the owner through Home Assistant and the orchestrator's dashboard. Mail alerts
+  are set up, but the mail server is a guest on a sleeping node, so they do not go out.
+- **Logs** stay per container and are read only once a bug shows.
+- **Metrics** exist only in Proxmox and Portainer, with little history and no way to compare.
+- **Uptime:** the orchestrator's health checks, and Uptime Kuma (to be dropped, layer 4).
+- **The orchestrator's watcher:** Home Assistant notifies when the Pi stops. Planned: a second
+  orchestrator on the off-site server, each one watching the other.
+- **Fault hunting** is easier with the orchestrator, but its history is not clear.
+
+**The owner's requirement:** see the faults real users hit, not only the ones a check finds: a
+500 error, a database that is gone, a page or a button that does not work.
+
+**Points for the research**
+
+1. **Errors from real traffic:** Traefik's access log, which the orchestrator already reads, holds
+   the status of every request; counting 5xx per service and alerting on a rise needs no new
+   system.
+2. **Errors inside the apps:** a broken button often answers 200 and fails in the browser or the
+   backend. Error tracking in the custom projects (a self-hosted, Sentry-compatible service such as
+   GlitchTip, to research) catches those, and the orchestrator links them to the service.
+3. **Alert channels that do not depend on the homelab:** mail goes through a guest that sleeps, and
+   Home Assistant carries both alerts and the power controller's MQTT broker. Common practice is one
+   channel outside the homelab (a push service or an outside mail relay) and an outside heartbeat
+   that warns when the watcher itself goes quiet.
+4. **Logs with history:** central logs (Loki, VictoriaLogs or similar, to research) on a node that is
+   always on, kept for days, searchable from the orchestrator per service.
+5. **Metrics with history:** a light collector (Beszel, Netdata, Prometheus-style, to research)
+   for CPU, memory, disk and response times, so "slower than last week" shows.
+6. **Fault history in the orchestrator:** its health history per service as a timeline, next to the
+   wakes, deploys and backups that happened at the same time.
+7. **Two orchestrators watching each other** (home and off-site): each reads the other's status,
+   and neither is needed for the other's services to run.
 
 ### 8. Automation and access
 
