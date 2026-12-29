@@ -39,7 +39,7 @@ orchestrator stops doing it and reads the result instead.
 | 6. Security | detection and blocking, vulnerabilities, updates, identity, secrets | OR-158 | in part | open | open |
 | 7. Observability | health, metrics, logs, uptime, alert channels, a watcher for the orchestrator | OR-159 | described | open | open |
 | 8. Automation and access | recovery, Home Assistant, MQTT, users and assistants | OR-160 | described | open | open |
-| 9. Management plane | the orchestrator, its host, its backup and its watcher | OR-161 | open | open | open |
+| 9. Management plane | the orchestrator, its host, its backup and its watcher | OR-161 | described | open | open |
 
 ## Decided so far
 
@@ -496,4 +496,28 @@ The rest of the baseline is open.
 
 ### 9. Management plane
 
-open
+Described by the owner on 2026-12-29 (OR-161).
+
+- **The Pi** (4 GB) boots and stores its data on an SD card, on a plain power supply (no UPS). It is
+  backed up by hand only.
+- **It runs the management tools:** the orchestrator, the power controller, the Ansible playbooks
+  and the SSH access to the gateway VM, plus a 3D-printer server (OctoPrint) for local use only.
+- **Reach:** it sits on the home LAN; from outside, only the orchestrator's HTTPS answers.
+- **Its data:** one SQLite store with an encrypted backup, the master key kept apart (OR-124).
+- **The second orchestrator** is open: the off-site Pi runs Home Assistant OS, so an orchestrator
+  packaged as a Home Assistant app could run there, or a VM on the off-site Debian host could.
+
+**Points for the research**
+
+1. **SD card and no UPS:** a power cut or a worn card can corrupt the store. An SSD to boot from
+   and a small UPS for the Pi are the common answer, with the store's backup as the way back.
+2. **The Pi's backup** goes to a TrueNAS store (owner's target), and with TrueNAS off-site. TrueNAS
+   sleeps on node-c, so the backup has to wake it, as the PBS backups do.
+3. **One host for every management role:** power control, updates, the orchestrator and SSH access
+   share the Pi. Whether they stay together, and what else may run on that host, is part of the
+   research; the details are in OR-158.
+4. **The second orchestrator:** a Home Assistant app on the off-site Pi, or a VM on the off-site
+   host. Either is one machine at that site, which is enough for a watcher: its job is to watch the
+   home site and be watched by it, not to keep anything running (the principle of this file).
+5. **The orchestrator's remaining duties** follow from the niche checks of layers 1 to 8: the
+   input for the backend choice (OR-122) and the domain model (OR-117).
