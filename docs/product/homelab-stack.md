@@ -38,7 +38,7 @@ orchestrator stops doing it and reads the result instead.
 | 5. Storage and backup | PBS, datastores, dumps, retention, off-site copies, restore tests | OR-157 | in part | open | open |
 | 6. Security | detection and blocking, vulnerabilities, updates, identity, secrets | OR-158 | in part | open | open |
 | 7. Observability | health, metrics, logs, uptime, alert channels, a watcher for the orchestrator | OR-159 | described | open | open |
-| 8. Automation and access | recovery, Home Assistant, MQTT, users and assistants | OR-160 | open | open | open |
+| 8. Automation and access | recovery, Home Assistant, MQTT, users and assistants | OR-160 | described | open | open |
 | 9. Management plane | the orchestrator, its host, its backup and its watcher | OR-161 | open | open | open |
 
 ## Decided so far
@@ -464,6 +464,33 @@ of this layer.
   OR-139 sign in through the same service.
 
 Decided (2026-12-27): a small service on the gateway VM; the product follows from that research.
+
+**Baseline** (owner, 2026-12-29):
+
+- **Automatic recovery:** the orchestrator restarts only what a service's own setting allows, and
+  today only as part of a wake or a backup.
+- **Home Assistant** monitors, and switches the servers on and off for energy: by electricity price
+  and by the house's load. That comes on top of the orchestrator's wakes.
+- **Users:** family and friends use the media server and some game servers. The cloud storage may
+  go to the family; the owner is not sure it stays. The projects are the owner's own.
+- **Assistants** call the orchestrator without a block per call; the approval of a dangerous action
+  waits in the orchestrator, on purpose.
+
+**The owner's pain point:** seeing where an action came from: Home Assistant, the orchestrator, a
+switch by hand or another trigger.
+
+**Points for the research**
+
+1. **Two systems switch power.** Home Assistant (price, load) and the orchestrator (wakes, backups)
+   both turn servers on and off, and neither knows why the other did. Common practice is one
+   place that decides, with the others asking it: Home Assistant asks the orchestrator, or the
+   orchestrator reads Home Assistant's plan and holds a node on while a backup or a visitor needs
+   it. The owner wants them integrated more.
+2. **Where an action came from:** one timeline of power and service events with their source, read
+   from the orchestrator's audit, Home Assistant's logbook, Proxmox's task log and the power
+   controller, so a node that went off shows who turned it off and why (with layer 7, point 6).
+3. **Accounts for family and friends:** few users and few apps today; the sign-in service of this
+   layer and the roles of OR-139 decide whether they get one account for everything.
 
 The rest of the baseline is open.
 
