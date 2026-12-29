@@ -54,6 +54,43 @@ orchestrator stops doing it and reads the result instead.
 - **The orchestrator's data** (layer 9): one SQLite store, no local configuration files, an
   encrypted backup with everything and the master key kept apart (OR-124).
 
+## Research plan
+
+Every layer has a baseline (2026-12-29). The research points of the layers group into eight topics,
+each one a research note in `docs/research/` with its weights agreed with the owner before scoring,
+then a synthesis. Fixes that need no research are tracked in OR-164 (Jira only, because several of
+them are security findings).
+
+| Order | Topic | Question in short | Layers | Story |
+|---|---|---|---|---|
+| 1 | A. Power and quorum | Quorum with sleeping nodes, power control for node-a and the Pi, one place that decides power (Home Assistant and the orchestrator) | 3, 8 | OR-165 |
+| 2 | B. Backup and off-site | TrueNAS off-site as a whole, a copy the home side cannot delete, the Pi's backup, what PBS does itself, restore tests | 5, 9 | OR-166 |
+| 3 | C. Edge access | The sign-in product, the split by client address, CrowdSec and its bouncer, one place for routes | 2, 6, 8 | OR-167 |
+| 4 | D. Build, scan, update, deploy | Images built in CI, scans of every running image, updates a person approves, stop on a critical finding, one deploy path | 4, 6 | OR-168 |
+| 5 | E. Observability | Errors real users hit, logs and metrics with history, an outside alert channel, one event timeline with sources | 7, 8 | OR-169 |
+| 6 | F. Network | Inbound failover, a management network, a view of what reaches what, firewall configuration backup | 1 | OR-170 |
+| 7 | G. Isolation and secrets | Isolation per project, an inventory of keys, the management host | 6, 9 | OR-171 |
+| 8 | H. Second site | The second orchestrator (a Home Assistant app or a VM), watching each other, packaging | 9 | OR-172 |
+| 9 | Synthesis | What the orchestrator keeps per layer: the input for OR-120, OR-122, OR-117 and OR-126 | all | OR-173 |
+
+**Why this order:**
+
+- **A and B first:** they cover the faults that cost data or availability today. A backup run
+  failed in the power chain, a reboot of node-a alone leaves its guests waiting for quorum, and the
+  backups share a node with what they back up.
+- **C next:** the sign-in is decided and its product is the open step; CrowdSec (OR-121) waits on
+  the same routes.
+- **D and E** answer the owner's largest time costs: builds and deploys, and finding faults.
+- **F and G** change the network and the hosts, so they follow once the services on them are
+  settled.
+- **H** depends on the packaging question that OR-122 shares.
+- **The synthesis comes last:** the orchestrator's remaining duties follow from A to H, and the
+  backend research (OR-122) starts after it.
+
+Each note keeps the method of OR-121 to OR-124: options, criteria with weights agreed first,
+scores, evidence from the projects themselves (verified, dated), the case against the leader, and a
+recommendation the owner decides on.
+
 ## Baseline per layer
 
 Filled in from the owner's description, with example names.
